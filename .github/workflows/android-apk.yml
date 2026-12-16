@@ -76,17 +76,31 @@ jobs:
           EOF
 
       - name: Import Godot project
-        run: godot --headless --editor --path . --quit
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee android-import.log
+          if grep -E "SCRIPT ERROR:|ERROR:" android-import.log; then
+            echo "Godot reported script or project errors during Android import."
+            exit 1
+          fi
 
       - name: Export Android debug APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        shell: bash
         run: |
+          set -o pipefail
           cp "$HOME/.android/debug.keystore" "$RUNNER_TEMP/debug.keystore"
           mkdir -p build
-          godot --headless --verbose --path . --export-debug "Android" build/RP-debug.apk
+          godot --headless --verbose --path . --export-debug "Android" build/RP-debug.apk 2>&1 | tee android-export.log
+          if grep -E "SCRIPT ERROR:|ERROR:" android-export.log; then
+            echo "Godot reported errors during Android APK export."
+            exit 1
+          fi
+          test -s build/RP-debug.apk
 
       - name: Package Godot project ZIP
         run: |
