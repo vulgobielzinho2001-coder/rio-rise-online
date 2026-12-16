@@ -405,7 +405,11 @@ func _make_residential_homes() -> void:
     var lots := [
         Vector3(-68, 0, -68), Vector3(-45, 0, -68), Vector3(0, 0, -68),
         Vector3(45, 0, -68), Vector3(68, 0, -68),
-        Vector3(-45, 0, 68), Vector3(45, 0, 68)
+        Vector3(-45, 0, 68), Vector3(45, 0, 68),
+        Vector3(-55, 0, -84), Vector3(-30, 0, -84),
+        Vector3(0, 0, -84), Vector3(30, 0, -84), Vector3(55, 0, -84),
+        Vector3(-55, 0, 84), Vector3(-30, 0, 84),
+        Vector3(0, 0, 84), Vector3(30, 0, 84), Vector3(55, 0, 84)
     ]
     var colors := [
         Color(0.78, 0.68, 0.54), Color(0.66, 0.72, 0.74),
