@@ -11,6 +11,9 @@ var peer_names: Dictionary = {}
 var remote_players: Dictionary = {}
 var peer_positions: Dictionary = {}
 var server_profiles: Dictionary = {}
+var active_deliveries: Dictionary = {}
+var delivery_indices: Dictionary = {}
+var active_jobs: Dictionary = {}
 var send_timer := 0.0
 var network_status := "Desconectado"
 
@@ -58,6 +61,9 @@ func disconnect_game() -> void:
     peer_names.clear()
     peer_positions.clear()
     server_profiles.clear()
+    active_deliveries.clear()
+    delivery_indices.clear()
+    active_jobs.clear()
     _set_status("Desconectado.")
 
 func _process(delta: float) -> void:
@@ -118,6 +124,9 @@ func _on_peer_disconnected(peer_id: int) -> void:
     peer_names.erase(peer_id)
     peer_positions.erase(peer_id)
     server_profiles.erase(peer_id)
+    active_deliveries.erase(peer_id)
+    delivery_indices.erase(peer_id)
+    active_jobs.erase(peer_id)
     rpc("remove_remote_player", peer_id)
     _set_status("Jogador saiu. Conectados: " + str(peer_names.size()))
 
@@ -352,6 +361,112 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
 @rpc("authority", "call_remote", "reliable")
 func receive_economy_result(profile: Dictionary, message: String) -> void:
     RPState.apply_network_profile(profile, message)
+
+func request_delivery_start() -> void:
+    if multiplayer.multiplayer_peer == null:
+        return
+    if multiplayer.is_server():
+        _start_delivery_for_peer(1)
+    else:
+        rpc_id(1, "submit_delivery_start")
+
+@rpc("any_peer", "call_remote", "reliable")
+func submit_delivery_start() -> void:
+    if multiplayer.is_server():
+        _start_delivery_for_peer(multiplayer.get_remote_sender_id())
+
+func _start_delivery_for_peer(peer_id: int) -> void:
+    if not server_profiles.has(peer_id) or bool(active_deliveries.get(peer_id, false)):
+        return
+    if not delivery_indices.has(peer_id):
+        delivery_indices[peer_id] = 0
+    active_deliveries[peer_id] = true
+
+func request_delivery_claim() -> void:
+    if multiplayer.multiplayer_peer == null:
+        return
+    if multiplayer.is_server():
+        _claim_delivery_for_peer(1)
+    else:
+        rpc_id(1, "submit_delivery_claim")
+
+@rpc("any_peer", "call_remote", "reliable")
+func submit_delivery_claim() -> void:
+    if multiplayer.is_server():
+        _claim_delivery_for_peer(multiplayer.get_remote_sender_id())
+
+func _claim_delivery_for_peer(peer_id: int) -> void:
+    if not bool(active_deliveries.get(peer_id, false)) or not server_profiles.has(peer_id):
+        return
+    var targets: Array[Vector3] = [Vector3(70, 0, 30), Vector3(-65, 0, -28), Vector3(38, 0, 48), Vector3(-38, 0, 48), Vector3(-60, 0, 151), Vector3(60, 0, 174)]
+    var index := int(delivery_indices.get(peer_id, 0)) % targets.size()
+    var position_data: Dictionary = peer_positions.get(peer_id, {})
+    var player_position: Vector3 = position_data.get("position", Vector3(9999, 0, 9999))
+    if Vector2(player_position.x, player_position.z).distance_to(Vector2(targets[index].x, targets[index].z)) > 7.0:
+        return
+    var profile: Dictionary = server_profiles[peer_id].duplicate(true)
+    var completed := int(profile.get("deliveries_completed", 0))
+    var reward := 1350 if completed >= 30 else 1100 if completed >= 15 else 900 if completed >= 5 else 750
+    profile["money"] = mini(2000000000, int(profile.get("money", 0)) + reward)
+    profile["deliveries_completed"] = completed + 1
+    profile["delivery_earnings"] = mini(2000000000, int(profile.get("delivery_earnings", 0)) + reward)
+    server_profiles[peer_id] = profile
+    active_deliveries[peer_id] = false
+    delivery_indices[peer_id] = (index + 1) % targets.size()
+    _deliver_economy_result(peer_id, profile, "Entrega concluída! Você recebeu R$ " + str(reward) + ".")
+
+func request_job_start(job_index: int) -> void:
+    if multiplayer.multiplayer_peer == null:
+        return
+    if multiplayer.is_server():
+        _start_job_for_peer(1, job_index)
+    else:
+        rpc_id(1, "submit_job_start", job_index)
+
+@rpc("any_peer", "call_remote", "reliable")
+func submit_job_start(job_index: int) -> void:
+    if multiplayer.is_server():
+        _start_job_for_peer(multiplayer.get_remote_sender_id(), job_index)
+
+func _start_job_for_peer(peer_id: int, job_index: int) -> void:
+    if not server_profiles.has(peer_id) or job_index < 0 or job_index >= 6:
+        return
+    active_jobs[peer_id] = job_index
+
+func request_job_claim(job_index: int) -> void:
+    if multiplayer.multiplayer_peer == null:
+        return
+    if multiplayer.is_server():
+        _claim_job_for_peer(1, job_index)
+    else:
+        rpc_id(1, "submit_job_claim", job_index)
+
+@rpc("any_peer", "call_remote", "reliable")
+func submit_job_claim(job_index: int) -> void:
+    if multiplayer.is_server():
+        _claim_job_for_peer(multiplayer.get_remote_sender_id(), job_index)
+
+func _claim_job_for_peer(peer_id: int, job_index: int) -> void:
+    if not server_profiles.has(peer_id) or int(active_jobs.get(peer_id, -1)) != job_index:
+        return
+    var targets: Array[Vector3] = [Vector3(70, 0, 30), Vector3(-65, 0, -28), Vector3(38, 0, 48), Vector3(-38, 0, 48), Vector3(-60, 0, 151), Vector3(60, 0, 174)]
+    var rewards: Array[int] = [600, 650, 700, 650, 800, 850]
+    var position_data: Dictionary = peer_positions.get(peer_id, {})
+    var player_position: Vector3 = position_data.get("position", Vector3(9999, 0, 9999))
+    if Vector2(player_position.x, player_position.z).distance_to(Vector2(targets[job_index].x, targets[job_index].z)) > 7.0:
+        return
+    var profile: Dictionary = server_profiles[peer_id].duplicate(true)
+    var reward := rewards[job_index]
+    profile["money"] = mini(2000000000, int(profile.get("money", 0)) + reward)
+    server_profiles[peer_id] = profile
+    active_jobs.erase(peer_id)
+    _deliver_economy_result(peer_id, profile, "Trabalho concluído! Você recebeu R$ " + str(reward) + ".")
+
+func _deliver_economy_result(peer_id: int, profile: Dictionary, message: String) -> void:
+    if peer_id == 1:
+        RPState.apply_network_profile(profile, message)
+    else:
+        rpc_id(peer_id, "receive_economy_result", profile, message)
 
 func get_connected_profile_count() -> int:
     return server_profiles.size()
