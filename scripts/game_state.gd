@@ -121,6 +121,7 @@ func apply_network_profile(profile: Dictionary, message: String = "") -> void:
     bank_transactions = profile.get("bank_transactions", bank_transactions).duplicate(true)
     deliveries_completed = maxi(0, int(profile.get("deliveries_completed", deliveries_completed)))
     delivery_earnings = maxi(0, int(profile.get("delivery_earnings", delivery_earnings)))
+    owns_home = bool(profile.get("owns_home", owns_home))
     money_changed.emit(money)
     inventory_changed.emit(inventory.duplicate(true))
     bank_changed.emit(bank_balance, bank_transactions.duplicate(true))
@@ -148,7 +149,8 @@ func save_game() -> void:
             "bank_balance": bank_balance,
             "inventory": inventory.duplicate(true),
             "deliveries_completed": deliveries_completed,
-            "delivery_earnings": delivery_earnings
+            "delivery_earnings": delivery_earnings,
+            "owns_home": owns_home
         })
 
 func load_game() -> void:
