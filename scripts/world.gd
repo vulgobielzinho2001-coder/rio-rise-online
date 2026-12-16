@@ -60,7 +60,7 @@ func _ready() -> void:
 func _make_environment() -> void:
     sun_light = DirectionalLight3D.new()
     sun_light.rotation_degrees = Vector3(-52, -28, 0)
-    sun_light.light_energy = 1.15
+    sun_light.light_energy = 0.9
     sun_light.shadow_enabled = true
     add_child(sun_light)
     world_environment = WorldEnvironment.new()
@@ -69,8 +69,8 @@ func _make_environment() -> void:
     env.sky = Sky.new()
     env.sky.sky_material = ProceduralSkyMaterial.new()
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.62, 0.68, 0.76)
-    env.ambient_light_energy = 0.55
+    env.ambient_light_color = Color(0.48, 0.52, 0.58)
+    env.ambient_light_energy = 0.38
     world_environment.environment = env
     add_child(world_environment)
 
