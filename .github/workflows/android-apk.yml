@@ -77,7 +77,7 @@ jobs:
 
       - name: Package Godot project ZIP
         run: |
-          git ls-files -z | xargs -0 zip -q build/Rio-Rise-Online-Project.zip
+          git archive --format=zip --output=build/Rio-Rise-Online-Project.zip HEAD
 
       - name: Upload project ZIP
         uses: actions/upload-artifact@v4
