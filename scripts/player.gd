@@ -123,9 +123,9 @@ func toggle_drone() -> void:
     drone_camera.name = "DroneCamera"
     drone_camera.position = Vector3(0, 0.25, -0.15)
     drone_camera.rotation_degrees = Vector3(-8, 0, 0)
-    drone_camera.current = true
     drone_camera.fov = 78.0
     active_drone.add_child(drone_camera)
+    drone_camera.make_current()
     drone_mode = true
     RPState.notification.emit("Drone de reconhecimento ativo. Use o direcional para pilotar.")
 
