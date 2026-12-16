@@ -157,6 +157,7 @@ var npc_job_active := false
 var npc_job_target := Vector3.ZERO
 var npc_job_name := ""
 var npc_job_reward := 600
+var npc_job_index := 0
 var npc_job_marker: MeshInstance3D
 
 func _make_traffic() -> void:
@@ -707,6 +708,9 @@ func start_pedestrian_job(player: CharacterBody3D) -> void:
     ]
     var job: Dictionary = jobs[npc_id % jobs.size()]
     npc_job_active = true
+    npc_job_index = npc_id % jobs.size()
+    if multiplayer.multiplayer_peer != null:
+        RPNetwork.request_job_start(npc_job_index)
     npc_job_name = str(job["name"])
     npc_job_target = job["target"]
     npc_job_reward = int(job["reward"])
@@ -738,7 +742,10 @@ func _update_pedestrian_job(player: CharacterBody3D) -> void:
         npc_job_active = false
         if is_instance_valid(npc_job_marker):
             npc_job_marker.visible = false
-        RPState.add_money(npc_job_reward)
+        if multiplayer.multiplayer_peer != null:
+            RPNetwork.request_job_claim(npc_job_index)
+        else:
+            RPState.add_money(npc_job_reward)
         if navigation_active and navigation_target_name == npc_job_name:
             clear_navigation_target()
         RPState.notification.emit("Trabalho concluído: " + npc_job_name + "! Você recebeu R$ " + str(npc_job_reward) + ".")
@@ -1115,6 +1122,8 @@ func start_delivery() -> void:
         RPState.notification.emit("Entrega cancelada. Nenhuma recompensa foi recebida.")
         return
     delivery_target = delivery_targets[delivery_index]
+    if multiplayer.multiplayer_peer != null:
+        RPNetwork.request_delivery_start()
     if is_instance_valid(delivery_marker):
         delivery_marker.position = delivery_target + Vector3(0, 0.18, 0)
     delivery_active = true
@@ -1180,9 +1189,13 @@ func _process(delta: float) -> void:
         if is_instance_valid(delivery_marker):
             delivery_marker.visible = false
         var completed_destination := _delivery_destination_name(delivery_index)
-        var reward: int = RPState.complete_delivery()
-        delivery_index = (delivery_index + 1) % delivery_targets.size()
-        RPState.notification.emit("Entrega em " + completed_destination + " concluída! Você recebeu R$ " + str(reward) + ".")
+        if multiplayer.multiplayer_peer != null:
+            RPNetwork.request_delivery_claim()
+            delivery_index = (delivery_index + 1) % delivery_targets.size()
+        else:
+            var reward: int = RPState.complete_delivery()
+            delivery_index = (delivery_index + 1) % delivery_targets.size()
+            RPState.notification.emit("Entrega em " + completed_destination + " concluída! Você recebeu R$ " + str(reward) + ".")
 
 
 func _save_player_checkpoint() -> void:
