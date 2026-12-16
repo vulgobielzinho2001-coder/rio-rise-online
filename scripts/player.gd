@@ -257,15 +257,27 @@ func toggle_flight() -> void:
         touch_flight_vertical = 0.0
         touch_direction = Vector2.ZERO
         velocity = Vector3.ZERO
+        if is_instance_valid(camera_pivot):
+            camera_pivot.rotation.x = camera_pitch
+        if is_instance_valid(player_camera):
+            player_camera.position = Vector3(0, 2.5, 6)
+            player_camera.fov = 75.0
+            player_camera.far = 4000.0
         RPState.notification.emit("Modo de voo desativado.")
         return
     if vehicle_mode or drone_mode:
         RPState.notification.emit("Saia do veículo e encerre o drone antes de voar.")
         return
     flight_mode = true
-    velocity = Vector3(0.0, 0.0, 0.0)
-    global_position.y = maxf(global_position.y, 8.0)
-    RPState.notification.emit("Modo de voo ativado. Use o analógico e SUBIR/DESCER para sobrevoar as cidades.")
+    velocity = Vector3.ZERO
+    global_position.y = maxf(global_position.y, 12.0)
+    if is_instance_valid(camera_pivot):
+        camera_pivot.rotation.x = deg_to_rad(-68.0)
+    if is_instance_valid(player_camera):
+        player_camera.position = Vector3(0, 5.0, 16.0)
+        player_camera.fov = 82.0
+        player_camera.far = 80000.0
+    RPState.notification.emit("Modo de voo ativado. Analógico move, SUBIR/DESCER controla altitude. A câmera acompanha de cima.")
 
 func _process_flight(delta: float) -> void:
     var input_dir := Vector2(
