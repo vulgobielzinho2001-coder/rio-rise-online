@@ -12,6 +12,101 @@ var _dirt_material_cache: StandardMaterial3D
 var _asphalt_material_cache: StandardMaterial3D
 var _highway_material_cache: StandardMaterial3D
 
+
+var game_minutes := 480.0
+var sun_light: DirectionalLight3D
+var world_environment: WorldEnvironment
+var street_lamps: Array[OmniLight3D] = []
+var navigation_active := false
+var navigation_target := Vector3.ZERO
+var navigation_target_name := ""
+var territory_war_marker: Node3D
+var territory_war_blink := 0.0
+
+func _ready() -> void:
+    var saved_player := get_node_or_null("Player") as CharacterBody3D
+    if saved_player != null:
+        # Um save antigo pode ter gravado o centro do personagem dentro do chão.
+        # Mantém o jogador acima do piso para a cápsula de colisão iniciar livre.
+        var spawn_position: Vector3 = RPState.player_position
+        spawn_position.y = maxf(spawn_position.y, 1.0)
+        if absf(spawn_position.x) > 90.0 or spawn_position.z < -140.0 or spawn_position.z > 190.0:
+            spawn_position = Vector3(0.0, 1.0, 0.0)
+        saved_player.global_position = spawn_position
+        saved_player.velocity = Vector3.ZERO
+    _make_environment()
+    _make_ground()
+    _make_regional_world()
+    _make_streets()
+    _make_neighborhood()
+    _make_nova_aurora()
+    _make_crosswalks()
+    _make_pedestrians()
+    _make_traffic()
+    _make_traffic_lights()
+    _make_street_parking()
+    _make_player_parking_spots()
+    _make_residential_homes()
+    _make_shop_interior()
+    _make_house_interior()
+    var owner_sign := Label3D.new()
+    owner_sign.name = "HomeOwnerSign"
+    owner_sign.position = Vector3(-82, 3.2, 62.8)
+    owner_sign.text = "PROPRIETÁRIO: " + RPNetwork.home_owner_name if not RPNetwork.home_owner_name.is_empty() else "CASA À VENDA"
+    owner_sign.font_size = 24
+    owner_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    add_child(owner_sign)
+    _make_parked_car()
+    _make_delivery_marker()
+    _make_bank_atm()
+    _make_garage()
+    _make_territory_war_marker()
+    RPNetwork.territory_war_changed.connect(_update_territory_war_marker)
+    _update_territory_war_marker(RPNetwork.get_territory_war_state())
+
+func _make_environment() -> void:
+    sun_light = DirectionalLight3D.new()
+    sun_light.rotation_degrees = Vector3(-48, -32, 0)
+    sun_light.light_color = Color(1.0, 0.94, 0.84)
+    sun_light.light_energy = 1.25
+    sun_light.shadow_enabled = true
+    sun_light.shadow_bias = 0.035
+    sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+    sun_light.directional_shadow_max_distance = 900.0
+    add_child(sun_light)
+
+    world_environment = WorldEnvironment.new()
+    var env := Environment.new()
+    env.background_mode = Environment.BG_SKY
+    var sky := Sky.new()
+    var sky_material := ProceduralSkyMaterial.new()
+    sky_material.sky_top_color = Color(0.12, 0.29, 0.52)
+    sky_material.sky_horizon_color = Color(0.62, 0.76, 0.88)
+    sky_material.ground_bottom_color = Color(0.16, 0.20, 0.18)
+    sky_material.ground_horizon_color = Color(0.58, 0.66, 0.68)
+    sky_material.sun_angle_max = 18.0
+    sky_material.use_debanding = true
+    sky.sky_material = sky_material
+    sky.radiance_size = Sky.RADIANCE_SIZE_256
+    env.sky = sky
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+    env.ambient_light_energy = 0.72
+    env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+    env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    env.tonemap_exposure = 1.05
+    env.tonemap_white = 5.0
+    env.fog_enabled = true
+    env.fog_light_color = Color(0.62, 0.72, 0.80)
+    env.fog_density = 0.000018
+    env.fog_sun_scatter = 0.12
+    world_environment.environment = env
+    add_child(world_environment)
+
+var _grass_material_cache: StandardMaterial3D
+var _dirt_material_cache: StandardMaterial3D
+var _asphalt_material_cache: StandardMaterial3D
+var _highway_material_cache: StandardMaterial3D
+
 func _load_pbr_material(asset_id: String, repeat_scale: Vector3, fallback_color: Color) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
     material.albedo_color = fallback_color
