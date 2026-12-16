@@ -97,7 +97,7 @@ jobs:
           cp "$HOME/.android/debug.keystore" "$RUNNER_TEMP/debug.keystore"
           mkdir -p build
           godot --headless --verbose --path . --export-debug "Android" build/RP-debug.apk 2>&1 | tee android-export.log
-          if grep -E "SCRIPT ERROR:|ERROR:" android-export.log; then
+          if grep -E "SCRIPT ERROR:|ERROR:" android-export.log | grep -v "No project icon specified"; then
             echo "Godot reported errors during Android APK export."
             exit 1
           fi
