@@ -27,8 +27,8 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 - Mochila visual e uso de itens.
 - Missões, profissões, polícia e atividades.
 - Celular do jogador, mapa e navegação.
-- Drones controláveis com câmera de jogo.
-- Testes no Godot e otimização Android.
+- Primeiro drone de reconhecimento controlável: exige possuir o item comprado na loja, alterna para uma câmera em primeira pessoa no drone e usa o direcional para avançar, recuar e girar. A pilotagem ainda precisa de controles de altitude e teste no Godot.
+- Testes no Godot, expansão dos controles do drone e otimização Android.
 
 ## Estado do APK
 
