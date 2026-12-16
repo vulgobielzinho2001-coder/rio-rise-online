@@ -398,25 +398,13 @@ func _input(event: InputEvent) -> void:
         _set_joystick(drag_local)
 
 func _on_joystick_gui_input(event: InputEvent) -> void:
-    # O analógico também recebe os eventos pela própria área GUI, evitando
-    # depender apenas do processamento global de toque em alguns Android.
-    if event is InputEventScreenTouch:
-        # Não permita que um segundo dedo roube o controle do analógico.
-        # O primeiro toque já pode ter sido capturado por _input; nesse caso
-        # mantemos o mesmo índice e evitamos sobrescrever outro toque ativo.
-        if event.pressed and joystick_touch == -1:
-            joystick_touch = event.index
-            joystick_active = true
-            _set_joystick(event.position)
-        elif not event.pressed and event.index == joystick_touch:
-            joystick_touch = -1
-            joystick_active = false
-            if is_instance_valid(player):
-                player.touch_direction = Vector2.ZERO
-                player.set_drone_vertical(0.0)
-    elif event is InputEventScreenDrag and event.index == joystick_touch:
-        _set_joystick(event.position)
-    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+    # Toques Android são processados exclusivamente em _input(), que converte
+    # as coordenadas do viewport para o espaço local do analógico. Isso evita
+    # que o mesmo toque seja aplicado duas vezes com sistemas de coordenadas
+    # diferentes entre _input() e gui_input().
+    if event is InputEventScreenTouch or event is InputEventScreenDrag:
+        return
+    if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
         joystick_active = event.pressed
         if event.pressed:
             _set_joystick(event.position)
