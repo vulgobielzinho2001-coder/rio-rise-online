@@ -350,7 +350,7 @@ func _local_profile_snapshot() -> Dictionary:
         "deliveries_completed": int(RPState.deliveries_completed),
         "delivery_earnings": int(RPState.delivery_earnings),
         "owns_home": bool(RPState.owns_home),
-        "family_name": "",
+        "family_name": str(RPState.family_name),
         "bank_transactions": RPState.bank_transactions.duplicate(true)
     }
 
