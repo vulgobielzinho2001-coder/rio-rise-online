@@ -25,6 +25,7 @@ func _ready() -> void:
     _make_streets()
     _make_neighborhood()
     _make_nova_aurora()
+    _make_pedestrians()
     _make_residential_homes()
     _make_shop_interior()
     _make_house_interior()
@@ -138,6 +139,104 @@ func _make_nova_aurora() -> void:
     for lamp_x in [-42.0, 42.0]:
         _streetlight(Vector3(lamp_x, 0, 143))
         _streetlight(Vector3(lamp_x, 0, 159))
+
+
+var pedestrians: Array[Dictionary] = []
+
+func _make_pedestrians() -> void:
+    var routes: Array = [
+        [Vector3(-62, 0, -7), Vector3(62, 0, -7)],
+        [Vector3(62, 0, 7), Vector3(-62, 0, 7)],
+        [Vector3(-62, 0, 143), Vector3(62, 0, 143)],
+        [Vector3(62, 0, 159), Vector3(-62, 0, 159)],
+        [Vector3(-7, 0, -55), Vector3(-7, 0, 125)],
+        [Vector3(7, 0, 125), Vector3(7, 0, -55)],
+        [Vector3(-55, 0, 31), Vector3(55, 0, 31)],
+        [Vector3(55, 0, 45), Vector3(-55, 0, 45)]
+    ]
+    var clothes := [
+        Color(0.20, 0.42, 0.72), Color(0.72, 0.25, 0.18),
+        Color(0.22, 0.52, 0.34), Color(0.65, 0.48, 0.20),
+        Color(0.48, 0.30, 0.62), Color(0.18, 0.55, 0.58),
+        Color(0.68, 0.34, 0.42), Color(0.38, 0.40, 0.44)
+    ]
+    for index in range(routes.size()):
+        _create_pedestrian(routes[index], clothes[index], 1.15 + float(index % 3) * 0.18, index)
+
+func _create_pedestrian(route: Array, shirt_color: Color, walk_speed: float, index: int) -> void:
+    var person := Node3D.new()
+    person.name = "Pedestrian_" + str(index + 1)
+    person.position = route[0]
+    add_child(person)
+
+    var body := MeshInstance3D.new()
+    var body_mesh := CapsuleMesh.new()
+    body_mesh.radius = 0.28
+    body_mesh.height = 1.15
+    body.mesh = body_mesh
+    body.position = Vector3(0, 0.88, 0)
+    var body_material := StandardMaterial3D.new()
+    body_material.albedo_color = shirt_color
+    body.material_override = body_material
+    person.add_child(body)
+
+    var head := MeshInstance3D.new()
+    var head_mesh := SphereMesh.new()
+    head_mesh.radius = 0.22
+    head_mesh.height = 0.44
+    head.mesh = head_mesh
+    head.position = Vector3(0, 1.62, 0)
+    var skin := StandardMaterial3D.new()
+    skin.albedo_color = Color(0.68 + float(index % 3) * 0.08, 0.48, 0.34)
+    head.material_override = skin
+    person.add_child(head)
+
+    for side in [-1.0, 1.0]:
+        var arm := MeshInstance3D.new()
+        var arm_mesh := CapsuleMesh.new()
+        arm_mesh.radius = 0.10
+        arm_mesh.height = 0.72
+        arm.mesh = arm_mesh
+        arm.position = Vector3(side * 0.34, 0.94, 0)
+        arm.rotation_degrees.z = side * -12.0
+        arm.material_override = body_material
+        person.add_child(arm)
+
+        var leg := MeshInstance3D.new()
+        var leg_mesh := CapsuleMesh.new()
+        leg_mesh.radius = 0.12
+        leg_mesh.height = 0.72
+        leg.mesh = leg_mesh
+        leg.position = Vector3(side * 0.14, 0.30, 0)
+        var pants := StandardMaterial3D.new()
+        pants.albedo_color = Color(0.12, 0.15, 0.19)
+        leg.material_override = pants
+        person.add_child(leg)
+
+    pedestrians.append({
+        "node": person,
+        "route": route,
+        "target": 1,
+        "speed": walk_speed
+    })
+
+func _update_pedestrians(delta: float) -> void:
+    for pedestrian in pedestrians:
+        var person: Node3D = pedestrian["node"]
+        var route: Array = pedestrian["route"]
+        var target_index: int = int(pedestrian["target"])
+        var target: Vector3 = route[target_index]
+        var direction := target - person.position
+        direction.y = 0.0
+        if direction.length() <= 0.35:
+            target_index = 0 if target_index == 1 else 1
+            pedestrian["target"] = target_index
+            target = route[target_index]
+            direction = target - person.position
+            direction.y = 0.0
+        if direction.length() > 0.01:
+            person.position += direction.normalized() * float(pedestrian["speed"]) * delta
+            person.rotation.y = atan2(-direction.x, -direction.z)
 
 func _building(pos: Vector3, size: Vector3, color: Color, front_sign: float) -> void:
     var body := StaticBody3D.new()
@@ -552,6 +651,7 @@ func _delivery_destination_name(index: int) -> String:
 
 func _process(delta: float) -> void:
     _update_day_night(delta)
+    _update_pedestrians(delta)
     var current_player := get_node_or_null("Player")
     if current_player != null and current_player.has_method("set_vehicle_headlight_strength"):
         var daylight := clampf(sin((game_minutes / 1440.0) * TAU - PI * 0.5), 0.0, 1.0)
