@@ -787,13 +787,19 @@ func _building(pos: Vector3, size: Vector3, color: Color, front_sign: float) -> 
     _box(body, Vector3(0, size.y * 0.5 + 0.12, 0), Vector3(size.x + 0.5, 0.24, size.z + 0.5), Color(0.32, 0.31, 0.29))
 
 func _tree(pos: Vector3) -> void:
-    var tree := Node3D.new()
-    tree.position = pos
-    add_child(tree)
-    _cylinder(tree, Vector3(0, 1.25, 0), 0.22, 2.5, TRUNK)
-    _sphere(tree, Vector3(0, 3.1, 0), Vector3(1.65, 1.7, 1.55), LEAF)
-    _sphere(tree, Vector3(-0.75, 2.85, 0.15), Vector3(1.1, 1.15, 1.1), Color(0.19, 0.43, 0.21))
-    _sphere(tree, Vector3(0.7, 2.9, -0.1), Vector3(1.15, 1.2, 1.1), Color(0.13, 0.34, 0.17))
+    var tree_scene := load("res://assets/3d/nature/tree-detailed.glb") as PackedScene
+    if tree_scene != null:
+        var tree := tree_scene.instantiate() as Node3D
+        if tree != null:
+            tree.position = pos
+            tree.scale = Vector3(2.2, 2.2, 2.2)
+            add_child(tree)
+            return
+    var fallback := Node3D.new()
+    fallback.position = pos
+    add_child(fallback)
+    _cylinder(fallback, Vector3(0, 1.25, 0), 0.22, 2.5, TRUNK)
+    _sphere(fallback, Vector3(0, 3.1, 0), Vector3(1.65, 1.7, 1.55), LEAF)
 
 func _streetlight(pos: Vector3) -> void:
     var lamp := Node3D.new()
@@ -1029,12 +1035,17 @@ func _make_parked_car() -> void:
     car.position = car_position
     car.visible = not RPState.garage_car_stored
     add_child(car)
+    var sedan_scene := load("res://assets/3d/vehicles/sedan.glb") as PackedScene
+    if sedan_scene != null:
+        var sedan := sedan_scene.instantiate() as Node3D
+        if sedan != null:
+            sedan.position.y = 0.15
+            sedan.scale = Vector3(1.35, 1.35, 1.35)
+            car.add_child(sedan)
+            _label(car, Vector3(0, 2.2, 0), "CARRO", 18, Color(1, 1, 1))
+            return
     _box(car, Vector3(0, 0.75, 0), Vector3(2.0, 0.75, 4.0), Color(0.12, 0.30, 0.62))
     _box(car, Vector3(0, 1.35, -0.25), Vector3(1.55, 0.75, 2.0), Color(0.28, 0.48, 0.61))
-    for side in [-1.0, 1.0]:
-        for z in [-1.25, 1.25]:
-            _cylinder(car, Vector3(side * 1.02, 0.48, z), 0.42, 0.22, Color(0.07, 0.07, 0.08))
-    _label(car, Vector3(0, 2.0, 0), "CARRO", 18, Color(1, 1, 1))
 
 func toggle_garage(player: CharacterBody3D) -> void:
     if car_in_use or player.vehicle_mode:
