@@ -17,6 +17,20 @@ jobs:
           unzip -q godot.zip
           sudo install -m 0755 Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
       - name: Import and parse project
-        run: godot --headless --editor --path . --quit
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee editor-validation.log
+          if grep -E "SCRIPT ERROR:|ERROR:" editor-validation.log; then
+            echo "Godot reported script or project errors during import."
+            exit 1
+          fi
       - name: Run main scene briefly
-        run: godot --headless --path . --quit-after 5
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 5 2>&1 | tee runtime-validation.log
+          if grep -E "SCRIPT ERROR:|ERROR:" runtime-validation.log; then
+            echo "Godot reported script or runtime errors while starting the main scene."
+            exit 1
+          fi
