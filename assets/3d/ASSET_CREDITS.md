@@ -10,3 +10,13 @@ Os modelos abaixo foram obtidos da biblioteca pública **Shooter Asset Library**
 
 Fonte dos arquivos e licença: https://github.com/Touhid-HZ/shooter-asset-library
 Licença: CC0 1.0 (uso e modificação permitidos, inclusive em jogos comerciais).
+
+
+## Kit de cidade brasileira — modelos adicionais
+
+Modelos de prédios comerciais, serviços públicos, moradias, vegetação, mobiliário urbano e veículos adicionados ao Rio Rise Online.
+
+- Autor/origem: Kayque Rotondo — Kit Cidade Low Poly.
+- Repositório: https://github.com/kayquer/kit-cidade-lowpoly
+- Licença: CC0 1.0 (uso e modificação permitidos; atribuição opcional).
+- Arquivos integrados em `assets/3d/city_kit/`.
