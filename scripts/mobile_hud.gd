@@ -192,19 +192,19 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
     elif action == "home":
         short_caption = "CASA"
     button.text = short_caption
-    button.custom_minimum_size = Vector2(92, 48)
-    button.size = Vector2(92, 48)
+    # Grade compacta de 4 colunas: mantém todos os comandos visíveis em telas
+    # Android baixas, sem empilhar os últimos botões para fora do viewport.
+    button.custom_minimum_size = Vector2(82, 42)
+    button.size = Vector2(82, 42)
     button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
     button.focus_mode = Control.FOCUS_NONE
     button.mouse_filter = Control.MOUSE_FILTER_STOP
     button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
-    var grid_column := action_button_index % 3
-    var grid_row := int(action_button_index / 3)
-    # Offset inclui a largura/altura do botão; o código antigo posicionava
-    # o canto superior esquerdo no limite da tela e deixava quase tudo fora dela.
-    button.position = Vector2(-102.0 - float(grid_column) * 98.0, -58.0 - float(grid_row) * 54.0)
+    var grid_column := action_button_index % 4
+    var grid_row := int(action_button_index / 4)
+    button.position = Vector2(-92.0 - float(grid_column) * 86.0, -50.0 - float(grid_row) * 46.0)
     action_button_index += 1
-    button.add_theme_font_size_override("font_size", 12)
+    button.add_theme_font_size_override("font_size", 10)
     button.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
     button.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
     button.add_theme_color_override("font_pressed_color", Color(1.0, 0.86, 0.55))
