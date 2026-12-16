@@ -9,6 +9,7 @@ const POSITION_SEND_INTERVAL := 0.05
 var player_name := "Jogador"
 var peer_names: Dictionary = {}
 var remote_players: Dictionary = {}
+var peer_positions: Dictionary = {}
 var send_timer := 0.0
 var network_status := "Desconectado"
 
@@ -28,6 +29,9 @@ func host_game(name: String, port: int = DEFAULT_PORT) -> Error:
         return error
     multiplayer.multiplayer_peer = peer
     peer_names[1] = player_name
+    var host_player := _get_local_player()
+    if host_player != null:
+        peer_positions[1] = {"position": host_player.global_position, "yaw": host_player.rotation.y}
     _set_status("Servidor iniciado na porta " + str(port) + ". Aguardando jogadores.")
     return OK
 
@@ -50,6 +54,7 @@ func disconnect_game() -> void:
             avatar.queue_free()
     remote_players.clear()
     peer_names.clear()
+    peer_positions.clear()
     _set_status("Desconectado.")
 
 func _process(delta: float) -> void:
@@ -63,9 +68,11 @@ func _process(delta: float) -> void:
     if local_player == null:
         return
     if multiplayer.is_server():
+        peer_positions[1] = {"position": local_player.global_position, "yaw": local_player.rotation.y}
         rpc("sync_remote_player", 1, local_player.global_position, local_player.rotation.y)
         for peer_id in remote_players.keys():
             var remote: Node3D = remote_players[peer_id]
+            peer_positions[int(peer_id)] = {"position": remote.position, "yaw": remote.rotation.y}
             rpc("sync_remote_player", int(peer_id), remote.position, remote.rotation.y)
             sync_remote_player(int(peer_id), remote.position, remote.rotation.y)
     else:
@@ -91,10 +98,12 @@ func _on_peer_connected(peer_id: int) -> void:
     if not multiplayer.is_server():
         return
     peer_names[peer_id] = "Jogador " + str(peer_id)
+    peer_positions[peer_id] = {"position": Vector3.ZERO, "yaw": 0.0}
     for existing_id in peer_names.keys():
         if int(existing_id) == peer_id:
             continue
-        rpc_id(peer_id, "spawn_remote_player", int(existing_id), str(peer_names[existing_id]), _position_for_peer(int(existing_id)), 0.0)
+        var saved: Dictionary = peer_positions.get(int(existing_id), {"position": Vector3.ZERO, "yaw": 0.0})
+        rpc_id(peer_id, "spawn_remote_player", int(existing_id), str(peer_names[existing_id]), saved["position"], float(saved["yaw"]))
     var local_player := _get_local_player()
     var host_position := local_player.global_position if local_player != null else Vector3.ZERO
     spawn_remote_player(peer_id, str(peer_names[peer_id]), Vector3.ZERO, 0.0)
@@ -102,11 +111,9 @@ func _on_peer_connected(peer_id: int) -> void:
     rpc_id(peer_id, "spawn_remote_player", 1, player_name, host_position, local_player.rotation.y if local_player != null else 0.0)
     _set_status("Jogadores conectados: " + str(peer_names.size()))
 
-func _position_for_peer(_peer_id: int) -> Vector3:
-    return Vector3.ZERO
-
 func _on_peer_disconnected(peer_id: int) -> void:
     peer_names.erase(peer_id)
+    peer_positions.erase(peer_id)
     rpc("remove_remote_player", peer_id)
     _set_status("Jogador saiu. Conectados: " + str(peer_names.size()))
 
@@ -128,6 +135,8 @@ func register_player(name: String) -> void:
         return
     var sender := multiplayer.get_remote_sender_id()
     peer_names[sender] = _clean_name(name)
+    rpc("update_remote_player_name", sender, str(peer_names[sender]))
+    rpc_id(sender, "receive_player_roster", _build_roster())
     _set_status("Jogadores conectados: " + str(peer_names.size()))
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -135,8 +144,9 @@ func submit_player_position(position: Vector3, yaw: float) -> void:
     if not multiplayer.is_server():
         return
     var sender := multiplayer.get_remote_sender_id()
-    if not _position_is_valid(position):
+    if not peer_names.has(sender) or not _position_is_valid(position) or not is_finite(yaw):
         return
+    peer_positions[sender] = {"position": position, "yaw": yaw}
     rpc("sync_remote_player", sender, position, yaw)
 
 func _position_is_valid(position: Vector3) -> bool:
@@ -174,6 +184,7 @@ func spawn_remote_player(peer_id: int, name: String, position: Vector3, yaw: flo
     body.material_override = material
     avatar.add_child(body)
     var label := Label3D.new()
+    label.name = "NameLabel"
     label.text = name
     label.position.y = 2.1
     label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -190,6 +201,29 @@ func remove_remote_player(peer_id: int) -> void:
             avatar.queue_free()
         remote_players.erase(peer_id)
     peer_names.erase(peer_id)
+
+func _build_roster() -> Array:
+    var roster: Array = []
+    for peer_id in peer_names.keys():
+        var saved: Dictionary = peer_positions.get(int(peer_id), {"position": Vector3.ZERO, "yaw": 0.0})
+        roster.append({"id": int(peer_id), "name": str(peer_names[peer_id]), "position": saved["position"], "yaw": float(saved["yaw"])})
+    return roster
+
+@rpc("authority", "call_remote", "reliable")
+func receive_player_roster(roster: Array) -> void:
+    for entry in roster:
+        if typeof(entry) != TYPE_DICTIONARY:
+            continue
+        spawn_remote_player(int(entry.get("id", 0)), str(entry.get("name", "Jogador")), entry.get("position", Vector3.ZERO), float(entry.get("yaw", 0.0)))
+
+@rpc("authority", "call_remote", "reliable")
+func update_remote_player_name(peer_id: int, name: String) -> void:
+    peer_names[peer_id] = name
+    if remote_players.has(peer_id):
+        var avatar: Node3D = remote_players[peer_id]
+        var label := avatar.get_node_or_null("NameLabel") as Label3D
+        if label != null:
+            label.text = name
 
 func send_chat(message: String) -> void:
     var cleaned := message.strip_edges()
