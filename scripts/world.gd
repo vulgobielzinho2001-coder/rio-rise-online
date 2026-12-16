@@ -201,40 +201,20 @@ func _create_traffic_vehicle(route: Array, paint: Color, speed: float, index: in
     car.name = "TrafficVehicle_" + str(index + 1)
     car.position = route[0]
     add_child(car)
-    _box(car, Vector3(0, 0.62, 0), Vector3(1.75, 0.62, 3.5), paint)
-    _box(car, Vector3(0, 1.12, 0.18), Vector3(1.38, 0.55, 1.65), Color(0.16, 0.25, 0.30))
-    for side in [-1.0, 1.0]:
-        for z in [-1.05, 1.05]:
-            var wheel := MeshInstance3D.new()
-            var wheel_mesh := CylinderMesh.new()
-            wheel_mesh.top_radius = 0.31
-            wheel_mesh.bottom_radius = 0.31
-            wheel_mesh.height = 0.18
-            wheel.mesh = wheel_mesh
-            wheel.position = Vector3(side * 0.9, 0.34, z)
-            wheel.rotation_degrees.z = 90
-            var wheel_material := StandardMaterial3D.new()
-            wheel_material.albedo_color = Color(0.045, 0.045, 0.05)
-            wheel.material_override = wheel_material
-            car.add_child(wheel)
-    _box(car, Vector3(-0.52, 0.68, -1.78), Vector3(0.32, 0.18, 0.06), Color(1.0, 0.88, 0.58))
-    _box(car, Vector3(0.52, 0.68, -1.78), Vector3(0.32, 0.18, 0.06), Color(1.0, 0.88, 0.58))
-    _box(car, Vector3(-0.52, 0.68, 1.78), Vector3(0.32, 0.18, 0.06), Color(0.72, 0.08, 0.06))
-    _box(car, Vector3(0.52, 0.68, 1.78), Vector3(0.32, 0.18, 0.06), Color(0.72, 0.08, 0.06))
+    var sedan_scene := load("res://assets/3d/vehicles/sedan.glb") as PackedScene
+    if sedan_scene != null:
+        var sedan := sedan_scene.instantiate() as Node3D
+        if sedan != null:
+            sedan.scale = Vector3(1.15, 1.15, 1.15)
+            car.add_child(sedan)
+    else:
+        _box(car, Vector3(0, 0.62, 0), Vector3(1.75, 0.62, 3.5), paint)
+        _box(car, Vector3(0, 1.12, 0.18), Vector3(1.38, 0.55, 1.65), Color(0.16, 0.25, 0.30))
     var route_direction: Vector3 = route[1] - route[0]
     car.rotation.y = atan2(-route_direction.x, -route_direction.z)
-    # Distribui os carros ao longo das rotas para evitar que apareçam todos juntos.
     var offset := float(index % 4) * 17.0
-    var route_length := route_direction.length()
     car.position = route[0] + route_direction.normalized() * offset
-    traffic_vehicles.append({
-        "node": car,
-        "route": route,
-        "target": 1,
-        "speed": speed,
-        "current_speed": speed,
-        "route_index": index
-    })
+    traffic_vehicles.append({"node": car, "route": route, "target": 1, "speed": speed, "current_speed": speed, "route_index": index})
 
 func _update_traffic(delta: float) -> void:
     for traffic in traffic_vehicles:
@@ -331,30 +311,18 @@ func park_player_vehicle(player: CharacterBody3D) -> void:
 func _create_street_parked_car(slot: Vector3, paint: Color, index: int) -> void:
     var car := Node3D.new()
     car.name = "StreetParkedCar_" + str(index + 1)
-    car.position = slot + Vector3(0, 0, 0)
+    car.position = slot
     car.rotation.y = PI * 0.5
     add_child(car)
+    var sedan_scene := load("res://assets/3d/vehicles/sedan.glb") as PackedScene
+    if sedan_scene != null:
+        var sedan := sedan_scene.instantiate() as Node3D
+        if sedan != null:
+            sedan.scale = Vector3(1.15, 1.15, 1.15)
+            car.add_child(sedan)
+            return
     _box(car, Vector3(0, 0.62, 0), Vector3(1.8, 0.62, 3.5), paint)
     _box(car, Vector3(0, 1.12, 0.12), Vector3(1.42, 0.55, 1.65), Color(0.16, 0.25, 0.30))
-    for side in [-1.0, 1.0]:
-        for z in [-1.05, 1.05]:
-            var wheel := MeshInstance3D.new()
-            var wheel_mesh := CylinderMesh.new()
-            wheel_mesh.top_radius = 0.30
-            wheel_mesh.bottom_radius = 0.30
-            wheel_mesh.height = 0.18
-            wheel.mesh = wheel_mesh
-            wheel.position = Vector3(side * 0.92, 0.32, z)
-            wheel.rotation_degrees.z = 90
-            var wheel_material := StandardMaterial3D.new()
-            wheel_material.albedo_color = Color(0.045, 0.045, 0.05)
-            wheel.material_override = wheel_material
-            car.add_child(wheel)
-    _box(car, Vector3(-0.52, 0.67, -1.78), Vector3(0.32, 0.18, 0.06), Color(1.0, 0.88, 0.58))
-    _box(car, Vector3(0.52, 0.67, -1.78), Vector3(0.32, 0.18, 0.06), Color(1.0, 0.88, 0.58))
-    _box(car, Vector3(-0.52, 0.67, 1.78), Vector3(0.32, 0.18, 0.06), Color(0.72, 0.08, 0.06))
-    _box(car, Vector3(0.52, 0.67, 1.78), Vector3(0.32, 0.18, 0.06), Color(0.72, 0.08, 0.06))
-
 
 func _make_crosswalks() -> void:
     # Faixas de pedestres nos três cruzamentos sinalizados.
@@ -1295,8 +1263,28 @@ func _make_residential_homes() -> void:
 
 func _make_residential_home(pos: Vector3, wall_color: Color, variant: int) -> void:
     var home := StaticBody3D.new()
+    home.name = "ResidentialHome_" + str(variant + 1)
     home.position = pos
     add_child(home)
+
+    # Usa o modelo 3D CC0 em todos os lotes, sem deixar a antiga caixa visível por baixo.
+    var house_scene := load("res://assets/3d/buildings/suburban-house-a.glb") as PackedScene
+    if house_scene != null:
+        var imported_house := house_scene.instantiate() as Node3D
+        if imported_house != null:
+            imported_house.position = Vector3.ZERO
+            imported_house.scale = Vector3(2.5, 2.5, 2.5)
+            home.add_child(imported_house)
+            var imported_collision := CollisionShape3D.new()
+            var imported_shape := BoxShape3D.new()
+            imported_shape.size = Vector3(12.0, 5.2, 10.0)
+            imported_collision.shape = imported_shape
+            imported_collision.position = Vector3(0, 2.6, 0)
+            home.add_child(imported_collision)
+            _label(home, Vector3(0, 5.8, -5.0), "RESIDÊNCIA " + str(variant + 1), 16, Color(1, 0.93, 0.78))
+            return
+
+    # Reserva visual caso o arquivo externo não esteja disponível.
     var width := 12.0 if variant % 2 == 0 else 10.0
     var depth := 9.0
     var height := 5.2
@@ -1307,25 +1295,11 @@ func _make_residential_home(pos: Vector3, wall_color: Color, variant: int) -> vo
     collision.shape = shape
     collision.position = Vector3(0, height * 0.5, 0)
     home.add_child(collision)
-    if variant < 4:
-        var house_scene := load("res://assets/3d/buildings/suburban-house-a.glb") as PackedScene
-        if house_scene != null:
-            var imported_house := house_scene.instantiate() as Node3D
-            if imported_house != null:
-                imported_house.position.y = 0.0
-                imported_house.scale = Vector3(2.5, 2.5, 2.5)
-                home.add_child(imported_house)
-                _label(home, Vector3(0, 5.0, -5.0), "RESIDÊNCIA " + str(variant + 1), 16, Color(1, 0.93, 0.78))
-                return
     _box(home, Vector3(0, height + 0.18, 0), Vector3(width + 0.8, 0.36, depth + 0.8), Color(0.30, 0.20, 0.16))
     var front := -depth * 0.5 - 0.07
     _box(home, Vector3(0, 1.15, front), Vector3(1.35, 2.3, 0.16), Color(0.25, 0.15, 0.10))
     for side in [-1.0, 1.0]:
         _box(home, Vector3(side * width * 0.29, 2.75, front), Vector3(1.8, 1.35, 0.12), WINDOW)
-        _box(home, Vector3(side * width * 0.29, 2.75, front - 0.08), Vector3(0.09, 1.48, 0.08), Color(0.88, 0.86, 0.78))
-        _box(home, Vector3(side * width * 0.29, 2.75, front - 0.08), Vector3(1.9, 0.09, 0.08), Color(0.88, 0.86, 0.78))
-    _box(home, Vector3(0, 2.42, front - 0.12), Vector3(1.65, 0.12, 0.2), Color(0.83, 0.73, 0.55))
-    _box(home, Vector3(0, 0.12, depth * 0.5 + 2.8), Vector3(width + 3.0, 0.18, 5.5), Color(0.48, 0.46, 0.41))
     _label(home, Vector3(0, 4.25, front - 0.18), "RESIDÊNCIA " + str(variant + 1), 16, Color(1, 0.93, 0.78))
 
 func _make_bank_atm() -> void:
