@@ -524,6 +524,10 @@ func _toggle_drone() -> void:
     if is_instance_valid(player):
         player.toggle_drone()
 
+func _toggle_flight() -> void:
+    if is_instance_valid(player):
+        player.toggle_flight()
+
 func _set_drone_vertical(value: float) -> void:
     if is_instance_valid(player):
         player.set_drone_vertical(value)
