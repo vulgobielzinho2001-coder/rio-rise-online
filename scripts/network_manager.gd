@@ -348,7 +348,12 @@ func account_auth_result(success: bool, message: String) -> void:
             rpc_id(1, "submit_player_position", local_player.global_position, local_player.rotation.y)
 
 func _persist_peer_profile(peer_id: int) -> bool:
-    if not multiplayer.is_server() or not account_names.has(peer_id) or not account_database.has(account_names[peer_id]) or not server_profiles.has(peer_id):
+    if not multiplayer.is_server() or not server_profiles.has(peer_id):
+        return false
+    # O host usa o save local do RPState; contas remotas usam o banco do servidor.
+    if peer_id == 1:
+        return true
+    if not account_names.has(peer_id) or not account_database.has(account_names[peer_id]):
         return false
     var uid := str(account_names[peer_id])
     var previous_record: Dictionary = account_database.get(uid, {}).duplicate(true)
