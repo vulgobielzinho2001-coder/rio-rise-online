@@ -55,6 +55,7 @@ func _build_ui() -> void:
     _add_action_button(root, "CORRER", Vector2(-190, -120), "run")
     _add_action_button(root, "PULAR", Vector2(-105, -205), "jump")
     _add_action_button(root, "LOJA", Vector2(-105, -105), "shop")
+    _add_action_button(root, "ENTRAR / SAIR", Vector2(-220, -205), "enter")
     _build_shop(root)
 
 func _add_action_button(root: Control, caption: String, offset: Vector2, action: String) -> void:
@@ -73,6 +74,8 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
             button.pressed.connect(_jump)
         "shop":
             button.pressed.connect(_show_shop)
+        "enter":
+            button.pressed.connect(_toggle_shop_entry)
 
 func _build_shop(root: Control) -> void:
     shop_panel = PanelContainer.new()
@@ -145,6 +148,10 @@ func _jump() -> void:
 
 func _show_shop() -> void:
     shop_panel.visible = not shop_panel.visible
+
+func _toggle_shop_entry() -> void:
+    if is_instance_valid(player):
+        get_parent().toggle_shop(player)
 
 func _buy_product(item_id: String) -> void:
     RPState.purchase_item(item_id)
