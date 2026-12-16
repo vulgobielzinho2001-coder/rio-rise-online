@@ -6,7 +6,10 @@ signal bank_changed(balance: int, transactions: Array)
 signal family_changed(name: String, treasury: int)
 signal notification(message: String)
 
-var save_path := "user://rp_save.json"\nvar active_account := ""\nvar character_name := ""\nvar character_style := "Estilo casual"
+var save_path := "user://rp_save.json"
+var active_account := ""
+var character_name := ""
+var character_style := "Estilo casual"
 const MAX_CURRENCY := 2000000000
 const MAX_ITEM_COUNT := 999
 const CATALOG := {
@@ -39,7 +42,8 @@ var family_treasury := 0
 func _ready() -> void:
     load_game()
 
-\nfunc set_active_account(username: String) -> void:
+
+func set_active_account(username: String) -> void:
     active_account = username.strip_edges().to_lower()
     save_path = "user://rp_save_" + active_account + ".json"
     money = 5000
