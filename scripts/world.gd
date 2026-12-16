@@ -1307,6 +1307,16 @@ func _make_residential_home(pos: Vector3, wall_color: Color, variant: int) -> vo
     collision.shape = shape
     collision.position = Vector3(0, height * 0.5, 0)
     home.add_child(collision)
+    if variant < 4:
+        var house_scene := load("res://assets/3d/buildings/suburban-house-a.glb") as PackedScene
+        if house_scene != null:
+            var imported_house := house_scene.instantiate() as Node3D
+            if imported_house != null:
+                imported_house.position.y = 0.0
+                imported_house.scale = Vector3(2.5, 2.5, 2.5)
+                home.add_child(imported_house)
+                _label(home, Vector3(0, 5.0, -5.0), "RESIDÊNCIA " + str(variant + 1), 16, Color(1, 0.93, 0.78))
+                return
     _box(home, Vector3(0, height + 0.18, 0), Vector3(width + 0.8, 0.36, depth + 0.8), Color(0.30, 0.20, 0.16))
     var front := -depth * 0.5 - 0.07
     _box(home, Vector3(0, 1.15, front), Vector3(1.35, 2.3, 0.16), Color(0.25, 0.15, 0.10))
