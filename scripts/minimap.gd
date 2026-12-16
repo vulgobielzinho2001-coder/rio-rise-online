@@ -54,15 +54,25 @@ func _draw() -> void:
     ]
     for home_pos in homes:
         _dot(center + home_pos * scale_factor, Color(0.45, 0.72, 1.0))
-    # Durante uma entrega, destaca o destino ativo entre os seis pontos possíveis.
-    if is_instance_valid(world) and bool(world.get("delivery_active")):
-        var target: Vector3 = world.get("delivery_target")
-        var active_point := center + Vector2(target.x, target.z) * scale_factor
-        if is_instance_valid(player):
-            var player_point := center + Vector2(player.global_position.x, player.global_position.z) * scale_factor
-            draw_line(player_point, active_point, Color(0.25, 1.0, 0.35, 0.9), 2.2)
-        draw_circle(active_point, 6.0, Color(0.25, 1.0, 0.35))
-        draw_circle(active_point, 9.0, Color(0.25, 1.0, 0.35, 0.35), false, 1.5)
+    # GPS personalizado tem prioridade; sem ele, mostra a rota da entrega ativa.
+    if is_instance_valid(world):
+        var has_route := false
+        var route_target := Vector3.ZERO
+        var route_color := Color(0.25, 1.0, 0.35)
+        if bool(world.get("navigation_active")):
+            has_route = true
+            route_target = world.get("navigation_target")
+            route_color = Color(0.25, 0.82, 1.0)
+        elif bool(world.get("delivery_active")):
+            has_route = true
+            route_target = world.get("delivery_target")
+        if has_route:
+            var active_point := center + Vector2(route_target.x, route_target.z) * scale_factor
+            if is_instance_valid(player):
+                var player_point := center + Vector2(player.global_position.x, player.global_position.z) * scale_factor
+                draw_line(player_point, active_point, route_color, 2.2)
+            draw_circle(active_point, 6.0, route_color)
+            draw_circle(active_point, 9.0, Color(route_color.r, route_color.g, route_color.b, 0.35), false, 1.5)
 
 func _dot(point: Vector2, color: Color) -> void:
     draw_circle(point, 3.5, color)
