@@ -34,6 +34,13 @@ func _ready() -> void:
     _make_residential_homes()
     _make_shop_interior()
     _make_house_interior()
+    var owner_sign := Label3D.new()
+    owner_sign.name = "HomeOwnerSign"
+    owner_sign.position = Vector3(-82, 3.2, 62.8)
+    owner_sign.text = "PROPRIETÁRIO: " + RPNetwork.home_owner_name if not RPNetwork.home_owner_name.is_empty() else "CASA À VENDA"
+    owner_sign.font_size = 24
+    owner_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    add_child(owner_sign)
     _make_parked_car()
     _make_delivery_marker()
     _make_bank_atm()
@@ -949,6 +956,9 @@ func buy_home(player: CharacterBody3D) -> void:
     var player_flat := Vector2(player.global_position.x, player.global_position.z)
     if player_flat.distance_to(Vector2(-82.0, 68.0)) > 7.0:
         RPState.notification.emit("Vá até a porta da casa no bairro inicial para comprar o imóvel.")
+        return
+    if multiplayer.multiplayer_peer != null:
+        RPNetwork.request_home_purchase()
         return
     if RPState.spend_money(12000):
         RPState.owns_home = true
