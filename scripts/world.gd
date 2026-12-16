@@ -143,6 +143,11 @@ func _make_nova_aurora() -> void:
 
 var pedestrians: Array[Dictionary] = []
 var pedestrian_chat_counts: Dictionary = {}
+var npc_job_active := false
+var npc_job_target := Vector3.ZERO
+var npc_job_name := ""
+var npc_job_reward := 600
+var npc_job_marker: MeshInstance3D
 
 func _make_pedestrians() -> void:
     var routes: Array = [
@@ -277,6 +282,78 @@ func talk_to_nearest_pedestrian(player: CharacterBody3D) -> void:
     pedestrian_chat_counts[npc_id] = chat_count + 1
     var dialogue := str(lines[chat_count % lines.size()])
     RPState.notification.emit(npc_name + ": " + dialogue)
+
+
+func start_pedestrian_job(player: CharacterBody3D) -> void:
+    if delivery_active:
+        RPState.notification.emit("Conclua ou cancele a entrega atual antes de aceitar outro trabalho.")
+        return
+    if npc_job_active:
+        RPState.notification.emit("Você já tem um trabalho de pedestre ativo: " + npc_job_name + ".")
+        return
+    if player.vehicle_mode or player.drone_mode:
+        RPState.notification.emit("Desça do veículo para aceitar um trabalho.")
+        return
+    var nearest: Dictionary = {}
+    var nearest_distance := 5.5
+    for pedestrian in pedestrians:
+        var person: Node3D = pedestrian["node"]
+        if not is_instance_valid(person):
+            continue
+        var distance := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(person.global_position.x, person.global_position.z))
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest = pedestrian
+    if nearest.is_empty():
+        RPState.notification.emit("Chegue perto de um pedestre para procurar trabalho.")
+        return
+    var npc_id := int(nearest["id"])
+    var npc_name := str(nearest["name"])
+    var jobs := [
+        {"name": "Levar documentos ao Centro", "target": Vector3(70, 0, 30), "reward": 600},
+        {"name": "Entregar uma encomenda no Bairro Sul", "target": Vector3(-65, 0, -28), "reward": 650},
+        {"name": "Levar uma peça à Zona Comercial", "target": Vector3(38, 0, 48), "reward": 700},
+        {"name": "Entregar suprimentos no Bairro Norte", "target": Vector3(-38, 0, 48), "reward": 650},
+        {"name": "Levar uma caixa ao Distrito Oeste", "target": Vector3(-60, 0, 151), "reward": 800},
+        {"name": "Entregar um pacote no Distrito Leste", "target": Vector3(60, 0, 174), "reward": 850}
+    ]
+    var job: Dictionary = jobs[npc_id % jobs.size()]
+    npc_job_active = true
+    npc_job_name = str(job["name"])
+    npc_job_target = job["target"]
+    npc_job_reward = int(job["reward"])
+    if not is_instance_valid(npc_job_marker):
+        npc_job_marker = MeshInstance3D.new()
+        npc_job_marker.name = "PedestrianJobMarker"
+        var marker_mesh := CylinderMesh.new()
+        marker_mesh.top_radius = 0.55
+        marker_mesh.bottom_radius = 0.8
+        marker_mesh.height = 0.2
+        npc_job_marker.mesh = marker_mesh
+        var marker_material := StandardMaterial3D.new()
+        marker_material.albedo_color = Color(0.15, 0.55, 1.0)
+        marker_material.emission_enabled = true
+        marker_material.emission = Color(0.08, 0.3, 0.9)
+        npc_job_marker.material_override = marker_material
+        add_child(npc_job_marker)
+    npc_job_marker.position = npc_job_target + Vector3(0, 0.22, 0)
+    npc_job_marker.visible = true
+    set_navigation_target(npc_job_name, npc_job_target)
+    RPState.notification.emit(npc_name + ": " + npc_job_name + ". Pagamento: R$ " + str(npc_job_reward) + ". Siga o marcador azul!")
+
+func _update_pedestrian_job(player: CharacterBody3D) -> void:
+    if not npc_job_active:
+        return
+    var player_flat := Vector2(player.global_position.x, player.global_position.z)
+    var target_flat := Vector2(npc_job_target.x, npc_job_target.z)
+    if player_flat.distance_to(target_flat) <= 4.0:
+        npc_job_active = false
+        if is_instance_valid(npc_job_marker):
+            npc_job_marker.visible = false
+        RPState.add_money(npc_job_reward)
+        if navigation_active and navigation_target_name == npc_job_name:
+            clear_navigation_target()
+        RPState.notification.emit("Trabalho concluído: " + npc_job_name + "! Você recebeu R$ " + str(npc_job_reward) + ".")
 
 func _building(pos: Vector3, size: Vector3, color: Color, front_sign: float) -> void:
     var body := StaticBody3D.new()
@@ -700,10 +777,11 @@ func _process(delta: float) -> void:
     if progress_save_timer >= 5.0:
         progress_save_timer = 0.0
         _save_player_checkpoint()
-    if not delivery_active:
-        return
     var player := get_node_or_null("Player") as CharacterBody3D
     if player == null:
+        return
+    _update_pedestrian_job(player)
+    if not delivery_active:
         return
     var player_flat := Vector2(player.global_position.x, player.global_position.z)
     var target_flat := Vector2(delivery_target.x, delivery_target.z)
