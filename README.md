@@ -63,3 +63,11 @@ O APK ainda não foi gerado nem validado. A compilação será feita depois que 
 - A sincronização atual é uma primeira implementação e ainda precisa de testes com dois clientes reais, validação de autoridade/anti-trapaça, reconexão e persistência centralizada antes de ser considerada multiplayer pronto.
 
 - A lista de jogadores agora é reenviada quando alguém entra, incluindo nomes e última posição conhecida; nomes escolhidos pelos participantes são atualizados nos avatares já conectados. A remoção do jogador também limpa seu registro de posição quando ele sai. Essa melhoria cobre entrada tardia e atualização de identificação, mas ainda requer teste em rede real.
+
+
+### Perfis econômicos por jogador na sessão online
+
+- O estado de carteira, saldo bancário, inventário e carreira de cada participante é enviado ao servidor quando o jogo salva o progresso.
+- O servidor mantém um espelho separado por ID de conexão, sanitizando os campos e limitando quantidades/valores recebidos.
+- Ao desconectar, o perfil temporário da sessão é removido do servidor; o progresso local continua salvo no aparelho.
+- **Limitação atual:** isso é replicação de perfil para a sessão, não economia autoritativa nem persistência central entre sessões. O servidor ainda precisa passar a validar compras, pagamentos, depósitos/saques e recompensas antes de liberar partidas públicas.
