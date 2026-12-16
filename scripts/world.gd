@@ -17,6 +17,7 @@ func _ready() -> void:
     _make_house_interior()
     _make_parked_car()
     _make_delivery_marker()
+    _make_bank_atm()
 
 func _make_environment() -> void:
     var sun := DirectionalLight3D.new()
@@ -478,3 +479,26 @@ func _make_residential_home(pos: Vector3, wall_color: Color, variant: int) -> vo
     _box(home, Vector3(0, 2.42, front - 0.12), Vector3(1.65, 0.12, 0.2), Color(0.83, 0.73, 0.55))
     _box(home, Vector3(0, 0.12, depth * 0.5 + 2.8), Vector3(width + 3.0, 0.18, 5.5), Color(0.48, 0.46, 0.41))
     _label(home, Vector3(0, 4.25, front - 0.18), "RESIDÊNCIA " + str(variant + 1), 16, Color(1, 0.93, 0.78))
+
+func _make_bank_atm() -> void:
+    _building(Vector3(52, 5, 120), Vector3(18, 10, 14), Color(0.35, 0.48, 0.57), -1.0)
+    _label(self, Vector3(52, 10.8, 112.8), "BANCO NOVA AURORA", 22, Color(0.96, 0.88, 0.68))
+    _box(self, Vector3(43.0, 1.15, 112.6), Vector3(2.0, 2.3, 0.45), Color(0.18, 0.22, 0.25))
+    _box(self, Vector3(43.0, 1.65, 112.32), Vector3(1.35, 0.75, 0.08), Color(0.12, 0.48, 0.55))
+    _label(self, Vector3(43.0, 2.35, 112.2), "ATM", 18, Color(1, 1, 1))
+
+func is_near_bank(player: CharacterBody3D) -> bool:
+    var player_flat := Vector2(player.global_position.x, player.global_position.z)
+    return player_flat.distance_to(Vector2(43.0, 112.6)) <= 5.0
+
+func bank_deposit(player: CharacterBody3D) -> void:
+    if is_near_bank(player):
+        RPState.deposit_money(500)
+    else:
+        RPState.notification.emit("Vá até o caixa eletrônico de Nova Aurora.")
+
+func bank_withdraw(player: CharacterBody3D) -> void:
+    if is_near_bank(player):
+        RPState.withdraw_money(500)
+    else:
+        RPState.notification.emit("Vá até o caixa eletrônico de Nova Aurora.")
