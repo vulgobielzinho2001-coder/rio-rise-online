@@ -425,7 +425,7 @@ func start_delivery() -> void:
     delivery_active = true
     if is_instance_valid(delivery_marker):
         delivery_marker.visible = true
-    RPState.notification.emit("Entrega para " + _delivery_destination_name(delivery_index) + " aceita! Siga o marcador verde. Recompensa: R$ 750.")
+    RPState.notification.emit("Entrega para " + _delivery_destination_name(delivery_index) + " aceita! Siga o marcador verde. Recompensa: R$ " + str(RPState.get_delivery_reward()) + ".")
 
 func get_delivery_destination_name() -> String:
     return _delivery_destination_name(delivery_index)
@@ -460,9 +460,9 @@ func _process(_delta: float) -> void:
         if is_instance_valid(delivery_marker):
             delivery_marker.visible = false
         var completed_destination := _delivery_destination_name(delivery_index)
-        RPState.complete_delivery(750)
+        var reward: int = RPState.complete_delivery()
         delivery_index = (delivery_index + 1) % delivery_targets.size()
-        RPState.notification.emit("Entrega em " + completed_destination + " concluída! Você recebeu R$ 750.")
+        RPState.notification.emit("Entrega em " + completed_destination + " concluída! Você recebeu R$ " + str(reward) + ".")
 
 func _make_residential_homes() -> void:
     var lots := [
