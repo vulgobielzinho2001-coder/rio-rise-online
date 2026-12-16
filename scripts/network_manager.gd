@@ -259,7 +259,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 
 func _on_connected_to_server() -> void:
     _set_status("Conectado ao servidor. Seu ID: " + str(multiplayer.get_unique_id()))
-    _set_status("Conectado. Entre na sua conta ou crie uma nova.")
+    _set_status("Conectado ao servidor. Aguardando autenticação Google.")
 
 func _on_connection_failed() -> void:
     _set_status("Falha na conexão. Confira o IP, a porta e o servidor.")
@@ -283,13 +283,14 @@ func _load_account_database() -> void:
         var world_data: Dictionary = account_database.get("_world", {})
         home_owner_name = str(world_data.get("home_owner", ""))
 
-func _save_account_database() -> void:
+func _save_account_database() -> bool:
     var file := FileAccess.open(ACCOUNT_SAVE_PATH, FileAccess.WRITE)
     if file == null:
         push_error("Não foi possível salvar as contas: " + error_string(FileAccess.get_open_error()))
-        return
+        return false
     file.store_string(JSON.stringify(account_database))
     file.close()
+    return true
 
 func _valid_account_name(value: String) -> bool:
     if value.length() < 3 or value.length() > 18:
@@ -312,9 +313,18 @@ func accept_backend_verified_google_identity(peer_id: int, google_uid: String, d
     if account_names.values().has(google_uid):
         rpc_id(peer_id, "account_auth_result", false, "Esta conta ja esta conectada.")
         return false
+    var stored_record: Dictionary = account_database.get(google_uid, {})
+    var profile_to_load: Dictionary = profile
+    if profile_to_load.is_empty() and typeof(stored_record.get("profile", {})) == TYPE_DICTIONARY:
+        profile_to_load = stored_record.get("profile", {})
+    var safe_profile := _sanitize_profile(profile_to_load)
+    account_database[google_uid] = {"profile": safe_profile.duplicate(true)}
+    if not _save_account_database():
+        rpc_id(peer_id, "account_auth_result", false, "Não foi possível salvar seu perfil. Tente novamente.")
+        return false
     account_names[peer_id] = google_uid
     peer_names[peer_id] = _clean_name(display_name)
-    server_profiles[peer_id] = _sanitize_profile(profile)
+    server_profiles[peer_id] = safe_profile
     rpc_id(peer_id, "receive_economy_result", server_profiles[peer_id], "Perfil Google carregado.")
     rpc_id(peer_id, "account_auth_result", true, "Conta Google autenticada.")
     rpc("update_remote_player_name", peer_id, peer_names[peer_id])
