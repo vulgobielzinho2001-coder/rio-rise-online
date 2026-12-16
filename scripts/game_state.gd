@@ -70,7 +70,8 @@ func set_active_account(username: String) -> void:
     inventory_changed.emit(inventory.duplicate(true))
     bank_changed.emit(bank_balance, bank_transactions.duplicate(true))
     family_changed.emit(family_name, family_treasury)
-\nfunc add_money(amount: int) -> void:
+
+func add_money(amount: int) -> void:
     if amount <= 0:
         return
     money = mini(MAX_CURRENCY, money + amount)
