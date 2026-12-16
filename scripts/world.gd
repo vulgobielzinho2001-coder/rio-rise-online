@@ -740,20 +740,35 @@ func _building(pos: Vector3, size: Vector3, color: Color, front_sign: float) -> 
     shape.size = size
     collision.shape = shape
     body.add_child(collision)
-    var front_z := front_sign * (size.z * 0.5 + 0.055)
+
+    # Fachada com molduras, varandas, pilares e platibanda para quebrar o visual de caixa lisa.
+    var front_z := front_sign * (size.z * 0.5 + 0.08)
     var floors := maxi(1, int(size.y / 3.0))
     var windows_per_floor := maxi(2, int(size.x / 3.2))
+    var frame_color := Color(0.88, 0.85, 0.77)
+    var shadow_color := Color(0.12, 0.18, 0.21)
     for floor_index in range(floors):
         var y := -size.y * 0.5 + 1.65 + float(floor_index) * 2.7
         for window_index in range(windows_per_floor):
             var x := -size.x * 0.5 + 1.7 + float(window_index) * ((size.x - 3.4) / maxf(1.0, float(windows_per_floor - 1)))
-            _box(body, Vector3(x, y, front_z), Vector3(1.35, 1.25, 0.12), WINDOW)
-            _box(body, Vector3(x, y, front_z + front_sign * 0.075), Vector3(0.08, 1.35, 0.07), Color(0.83, 0.84, 0.80))
-            _box(body, Vector3(x, y, front_z + front_sign * 0.08), Vector3(1.45, 0.08, 0.07), Color(0.83, 0.84, 0.80))
+            _box(body, Vector3(x, y, front_z), Vector3(1.35, 1.25, 0.10), WINDOW)
+            _box(body, Vector3(x - 0.72, y, front_z + front_sign * 0.08), Vector3(0.09, 1.48, 0.12), frame_color)
+            _box(body, Vector3(x + 0.72, y, front_z + front_sign * 0.08), Vector3(0.09, 1.48, 0.12), frame_color)
+            _box(body, Vector3(x, y + 0.72, front_z + front_sign * 0.08), Vector3(1.52, 0.09, 0.12), frame_color)
+            _box(body, Vector3(x, y - 0.72, front_z + front_sign * 0.08), Vector3(1.52, 0.09, 0.12), frame_color)
+            # Peitoril/pequena sacada em cada janela.
+            _box(body, Vector3(x, y - 0.82, front_z + front_sign * 0.48), Vector3(1.75, 0.12, 0.92), Color(0.66, 0.64, 0.58))
+            _box(body, Vector3(x, y - 0.42, front_z + front_sign * 0.88), Vector3(1.75, 0.08, 0.08), shadow_color)
+            for rail_x in [-0.78, -0.26, 0.26, 0.78]:
+                _box(body, Vector3(x + rail_x, y - 0.62, front_z + front_sign * 0.88), Vector3(0.045, 0.38, 0.045), frame_color)
+    # Entrada, marquise e pilares laterais.
     _box(body, Vector3(0, -size.y * 0.5 + 1.05, front_z), Vector3(1.35, 2.1, 0.16), Color(0.25, 0.16, 0.10))
-    _box(body, Vector3(0, -size.y * 0.5 + 2.15, front_z + front_sign * 0.1), Vector3(1.7, 0.12, 0.18), Color(0.91, 0.84, 0.66))
-    _box(body, Vector3(0, size.y * 0.5 + 0.12, 0), Vector3(size.x + 0.5, 0.24, size.z + 0.5), Color(0.32, 0.31, 0.29))
-
+    _box(body, Vector3(0, -size.y * 0.5 + 2.15, front_z + front_sign * 0.24), Vector3(2.1, 0.16, 1.1), Color(0.24, 0.29, 0.31))
+    for side in [-1.0, 1.0]:
+        _box(body, Vector3(side * (size.x * 0.5 - 0.28), 0, front_z - front_sign * 0.04), Vector3(0.34, size.y, 0.28), color.darkened(0.16))
+    # Platibanda e cobertura com acabamento.
+    _box(body, Vector3(0, size.y * 0.5 + 0.12, 0), Vector3(size.x + 0.7, 0.24, size.z + 0.7), Color(0.30, 0.31, 0.30))
+    _box(body, Vector3(0, size.y * 0.5 + 0.28, 0), Vector3(size.x + 0.25, 0.08, size.z + 0.25), color.lightened(0.12))
 func _tree(pos: Vector3) -> void:
     var tree_scene := load("res://assets/3d/nature/tree-detailed.glb") as PackedScene
     if tree_scene != null:
