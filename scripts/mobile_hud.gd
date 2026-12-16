@@ -40,7 +40,7 @@ func _process(_delta: float) -> void:
     if is_instance_valid(vehicle_status_label):
         if player.vehicle_mode:
             var speed_kmh := roundi(Vector2(player.velocity.x, player.velocity.z).length() * 3.6)
-            vehicle_status_label.text = "VEÍCULO: " + str(speed_kmh) + " km/h"
+            vehicle_status_label.text = "VEÍCULO: " + str(speed_kmh) + " km/h | COMBUSTÍVEL: " + str(roundi(player.vehicle_fuel)) + "%"
         elif player.drone_mode and is_instance_valid(player.active_drone):
             vehicle_status_label.text = "DRONE: altitude " + str(roundi(player.active_drone.global_position.y)) + " m"
         else:
@@ -131,6 +131,7 @@ func _build_ui() -> void:
     _add_action_button(root, "MISSÃO / CANCELAR", Vector2(-105, -430), "mission")
     _add_action_button(root, "BANCO", Vector2(-250, -430), "bank")
     _add_action_button(root, "CELULAR", Vector2(-250, -505), "phone")
+    _add_action_button(root, "ABASTECER", Vector2(-105, -505), "refuel")
     _build_minimap(root)
     _build_shop(root)
     _build_career(root)
@@ -172,6 +173,8 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
             button.pressed.connect(_open_bank)
         "phone":
             button.pressed.connect(_toggle_phone)
+        "refuel":
+            button.pressed.connect(_refuel_vehicle)
 
 func _build_shop(root: Control) -> void:
     shop_panel = PanelContainer.new()
@@ -271,6 +274,10 @@ func _show_message(message: String) -> void:
 func _toggle_car() -> void:
     if is_instance_valid(player):
         if is_instance_valid(world): world.call("toggle_car", player)
+
+func _refuel_vehicle() -> void:
+    if is_instance_valid(player) and is_instance_valid(world):
+        world.call("refuel_vehicle", player)
 
 func _toggle_drone() -> void:
     if is_instance_valid(player):
