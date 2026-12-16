@@ -269,7 +269,80 @@ func submit_profile_snapshot(profile: Dictionary) -> void:
     var sender := multiplayer.get_remote_sender_id()
     if not peer_names.has(sender):
         return
-    server_profiles[sender] = _sanitize_profile(profile)
+    if not server_profiles.has(sender):
+        server_profiles[sender] = _sanitize_profile(profile)
+
+func request_economy_action(action: String, item_id: String = "", amount: int = 500) -> void:
+    if multiplayer.multiplayer_peer == null:
+        return
+    if multiplayer.is_server():
+        _process_economy_action(1, action, item_id, amount)
+    else:
+        rpc_id(1, "submit_economy_action", action, item_id, amount)
+
+@rpc("any_peer", "call_remote", "reliable")
+func submit_economy_action(action: String, item_id: String, amount: int) -> void:
+    if not multiplayer.is_server():
+        return
+    var sender := multiplayer.get_remote_sender_id()
+    if not peer_names.has(sender) or not server_profiles.has(sender):
+        return
+    _process_economy_action(sender, action, item_id, amount)
+
+func _process_economy_action(peer_id: int, action: String, item_id: String, amount: int) -> void:
+    if not server_profiles.has(peer_id):
+        return
+    var profile: Dictionary = server_profiles[peer_id].duplicate(true)
+    var wallet := int(profile.get("money", 0))
+    var bank := int(profile.get("bank_balance", 0))
+    var items: Dictionary = profile.get("inventory", {}).duplicate(true)
+    var transactions: Array = profile.get("bank_transactions", []).duplicate(true)
+    var message := "Operação inválida."
+    var success := false
+    if action == "purchase" and RPState.CATALOG.has(item_id):
+        var product: Dictionary = RPState.CATALOG[item_id]
+        var price := int(product.get("price", 0))
+        if price > 0 and wallet >= price:
+            wallet -= price
+            items[item_id] = int(items.get(item_id, 0)) + 1
+            message = str(product.get("name", item_id)) + " comprado!"
+            success = true
+        else:
+            message = "Dinheiro insuficiente."
+    elif action == "deposit" and amount > 0 and amount <= 1000000:
+        if wallet >= amount:
+            wallet -= amount
+            bank += amount
+            transactions.push_front({"type": "Depósito", "amount": amount, "balance": bank})
+            message = "Depósito realizado: R$ " + str(amount)
+            success = true
+        else:
+            message = "Saldo insuficiente para depósito."
+    elif action == "withdraw" and amount > 0 and amount <= 1000000:
+        if bank >= amount:
+            bank -= amount
+            wallet += amount
+            transactions.push_front({"type": "Saque", "amount": amount, "balance": bank})
+            message = "Saque realizado: R$ " + str(amount)
+            success = true
+        else:
+            message = "Saldo bancário insuficiente."
+    if success:
+        while transactions.size() > 10:
+            transactions.pop_back()
+        profile["money"] = wallet
+        profile["bank_balance"] = bank
+        profile["inventory"] = items
+        profile["bank_transactions"] = transactions
+        server_profiles[peer_id] = profile
+    if peer_id == 1:
+        RPState.apply_network_profile(profile, message)
+    else:
+        rpc_id(peer_id, "receive_economy_result", profile, message)
+
+@rpc("authority", "call_remote", "reliable")
+func receive_economy_result(profile: Dictionary, message: String) -> void:
+    RPState.apply_network_profile(profile, message)
 
 func get_connected_profile_count() -> int:
     return server_profiles.size()
