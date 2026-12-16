@@ -740,10 +740,10 @@ func _update_pedestrian_job(player: CharacterBody3D) -> void:
         if multiplayer.multiplayer_peer != null:
             RPNetwork.request_job_claim(npc_job_index)
         else:
-            RPState.add_money(npc_job_reward)
+            var career_status := RPState.complete_pedestrian_job(npc_job_reward)
+            RPState.notification.emit("Trabalho concluído: " + npc_job_name + "! Você recebeu R$ " + str(npc_job_reward) + ". Carreira: " + career_status + ".")
         if navigation_active and navigation_target_name == npc_job_name:
             clear_navigation_target()
-        RPState.notification.emit("Trabalho concluído: " + npc_job_name + "! Você recebeu R$ " + str(npc_job_reward) + ".")
 
 func _building(pos: Vector3, size: Vector3, color: Color, front_sign: float) -> void:
     var body := StaticBody3D.new()
