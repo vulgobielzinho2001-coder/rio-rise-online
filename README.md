@@ -149,3 +149,12 @@ O APK ainda não foi gerado nem validado. A compilação será feita depois que 
 - Transferências recusam créditos que fariam o saldo bancário do destinatário ultrapassar R$ 2 bilhões.
 - O cofre familiar verifica o limite de saldo tanto em contribuições quanto em retiradas.
 - Essas validações reduzem inconsistências por valores extremos, mas não substituem testes de rede com vários clientes nem uma auditoria completa contra trapaças.
+
+
+### Carreira de serviços urbanos
+
+- Cada trabalho aceito com pedestres e concluído soma um serviço à carreira do jogador; a recompensa recebida também entra no total acumulado dessa atividade.
+- Progressão persistente: Novato (início), Trabalhador (5 serviços), Profissional (15), Especialista (30) e Lenda do Trabalho (60).
+- A contagem e os ganhos ficam salvos no progresso local e no perfil autenticado do servidor. No modo online, a conclusão e a progressão são registradas pelo servidor junto com o pagamento.
+- Ao concluir um serviço offline ou online, o jogador recebe uma mensagem com sua classificação e a meta do próximo nível.
+- Perfis antigos começam com zero serviços e mantêm os dados anteriores; os novos campos são opcionais durante a migração.
