@@ -461,6 +461,24 @@ func _make_pedestrians() -> void:
     for index in range(routes.size()):
         _create_pedestrian(routes[index], clothes[index], 1.15 + float(index % 3) * 0.18, index)
 
+    # Pedestres extras atravessam pelas faixas pintadas nos três cruzamentos.
+    var crossing_routes: Array = [
+        [Vector3(-5.15, 0, -7), Vector3(-5.15, 0, 7)],
+        [Vector3(-7, 0, -5.15), Vector3(7, 0, -5.15)],
+        [Vector3(-5.15, 0, 31), Vector3(-5.15, 0, 45)],
+        [Vector3(-7, 0, 32.85), Vector3(7, 0, 32.85)],
+        [Vector3(-5.15, 0, 143), Vector3(-5.15, 0, 159)],
+        [Vector3(-7, 0, 145.85), Vector3(7, 0, 145.85)]
+    ]
+    var crossing_clothes := [
+        Color(0.86, 0.32, 0.16), Color(0.20, 0.58, 0.72),
+        Color(0.72, 0.62, 0.22), Color(0.48, 0.62, 0.34),
+        Color(0.62, 0.34, 0.58), Color(0.24, 0.48, 0.58)
+    ]
+    for crossing_index in range(crossing_routes.size()):
+        var pedestrian_index := routes.size() + crossing_index
+        _create_pedestrian(crossing_routes[crossing_index], crossing_clothes[crossing_index], 1.05 + float(crossing_index % 3) * 0.12, pedestrian_index)
+
 func _create_pedestrian(route: Array, shirt_color: Color, walk_speed: float, index: int) -> void:
     var person := Node3D.new()
     person.name = "Pedestrian_" + str(index + 1)
@@ -511,7 +529,7 @@ func _create_pedestrian(route: Array, shirt_color: Color, walk_speed: float, ind
         leg.material_override = pants
         person.add_child(leg)
 
-    var names := ["Lucas", "Marina", "Rafael", "Bianca", "João", "Camila", "Pedro", "Isabela"]
+    var names := ["Lucas", "Marina", "Rafael", "Bianca", "João", "Camila", "Pedro", "Isabela", "Davi", "Sofia", "Miguel", "Lara", "Enzo", "Helena"]
     pedestrians.append({
         "id": index,
         "name": names[index],
