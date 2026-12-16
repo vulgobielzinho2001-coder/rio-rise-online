@@ -11,6 +11,7 @@ func _ready() -> void:
     _make_ground()
     _make_streets()
     _make_neighborhood()
+    _make_residential_homes()
     _make_shop_interior()
     _make_house_interior()
     _make_parked_car()
@@ -399,3 +400,41 @@ func _process(_delta: float) -> void:
         RPState.add_money(750)
         delivery_index = (delivery_index + 1) % delivery_targets.size()
         RPState.notification.emit("Entrega concluída! Você recebeu R$ 750. Nova rota disponível.")
+
+func _make_residential_homes() -> void:
+    var lots := [
+        Vector3(-68, 0, -68), Vector3(-45, 0, -68), Vector3(0, 0, -68),
+        Vector3(45, 0, -68), Vector3(68, 0, -68),
+        Vector3(-45, 0, 68), Vector3(45, 0, 68)
+    ]
+    var colors := [
+        Color(0.78, 0.68, 0.54), Color(0.66, 0.72, 0.74),
+        Color(0.78, 0.73, 0.62), Color(0.72, 0.58, 0.48)
+    ]
+    for i in range(lots.size()):
+        _make_residential_home(lots[i], colors[i % colors.size()], i)
+
+func _make_residential_home(pos: Vector3, wall_color: Color, variant: int) -> void:
+    var home := StaticBody3D.new()
+    home.position = pos
+    add_child(home)
+    var width := 12.0 if variant % 2 == 0 else 10.0
+    var depth := 9.0
+    var height := 5.2
+    _box(home, Vector3(0, height * 0.5, 0), Vector3(width, height, depth), wall_color)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(width, height, depth)
+    collision.shape = shape
+    collision.position = Vector3(0, height * 0.5, 0)
+    home.add_child(collision)
+    _box(home, Vector3(0, height + 0.18, 0), Vector3(width + 0.8, 0.36, depth + 0.8), Color(0.30, 0.20, 0.16))
+    var front := -depth * 0.5 - 0.07
+    _box(home, Vector3(0, 1.15, front), Vector3(1.35, 2.3, 0.16), Color(0.25, 0.15, 0.10))
+    for side in [-1.0, 1.0]:
+        _box(home, Vector3(side * width * 0.29, 2.75, front), Vector3(1.8, 1.35, 0.12), WINDOW)
+        _box(home, Vector3(side * width * 0.29, 2.75, front - 0.08), Vector3(0.09, 1.48, 0.08), Color(0.88, 0.86, 0.78))
+        _box(home, Vector3(side * width * 0.29, 2.75, front - 0.08), Vector3(1.9, 0.09, 0.08), Color(0.88, 0.86, 0.78))
+    _box(home, Vector3(0, 2.42, front - 0.12), Vector3(1.65, 0.12, 0.2), Color(0.83, 0.73, 0.55))
+    _box(home, Vector3(0, 0.12, depth * 0.5 + 2.8), Vector3(width + 3.0, 0.18, 5.5), Color(0.48, 0.46, 0.41))
+    _label(home, Vector3(0, 4.25, front - 0.18), "RESIDÊNCIA " + str(variant + 1), 16, Color(1, 0.93, 0.78))
