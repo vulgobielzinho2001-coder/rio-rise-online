@@ -21,12 +21,15 @@ var bank_history_label: Label
 var camera_look_touch := -1
 var clock_label: Label
 var phone_panel: PanelContainer
+var navigation_panel: PanelContainer
+var navigation_status_label: Label
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(mission_status_label) or not is_instance_valid(world) or not is_instance_valid(player):
         return
     if is_instance_valid(clock_label):
         clock_label.text = "HORÁRIO: " + str(world.call("get_clock_text"))
+    _update_navigation_status()
     if bool(world.get("delivery_active")):
         var target: Vector3 = world.get("delivery_target")
         var distance := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(target.x, target.z))
@@ -133,6 +136,7 @@ func _build_ui() -> void:
     _build_career(root)
     _build_bank(root)
     _build_phone(root)
+    _build_navigation(root)
 
 func _add_action_button(root: Control, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
@@ -457,6 +461,7 @@ func _build_phone(root: Control) -> void:
     layout.add_child(description)
 
     _add_phone_app(layout, "MAPA", _phone_open_map)
+    _add_phone_app(layout, "GPS / NAVEGAÇÃO", _phone_open_navigation)
     _add_phone_app(layout, "MINHA CARREIRA", _phone_open_career)
     _add_phone_app(layout, "BANCO", _phone_open_bank)
     _add_phone_app(layout, "LOJA DE ELETRÔNICOS", _phone_open_shop)
@@ -499,6 +504,65 @@ func _phone_open_bank() -> void:
 func _phone_open_shop() -> void:
     _phone_close()
     _show_shop()
+
+
+func _build_navigation(root: Control) -> void:
+    navigation_panel = PanelContainer.new()
+    navigation_panel.name = "NavigationApp"
+    navigation_panel.set_anchors_preset(Control.PRESET_CENTER)
+    navigation_panel.position = Vector2(-165, -115)
+    navigation_panel.custom_minimum_size = Vector2(330, 230)
+    navigation_panel.visible = false
+    root.add_child(navigation_panel)
+
+    var layout := VBoxContainer.new()
+    navigation_panel.add_child(layout)
+    var heading := Label.new()
+    heading.text = "GPS — RIO RISE"
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 22)
+    layout.add_child(heading)
+
+    navigation_status_label = Label.new()
+    navigation_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    navigation_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    navigation_status_label.custom_minimum_size.y = 90
+    layout.add_child(navigation_status_label)
+
+    var map_button := Button.new()
+    map_button.text = "MOSTRAR / OCULTAR MINIMAPA"
+    map_button.pressed.connect(func():
+        if is_instance_valid(minimap):
+            minimap.visible = not minimap.visible
+    )
+    layout.add_child(map_button)
+
+    var close_button := Button.new()
+    close_button.text = "FECHAR GPS"
+    close_button.pressed.connect(func(): navigation_panel.visible = false)
+    layout.add_child(close_button)
+    _update_navigation_status()
+
+func _update_navigation_status() -> void:
+    if not is_instance_valid(navigation_status_label):
+        return
+    if not is_instance_valid(world) or not is_instance_valid(player):
+        navigation_status_label.text = "Localizando jogador..."
+        return
+    if not bool(world.get("delivery_active")):
+        navigation_status_label.text = "Nenhum destino definido. Aceite uma missão de entrega para iniciar a navegação."
+        return
+    var target: Vector3 = world.get("delivery_target")
+    var distance := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(target.x, target.z))
+    var destination: String = str(world.call("get_delivery_destination_name"))
+    var direction := Vector2(target.x - player.global_position.x, target.z - player.global_position.z)
+    var heading := "Norte" if absf(direction.y) > absf(direction.x) and direction.y < 0 else "Sul" if absf(direction.y) > absf(direction.x) else "Leste" if direction.x > 0 else "Oeste"
+    navigation_status_label.text = "DESTINO: " + destination + "\nDISTÂNCIA: " + str(roundi(distance)) + " metros\nDIREÇÃO GERAL: " + heading + "\nA rota aparece destacada no minimapa."
+
+func _phone_open_navigation() -> void:
+    _phone_close()
+    navigation_panel.visible = true
+    _update_navigation_status()
 
 func _on_camera_look_input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
