@@ -192,13 +192,33 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
     elif action == "home":
         short_caption = "CASA"
     button.text = short_caption
-    button.custom_minimum_size = Vector2(78, 40)
+    button.custom_minimum_size = Vector2(92, 48)
     button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
     var grid_column := action_button_index % 3
     var grid_row := int(action_button_index / 3)
-    button.position = Vector2(-8.0 - float(grid_column) * 82.0, -8.0 - float(grid_row) * 44.0)
+    button.position = Vector2(-10.0 - float(grid_column) * 98.0, -10.0 - float(grid_row) * 54.0)
     action_button_index += 1
-    button.add_theme_font_size_override("font_size", 11)
+    button.add_theme_font_size_override("font_size", 12)
+    button.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
+    button.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
+    button.add_theme_color_override("font_pressed_color", Color(1.0, 0.86, 0.55))
+    var normal_style := StyleBoxFlat.new()
+    normal_style.bg_color = Color(0.035, 0.075, 0.12, 0.88)
+    normal_style.border_color = Color(0.22, 0.62, 0.78, 0.95)
+    normal_style.set_border_width_all(2)
+    normal_style.set_corner_radius_all(10)
+    normal_style.content_margin_left = 5.0
+    normal_style.content_margin_right = 5.0
+    normal_style.content_margin_top = 4.0
+    normal_style.content_margin_bottom = 4.0
+    var hover_style := normal_style.duplicate() as StyleBoxFlat
+    hover_style.bg_color = Color(0.08, 0.20, 0.29, 0.96)
+    var pressed_style := normal_style.duplicate() as StyleBoxFlat
+    pressed_style.bg_color = Color(0.10, 0.34, 0.43, 1.0)
+    button.add_theme_stylebox_override("normal", normal_style)
+    button.add_theme_stylebox_override("hover", hover_style)
+    button.add_theme_stylebox_override("pressed", pressed_style)
+    button.add_theme_stylebox_override("focus", normal_style)
     root.add_child(button)
     match action:
         "run":
