@@ -190,6 +190,8 @@ func submit_account_auth(mode: String, username: String, password: String) -> vo
     if not multiplayer.is_server():
         return
     var sender := multiplayer.get_remote_sender_id()
+    if sender <= 1:
+        return
     if username.length() < 3 or username.length() > 18 or not _valid_account_name(username) or password.length() < 6 or password.length() > 64 or (mode != "login" and mode != "register"):
         rpc_id(sender, "account_auth_result", false, "Usuário/senha inválidos. Use usuário de 3-18 caracteres e senha de 6-64.")
         return
@@ -197,7 +199,7 @@ func submit_account_auth(mode: String, username: String, password: String) -> vo
         if account_database.has(username):
             rpc_id(sender, "account_auth_result", false, "Esse usuário já existe.")
             return
-        var salt := Crypto.new().generate_random_bytes(16).hex_encode()
+        var salt := Crypto.generate_random_bytes(16).hex_encode()
         var profile := {"money": 5000, "bank_balance": 0, "inventory": {}, "deliveries_completed": 0, "delivery_earnings": 0, "bank_transactions": []}
         account_database[username] = {"salt": salt, "password_hash": (salt + password).sha256_text(), "profile": profile}
         _save_account_database()
@@ -214,6 +216,7 @@ func submit_account_auth(mode: String, username: String, password: String) -> vo
     account_names[sender] = username
     peer_names[sender] = username
     server_profiles[sender] = _sanitize_profile(record.get("profile", {}))
+    rpc_id(sender, "receive_economy_result", server_profiles[sender], "Perfil carregado.")
     rpc_id(sender, "account_auth_result", true, "Bem-vindo, " + username + "!")
     rpc("update_remote_player_name", sender, username)
     rpc_id(sender, "receive_player_roster", _build_roster())
