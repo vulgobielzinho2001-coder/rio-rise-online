@@ -28,6 +28,7 @@ func _ready() -> void:
     _make_pedestrians()
     _make_traffic()
     _make_traffic_lights()
+    _make_street_parking()
     _make_residential_homes()
     _make_shop_interior()
     _make_house_interior()
@@ -244,6 +245,58 @@ func _update_traffic(delta: float) -> void:
             var travel := minf(current_speed * delta, direction.length())
             car.position += direction.normalized() * travel
             car.rotation.y = atan2(-direction.x, -direction.z)
+
+
+func _make_street_parking() -> void:
+    # Vagas paralelas nas avenidas, fora das faixas principais de circulação.
+    var parking_rows: Array = [
+        {"z": -5.0, "xs": [-48.0, -36.0, 36.0, 48.0]},
+        {"z": 43.0, "xs": [-48.0, -36.0, 36.0, 48.0]},
+        {"z": 146.0, "xs": [-52.0, -40.0, -28.0, 28.0, 40.0, 52.0]},
+        {"z": 156.0, "xs": [-52.0, -40.0, -28.0, 28.0, 40.0, 52.0]}
+    ]
+    var paints: Array[Color] = [
+        Color(0.68, 0.16, 0.12), Color(0.12, 0.30, 0.66),
+        Color(0.72, 0.70, 0.62), Color(0.16, 0.42, 0.28),
+        Color(0.58, 0.60, 0.64), Color(0.72, 0.42, 0.12),
+        Color(0.24, 0.22, 0.28), Color(0.52, 0.24, 0.50)
+    ]
+    var car_index := 0
+    for row in parking_rows:
+        var z: float = row["z"]
+        for x in row["xs"]:
+            var slot := Vector3(float(x), 0.035, z)
+            _box(self, slot + Vector3(-2.8, 0, 0), Vector3(0.09, 0.025, 2.35), Color(0.92, 0.88, 0.68))
+            _box(self, slot + Vector3(2.8, 0, 0), Vector3(0.09, 0.025, 2.35), Color(0.92, 0.88, 0.68))
+            _create_street_parked_car(slot, paints[car_index % paints.size()], car_index)
+            car_index += 1
+
+func _create_street_parked_car(slot: Vector3, paint: Color, index: int) -> void:
+    var car := Node3D.new()
+    car.name = "StreetParkedCar_" + str(index + 1)
+    car.position = slot + Vector3(0, 0, 0)
+    car.rotation.y = PI * 0.5
+    add_child(car)
+    _box(car, Vector3(0, 0.62, 0), Vector3(1.8, 0.62, 3.5), paint)
+    _box(car, Vector3(0, 1.12, 0.12), Vector3(1.42, 0.55, 1.65), Color(0.16, 0.25, 0.30))
+    for side in [-1.0, 1.0]:
+        for z in [-1.05, 1.05]:
+            var wheel := MeshInstance3D.new()
+            var wheel_mesh := CylinderMesh.new()
+            wheel_mesh.top_radius = 0.30
+            wheel_mesh.bottom_radius = 0.30
+            wheel_mesh.height = 0.18
+            wheel.mesh = wheel_mesh
+            wheel.position = Vector3(side * 0.92, 0.32, z)
+            wheel.rotation_degrees.z = 90
+            var wheel_material := StandardMaterial3D.new()
+            wheel_material.albedo_color = Color(0.045, 0.045, 0.05)
+            wheel.material_override = wheel_material
+            car.add_child(wheel)
+    _box(car, Vector3(-0.52, 0.67, -1.78), Vector3(0.32, 0.18, 0.06), Color(1.0, 0.88, 0.58))
+    _box(car, Vector3(0.52, 0.67, -1.78), Vector3(0.32, 0.18, 0.06), Color(1.0, 0.88, 0.58))
+    _box(car, Vector3(-0.52, 0.67, 1.78), Vector3(0.32, 0.18, 0.06), Color(0.72, 0.08, 0.06))
+    _box(car, Vector3(0.52, 0.67, 1.78), Vector3(0.32, 0.18, 0.06), Color(0.72, 0.08, 0.06))
 
 
 func _make_traffic_lights() -> void:
