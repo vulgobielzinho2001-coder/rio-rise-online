@@ -469,6 +469,10 @@ func _delivery_destination_name(index: int) -> String:
 
 func _process(delta: float) -> void:
     _update_day_night(delta)
+    var current_player := get_node_or_null("Player")
+    if current_player != null and current_player.has_method("set_vehicle_headlight_strength"):
+        var daylight := clampf(sin((game_minutes / 1440.0) * TAU - PI * 0.5), 0.0, 1.0)
+        current_player.call("set_vehicle_headlight_strength", 1.0 - daylight)
     progress_save_timer += delta
     if progress_save_timer >= 5.0:
         progress_save_timer = 0.0
