@@ -158,6 +158,8 @@ func _sphere(parent: Node3D, pos: Vector3, scale_value: Vector3, color: Color) -
 
 func _make_shop_interior() -> void:
     var center := Vector3(82, 0, 78)
+    _interior_light(center + Vector3(-4.5, 3.1, 0.0))
+    _interior_light(center + Vector3(4.5, 3.1, 0.0))
     _solid_box(self, center + Vector3(0, -0.15, 0), Vector3(18, 0.3, 18), Color(0.48, 0.45, 0.39))
     _solid_box(self, center + Vector3(-8.8, 2.0, 0), Vector3(0.4, 4.0, 18), Color(0.78, 0.75, 0.68))
     _solid_box(self, center + Vector3(8.8, 2.0, 0), Vector3(0.4, 4.0, 18), Color(0.78, 0.75, 0.68))
@@ -241,13 +243,13 @@ func toggle_nearby_building(player: CharacterBody3D) -> void:
     var player_flat := Vector2(player.global_position.x, player.global_position.z)
     if player_flat.distance_to(Vector2(shop_door.x, shop_door.z)) <= 7.0:
         player_building_return = player.global_position
-        player.global_position = Vector3(82, 1.0, 68)
+        player.global_position = Vector3(82, 1.0, 72)
         active_building = "a loja de eletrônicos"
         player.velocity = Vector3.ZERO
         RPState.notification.emit("Bem-vindo à loja de eletrônicos.")
     elif player_flat.distance_to(Vector2(house_door.x, house_door.z)) <= 7.0:
         player_building_return = player.global_position
-        player.global_position = Vector3(-82, 1.0, 68)
+        player.global_position = Vector3(-82, 1.0, 72)
         active_building = "a casa"
         player.velocity = Vector3.ZERO
         RPState.notification.emit("Você entrou em casa.")
@@ -256,6 +258,10 @@ func toggle_nearby_building(player: CharacterBody3D) -> void:
 
 func _make_house_interior() -> void:
     var center := Vector3(-82, 0, 78)
+    _interior_light(center + Vector3(-4.5, 3.1, -3.5))
+    _interior_light(center + Vector3(4.5, 3.1, -3.5))
+    _interior_light(center + Vector3(4.5, 3.1, 4.5))
+    _interior_light(center + Vector3(-4.5, 3.1, 4.5))
     var wall := Color(0.82, 0.78, 0.68)
     var floor := Color(0.56, 0.48, 0.37)
     _solid_box(self, center + Vector3(0, -0.15, 0), Vector3(18, 0.3, 18), floor)
@@ -327,3 +333,12 @@ func toggle_car(player: CharacterBody3D) -> void:
     car_in_use = true
     if parked_car: parked_car.visible = false
     RPState.notification.emit("Você entrou no carro. Use o direcional para dirigir.")
+
+func _interior_light(pos: Vector3) -> void:
+    var light := OmniLight3D.new()
+    light.position = pos
+    light.light_color = Color(1.0, 0.88, 0.68)
+    light.light_energy = 1.35
+    light.omni_range = 10.0
+    light.shadow_enabled = true
+    add_child(light)
