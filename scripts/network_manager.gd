@@ -16,6 +16,7 @@ var delivery_indices: Dictionary = {}
 var active_jobs: Dictionary = {}
 var account_names: Dictionary = {}
 var account_database: Dictionary = {}
+var home_owner_name := ""
 const ACCOUNT_SAVE_PATH := "user://rp_accounts.json"
 var send_timer := 0.0
 var network_status := "Desconectado"
@@ -161,6 +162,8 @@ func _load_account_database() -> void:
     file.close()
     if typeof(parsed) == TYPE_DICTIONARY:
         account_database = parsed
+        var world_data: Dictionary = account_database.get("_world", {})
+        home_owner_name = str(world_data.get("home_owner", ""))
 
 func _save_account_database() -> void:
     var file := FileAccess.open(ACCOUNT_SAVE_PATH, FileAccess.WRITE)
@@ -200,7 +203,7 @@ func submit_account_auth(mode: String, username: String, password: String) -> vo
             rpc_id(sender, "account_auth_result", false, "Esse usuário já existe.")
             return
         var salt := Crypto.generate_random_bytes(16).hex_encode()
-        var profile := {"money": 5000, "bank_balance": 0, "inventory": {}, "deliveries_completed": 0, "delivery_earnings": 0, "bank_transactions": []}
+        var profile := {"money": 5000, "bank_balance": 0, "inventory": {}, "deliveries_completed": 0, "delivery_earnings": 0, "bank_transactions": [], "owns_home": false}
         account_database[username] = {"salt": salt, "password_hash": (salt + password).sha256_text(), "profile": profile}
         _save_account_database()
     elif not account_database.has(username):
@@ -217,6 +220,7 @@ func submit_account_auth(mode: String, username: String, password: String) -> vo
     peer_names[sender] = username
     server_profiles[sender] = _sanitize_profile(record.get("profile", {}))
     rpc_id(sender, "receive_economy_result", server_profiles[sender], "Perfil carregado.")
+    rpc_id(sender, "receive_home_owner", home_owner_name)
     rpc_id(sender, "account_auth_result", true, "Bem-vindo, " + username + "!")
     rpc("update_remote_player_name", sender, username)
     rpc_id(sender, "receive_player_roster", _build_roster())
@@ -345,6 +349,7 @@ func _local_profile_snapshot() -> Dictionary:
         "inventory": RPState.inventory.duplicate(true),
         "deliveries_completed": int(RPState.deliveries_completed),
         "delivery_earnings": int(RPState.delivery_earnings),
+        "owns_home": bool(RPState.owns_home),
         "bank_transactions": RPState.bank_transactions.duplicate(true)
     }
 
@@ -367,6 +372,7 @@ func _sanitize_profile(profile: Dictionary) -> Dictionary:
         "inventory": safe_inventory,
         "deliveries_completed": clampi(int(profile.get("deliveries_completed", 0)), 0, 1000000),
         "delivery_earnings": clampi(int(profile.get("delivery_earnings", 0)), 0, 2000000000),
+        "owns_home": bool(profile.get("owns_home", false)),
         "bank_transactions": profile.get("bank_transactions", []).duplicate(true) if typeof(profile.get("bank_transactions", [])) == TYPE_ARRAY else []
     }
 
@@ -412,6 +418,30 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
                 success = true
             else:
                 message = "Dinheiro insuficiente."
+    elif action == "purchase_home":
+        var world_data: Dictionary = account_database.get("_world", {})
+        var current_owner := str(world_data.get("home_owner", ""))
+        var username := str(account_names.get(peer_id, ""))
+        if bool(profile.get("owns_home", false)) or current_owner == username:
+            message = "Você já é proprietário desta casa."
+        elif not current_owner.is_empty():
+            message = "Esta casa já tem proprietário: " + current_owner + "."
+        elif Vector2(player_position.x, player_position.z).distance_to(Vector2(-82.0, 68.0)) > 7.0:
+            message = "Aproxime-se da casa no bairro inicial para comprar."
+        elif wallet < 12000:
+            message = "Dinheiro insuficiente para comprar a casa (R$ 12.000)."
+        else:
+            wallet -= 12000
+            profile["money"] = wallet
+            profile["owns_home"] = true
+            server_profiles[peer_id] = profile
+            world_data["home_owner"] = username
+            account_database["_world"] = world_data
+            home_owner_name = username
+            _save_account_database()
+            rpc("receive_home_owner", home_owner_name)
+            message = "Casa comprada por R$ 12.000! Proprietário: " + username + "."
+            success = true
     elif (action == "deposit" or action == "withdraw") and Vector2(player_position.x, player_position.z).distance_to(Vector2(43.0, 112.6)) > 5.0:
         message = "Aproxime-se do caixa eletrônico para realizar a operação."
     elif action == "deposit" and amount > 0 and amount <= 1000000:
@@ -449,6 +479,18 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
 @rpc("authority", "call_remote", "reliable")
 func receive_economy_result(profile: Dictionary, message: String) -> void:
     RPState.apply_network_profile(profile, message)
+
+@rpc("authority", "call_remote", "reliable")
+func receive_home_owner(owner_name: String) -> void:
+    home_owner_name = owner_name
+    var scene := get_tree().current_scene
+    if scene != null:
+        var sign := scene.get_node_or_null("HomeOwnerSign") as Label3D
+        if sign != null:
+            sign.text = "PROPRIETÁRIO: " + owner_name if not owner_name.is_empty() else "CASA À VENDA"
+
+func request_home_purchase() -> void:
+    request_economy_action("purchase_home")
 
 func request_delivery_start() -> void:
     if multiplayer.multiplayer_peer == null:
