@@ -64,6 +64,10 @@ func _process(delta: float) -> void:
         return
     if multiplayer.is_server():
         rpc("sync_remote_player", 1, local_player.global_position, local_player.rotation.y)
+        for peer_id in remote_players.keys():
+            var remote: Node3D = remote_players[peer_id]
+            rpc("sync_remote_player", int(peer_id), remote.position, remote.rotation.y)
+            sync_remote_player(int(peer_id), remote.position, remote.rotation.y)
     else:
         rpc_id(1, "submit_player_position", local_player.global_position, local_player.rotation.y)
 
@@ -93,6 +97,7 @@ func _on_peer_connected(peer_id: int) -> void:
         rpc_id(peer_id, "spawn_remote_player", int(existing_id), str(peer_names[existing_id]), _position_for_peer(int(existing_id)), 0.0)
     var local_player := _get_local_player()
     var host_position := local_player.global_position if local_player != null else Vector3.ZERO
+    spawn_remote_player(peer_id, str(peer_names[peer_id]), Vector3.ZERO, 0.0)
     rpc("spawn_remote_player", peer_id, str(peer_names[peer_id]), Vector3.ZERO, 0.0)
     rpc_id(peer_id, "spawn_remote_player", 1, player_name, host_position, local_player.rotation.y if local_player != null else 0.0)
     _set_status("Jogadores conectados: " + str(peer_names.size()))
