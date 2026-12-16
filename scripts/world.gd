@@ -1197,12 +1197,25 @@ func start_delivery() -> void:
     delivery_target = delivery_targets[delivery_index]
     if multiplayer.multiplayer_peer != null:
         RPNetwork.request_delivery_start()
+        # A atribuição oficial (índice e destino) chega do servidor.
+        return
     if is_instance_valid(delivery_marker):
         delivery_marker.position = delivery_target + Vector3(0, 0.18, 0)
     delivery_active = true
     if is_instance_valid(delivery_marker):
         delivery_marker.visible = true
     RPState.notification.emit("Entrega para " + _delivery_destination_name(delivery_index) + " aceita! Siga o marcador verde. Recompensa: R$ " + str(RPState.get_delivery_reward()) + ".")
+
+func apply_network_delivery_assignment(index: int, target: Vector3) -> void:
+    if index < 0 or index >= delivery_targets.size():
+        return
+    delivery_index = index
+    delivery_target = target
+    delivery_active = true
+    if is_instance_valid(delivery_marker):
+        delivery_marker.position = delivery_target + Vector3(0, 0.18, 0)
+        delivery_marker.visible = true
+    RPState.notification.emit("Entrega para " + _delivery_destination_name(delivery_index) + " aceita! Siga o marcador verde.")
 
 
 func set_navigation_target(target_name: String, target_position: Vector3) -> void:
