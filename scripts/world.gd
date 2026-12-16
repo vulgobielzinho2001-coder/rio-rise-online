@@ -113,7 +113,9 @@ void fragment() {
     ROUGHNESS = 1.0;
 }
 """
-    return ShaderMaterial.new()
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    return material
 
 func _make_asphalt_material() -> ShaderMaterial:
     var shader := Shader.new()
@@ -128,7 +130,9 @@ void fragment() {
     ROUGHNESS = 0.96;
 }
 """
-    return ShaderMaterial.new()
+    var material := ShaderMaterial.new()
+    material.shader = shader
+    return material
 
 func _make_sidewalk_material() -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
