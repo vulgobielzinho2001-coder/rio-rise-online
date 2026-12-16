@@ -6,6 +6,7 @@ var money_label: Label
 var inventory_label: Label
 var message_label: Label
 var mission_status_label: Label
+var vehicle_status_label: Label
 var shop_panel: PanelContainer
 var joystick_control: Control
 var joystick_active := false
@@ -28,6 +29,14 @@ func _process(_delta: float) -> void:
         mission_status_label.text = "ENTREGA: " + destination + " | " + str(roundi(distance)) + " m"
     else:
         mission_status_label.text = "Sem entrega ativa"
+    if is_instance_valid(vehicle_status_label):
+        if player.vehicle_mode:
+            var speed_kmh := roundi(Vector2(player.velocity.x, player.velocity.z).length() * 3.6)
+            vehicle_status_label.text = "VEÍCULO: " + str(speed_kmh) + " km/h"
+        elif player.drone_mode and is_instance_valid(player.active_drone):
+            vehicle_status_label.text = "DRONE: altitude " + str(roundi(player.active_drone.global_position.y)) + " m"
+        else:
+            vehicle_status_label.text = ""
 
 func _ready() -> void:
     world = get_parent() as Node3D
@@ -63,6 +72,12 @@ func _build_ui() -> void:
     mission_status_label.add_theme_color_override("font_color", Color(0.55, 1.0, 0.62))
     mission_status_label.text = "Sem entrega ativa"
     root.add_child(mission_status_label)
+
+    vehicle_status_label = Label.new()
+    vehicle_status_label.position = Vector2(22, 102)
+    vehicle_status_label.add_theme_font_size_override("font_size", 16)
+    vehicle_status_label.add_theme_color_override("font_color", Color(0.75, 0.88, 1.0))
+    root.add_child(vehicle_status_label)
 
     message_label = Label.new()
     message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
