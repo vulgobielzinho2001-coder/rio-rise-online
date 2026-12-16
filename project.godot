@@ -6,6 +6,7 @@ run/main_scene="res://scenes/main.tscn"
 
 [autoload]
 RPState="*res://scripts/game_state.gd"
+RPNetwork="*res://scripts/network_manager.gd"
 
 [display]
 window/size/viewport_width=1280
