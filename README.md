@@ -101,3 +101,12 @@ O APK ainda não foi gerado nem validado. A compilação será feita depois que 
 - **Limitações importantes:** esta é uma primeira camada de autenticação, ainda sem recuperação de senha, TLS, limitação de tentativas, banco de dados externo ou backup automático. O arquivo fica no dispositivo do anfitrião e pode ser perdido se ele apagar os dados do jogo. SHA-256 simples não substitui uma função de derivação de senha moderna como Argon2id/bcrypt. Não usar ainda para contas com dados sensíveis ou servidor público competitivo.
 
 - As RPCs de movimentação, chat, compras, banco, entregas e trabalhos agora exigem que a conexão tenha autenticado uma conta. O envio de snapshots econômicos arbitrários pelo cliente foi removido; o perfil carregado pelo servidor é a fonte usada nas operações online.
+
+
+### Propriedade compartilhada entre jogadores online
+
+- A casa principal agora tem um único proprietário global por servidor, salvo no arquivo `user://rp_accounts.json` do anfitrião.
+- A compra online custa R$ 12.000 e é validada pelo servidor pela localização e pelo saldo do jogador.
+- O nome do proprietário é transmitido aos jogadores conectados e aparece na placa da casa; outros jogadores não conseguem comprar um imóvel que já tenha dono.
+- A posse também é incluída no perfil autenticado do jogador, para que o dono continue reconhecido ao entrar novamente.
+- Esta etapa sincroniza a propriedade da casa. Os veículos pessoais ainda não foram convertidos em entidades compartilhadas com posse e controle de rede; isso fica para uma próxima etapa.
