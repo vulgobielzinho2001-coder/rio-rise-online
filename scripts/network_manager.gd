@@ -106,7 +106,7 @@ func _process(delta: float) -> void:
 func _tick_territory_war(delta: float) -> void:
     # Agenda fixa no horário de Brasília (UTC-3), independente do fuso do servidor.
     var local_timestamp := int(Time.get_unix_time_from_system()) - 3 * 60 * 60
-    var now := Time.get_datetime_dict_from_unix_time(local_timestamp, true)
+    var now := Time.get_datetime_dict_from_unix_time(local_timestamp)
     var today := str(now.year) + "-" + str(now.month) + "-" + str(now.day)
     if war_day != today:
         war_day = today
