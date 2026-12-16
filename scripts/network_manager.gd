@@ -104,7 +104,9 @@ func _process(delta: float) -> void:
         rpc_id(1, "submit_player_position", local_player.global_position, local_player.rotation.y)
 
 func _tick_territory_war(delta: float) -> void:
-    var now := Time.get_datetime_dict_from_system()
+    # Agenda fixa no horário de Brasília (UTC-3), independente do fuso do servidor.
+    var local_timestamp := int(Time.get_unix_time_from_system()) - 3 * 60 * 60
+    var now := Time.get_datetime_dict_from_unix_time(local_timestamp, true)
     var today := str(now.year) + "-" + str(now.month) + "-" + str(now.day)
     if war_day != today:
         war_day = today
@@ -123,9 +125,7 @@ func _tick_territory_war(delta: float) -> void:
             break
     if idx == -1:
         if bool(territory_war_state.get("active", false)):
-            territory_war_state["active"] = false
-            _broadcast_chat(0, "GUERRAS", "Guerra de território encerrada! Confira o placar.")
-            _publish_territory_war()
+            _finish_territory_war()
         return
     var key := today + "_" + str(idx)
     if warning:
@@ -153,6 +153,45 @@ func _tick_territory_war(delta: float) -> void:
                 scores[family] = int(scores.get(family, 0)) + 1
         territory_war_state["scores"] = scores
         _publish_territory_war()
+
+func _finish_territory_war() -> void:
+    territory_war_state["active"] = false
+    var scores: Dictionary = territory_war_state.get("scores", {})
+    var winner := ""
+    var winning_score := 0
+    var tied := false
+    for family_variant in scores.keys():
+        var family_name := str(family_variant)
+        var score := int(scores[family_variant])
+        if score > winning_score:
+            winner = family_name
+            winning_score = score
+            tied = false
+        elif score == winning_score and score > 0:
+            tied = true
+    var result_text := "Guerra de território encerrada!"
+    if winner.is_empty():
+        result_text += " Nenhuma família pontuou."
+    elif tied:
+        result_text += " Empate entre famílias com " + str(winning_score) + " pontos."
+        winner = "EMPATE"
+    else:
+        result_text += " Família vencedora: " + winner + " (" + str(winning_score) + " pontos)!"
+    var world_data: Dictionary = account_database.get("_world", {})
+    var history: Array = world_data.get("territory_war_history", [])
+    history.push_front({
+        "day": war_day,
+        "territory": str(territory_war_state.get("name", "")),
+        "winner": winner,
+        "scores": scores.duplicate(true)
+    })
+    while history.size() > 30:
+        history.pop_back()
+    world_data["territory_war_history"] = history
+    account_database["_world"] = world_data
+    _save_account_database()
+    _broadcast_chat(0, "GUERRAS", result_text)
+    _publish_territory_war()
 
 func _publish_territory_war() -> void:
     territory_war_changed.emit(territory_war_state.duplicate(true))
