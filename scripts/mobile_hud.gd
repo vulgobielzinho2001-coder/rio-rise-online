@@ -25,6 +25,7 @@ var clock_label: Label
 var phone_panel: PanelContainer
 var navigation_panel: PanelContainer
 var navigation_status_label: Label
+var territory_war_label: Label
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(mission_status_label) or not is_instance_valid(world) or not is_instance_valid(player):
@@ -57,6 +58,7 @@ func _ready() -> void:
     if is_instance_valid(world):
         player = world.get_node_or_null("Player") as CharacterBody3D
     _build_ui()
+    RPNetwork.territory_war_changed.connect(_update_territory_war_hud)
     RPState.money_changed.connect(_update_money)
     RPState.inventory_changed.connect(_update_inventory)
     RPState.bank_changed.connect(_update_bank_display)
@@ -65,12 +67,36 @@ func _ready() -> void:
     _update_money(RPState.money)
     _update_inventory(RPState.inventory)
     _update_family_display(RPState.family_name, RPState.family_treasury)
+    _update_territory_war_hud(RPNetwork.get_territory_war_state())
+
+func _update_territory_war_hud(data: Dictionary) -> void:
+    if not is_instance_valid(territory_war_label):
+        return
+    if bool(data.get("active", false)):
+        var scores: Dictionary = data.get("scores", {})
+        var rows: Array[String] = []
+        for family in scores.keys():
+            rows.append(str(family) + ": " + str(scores[family]))
+        rows.sort()
+        var board := "Disputa pelo território!"
+        if not rows.is_empty():
+            board = " | ".join(rows)
+        territory_war_label.text = "GUERRA: " + str(data.get("name", "")) + " | " + str(data.get("minutes_left", 0)) + " min\n" + board
+    else:
+        territory_war_label.text = "GUERRAS: 10h • 12h • 14h • 16h • 18h • 20h • 22h"
 
 func _build_ui() -> void:
     var root := Control.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.mouse_filter = Control.MOUSE_FILTER_PASS
     add_child(root)
+
+    territory_war_label = Label.new()
+    territory_war_label.position = Vector2(22, 158)
+    territory_war_label.custom_minimum_size = Vector2(320, 52)
+    territory_war_label.add_theme_font_size_override("font_size", 15)
+    territory_war_label.add_theme_color_override("font_color", Color(1.0, 0.48, 0.38))
+    root.add_child(territory_war_label)
 
     clock_label = Label.new()
     clock_label.position = Vector2(22, 130)
