@@ -20,6 +20,14 @@ var home_owner_name := ""
 const ACCOUNT_SAVE_PATH := "user://rp_accounts.json"
 var send_timer := 0.0
 var network_status := "Desconectado"
+signal territory_war_changed(data: Dictionary)
+const WAR_HOURS := [10, 12, 14, 16, 18, 20, 22]
+const WAR_NAMES := ["Praça Central", "Bairro Norte", "Bairro Sul", "Distrito Leste", "Distrito Oeste", "Nova Aurora Norte", "Nova Aurora Sul"]
+const WAR_POSITIONS := [Vector3(0, 0, 0), Vector3(70, 0, 30), Vector3(-65, 0, -28), Vector3(38, 0, 48), Vector3(-38, 0, 48), Vector3(-60, 0, 151), Vector3(60, 0, 151)]
+var territory_war_state: Dictionary = {"active": false, "index": -1, "name": "", "position": Vector3.ZERO, "scores": {}, "minutes_left": 0}
+var war_day := ""
+var war_announced: Dictionary = {}
+var war_score_timer := 0.0
 
 func _ready() -> void:
     multiplayer.peer_connected.connect(_on_peer_connected)
@@ -75,6 +83,8 @@ func disconnect_game() -> void:
 func _process(delta: float) -> void:
     if multiplayer.multiplayer_peer == null:
         return
+    if multiplayer.is_server():
+        _tick_territory_war(delta)
     send_timer += delta
     if send_timer < POSITION_SEND_INTERVAL:
         return
@@ -92,6 +102,70 @@ func _process(delta: float) -> void:
             sync_remote_player(int(peer_id), remote.position, remote.rotation.y)
     else:
         rpc_id(1, "submit_player_position", local_player.global_position, local_player.rotation.y)
+
+func _tick_territory_war(delta: float) -> void:
+    var now := Time.get_datetime_dict_from_system()
+    var today := str(now.year) + "-" + str(now.month) + "-" + str(now.day)
+    if war_day != today:
+        war_day = today
+        war_announced.clear()
+    var minute := int(now.hour) * 60 + int(now.minute)
+    var idx := -1
+    var warning := false
+    for i in range(WAR_HOURS.size()):
+        var start := int(WAR_HOURS[i]) * 60
+        if minute >= start - 5 and minute < start:
+            idx = i
+            warning = true
+            break
+        if minute >= start and minute < start + 20:
+            idx = i
+            break
+    if idx == -1:
+        if bool(territory_war_state.get("active", false)):
+            territory_war_state["active"] = false
+            _broadcast_chat(0, "GUERRAS", "Guerra de território encerrada! Confira o placar.")
+            _publish_territory_war()
+        return
+    var key := today + "_" + str(idx)
+    if warning:
+        if not war_announced.has(key):
+            war_announced[key] = true
+            _broadcast_chat(0, "GUERRAS", "Em 5 minutos: guerra de território em " + WAR_NAMES[idx] + "!")
+        return
+    if not bool(territory_war_state.get("active", false)) or int(territory_war_state.get("index", -1)) != idx:
+        territory_war_state = {"active": true, "index": idx, "name": WAR_NAMES[idx], "position": WAR_POSITIONS[idx], "scores": {}, "minutes_left": 20}
+        _broadcast_chat(0, "GUERRAS", "GUERRA INICIADA em " + WAR_NAMES[idx] + "! Área marcada no mapa. A família com mais pontos vence!")
+        _publish_territory_war()
+    territory_war_state["minutes_left"] = maxi(0, 20 - (minute - int(WAR_HOURS[idx]) * 60))
+    war_score_timer += delta
+    if war_score_timer >= 5.0:
+        war_score_timer = 0.0
+        var scores: Dictionary = territory_war_state.get("scores", {}).duplicate(true)
+        var center: Vector3 = territory_war_state.get("position", Vector3.ZERO)
+        for peer_variant in peer_positions.keys():
+            var pid := int(peer_variant)
+            var profile: Dictionary = server_profiles.get(pid, {})
+            var family := str(profile.get("family_name", "")).strip_edges()
+            var pdata: Dictionary = peer_positions.get(pid, {})
+            var pos: Vector3 = pdata.get("position", Vector3(9999, 0, 9999))
+            if not family.is_empty() and Vector2(pos.x, pos.z).distance_to(Vector2(center.x, center.z)) <= 22.0:
+                scores[family] = int(scores.get(family, 0)) + 1
+        territory_war_state["scores"] = scores
+        _publish_territory_war()
+
+func _publish_territory_war() -> void:
+    territory_war_changed.emit(territory_war_state.duplicate(true))
+    if multiplayer.is_server():
+        rpc("receive_territory_war", territory_war_state)
+
+@rpc("authority", "call_remote", "reliable")
+func receive_territory_war(data: Dictionary) -> void:
+    territory_war_state = data.duplicate(true)
+    territory_war_changed.emit(territory_war_state.duplicate(true))
+
+func get_territory_war_state() -> Dictionary:
+    return territory_war_state.duplicate(true)
 
 func _get_local_player() -> Node3D:
     var scene := get_tree().current_scene
