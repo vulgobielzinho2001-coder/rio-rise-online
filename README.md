@@ -11,7 +11,7 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 - Compra com validação de saldo e gravação automática do progresso.
 - HUD móvel com direcional virtual, correr, pular, loja, ações de veículo/drone/missão e minimapa em tempo real com posição do jogador e pontos de referência.
 - Interface da loja com preços e compra dos produtos.
-- Expansão visual do bairro: ruas, cruzamento, calçadas, fachadas, árvores e postes; adicionadas dezessete residências exteriores distintas com telhados, portas, janelas, calçadas de acesso e colisão física.
+- Expansão visual do bairro: ruas, cruzamento, calçadas, fachadas, árvores e postes; adicionadas dezessete residências exteriores distintas com telhados, portas, janelas, calçadas de acesso e colisão física. O mapa foi ampliado para incluir Nova Aurora, conectada por uma avenida, com prédios comerciais, iluminação pública e praça com jardim, bancos e fonte decorativa.
 - Colisão física do terreno para manter o personagem apoiado no chão.
 - Direcional virtual redesenhado por script próprio.
 - Primeira loja física interna: piso, paredes, teto, balcão de atendimento, prateleiras, vitrines, identificação visual e iluminação interna.
@@ -20,7 +20,7 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 
 ## Ainda em desenvolvimento
 
-- Expansão da cidade detalhada, bairros, variedade de casas e interiores acessíveis.
+- Expansão da cidade detalhada, novos bairros, variedade de casas e interiores acessíveis. Nova Aurora já possui primeira área externa explorável; interiores e atividades próprias do distrito continuam pendentes.
 - Melhorias de arquitetura e decoração dos interiores, portas físicas e sistema de propriedade das casas.
 - Primeiro carro dirigível com modelo visual, aceleração e ré pelo eixo vertical do direcional, esterçamento pelo eixo horizontal e entrada/saída por proximidade. O carro fica estacionado no local onde o jogador desce.
 - Personagens, variedade de veículos e trânsito.
