@@ -387,7 +387,9 @@ var delivery_targets: Array[Vector3] = [
     Vector3(70, 0.0, 30),
     Vector3(-65, 0.0, -28),
     Vector3(38, 0.0, 48),
-    Vector3(-38, 0.0, 48)
+    Vector3(-38, 0.0, 48),
+    Vector3(-60, 0.0, 151),
+    Vector3(60, 0.0, 174)
 ]
 var delivery_index := 0
 var delivery_target := Vector3(70, 0.0, 30)
