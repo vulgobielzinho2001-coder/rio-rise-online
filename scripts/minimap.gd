@@ -3,7 +3,7 @@ extends Control
 var player: Node3D
 var world: Node
 var map_size := Vector2(176, 176)
-var world_half := 95.0
+var world_half := 160.0
 
 func _ready() -> void:
     custom_minimum_size = map_size
@@ -24,6 +24,12 @@ func _draw() -> void:
     for road_z in [-38.0, 38.0]:
         var y := center.y + road_z * scale_factor
         draw_rect(Rect2(Vector2(0, y - 4.5 * scale_factor), Vector2(size.x, 9.0 * scale_factor)), Color(0.29, 0.31, 0.33))
+    # Acesso rodoviário e avenida de Nova Aurora.
+    draw_rect(Rect2(Vector2(center.x - 5.0 * scale_factor, center.y + 75.0 * scale_factor), Vector2(10.0 * scale_factor, 76.0 * scale_factor)), Color(0.34, 0.36, 0.38))
+    var nova_y := center.y + 151.0 * scale_factor
+    draw_rect(Rect2(Vector2(0, nova_y - 5.0 * scale_factor), Vector2(size.x, 10.0 * scale_factor)), Color(0.29, 0.31, 0.33))
+    draw_rect(Rect2(center + Vector2(61.0, 151.0) * scale_factor - Vector2(17.0, 17.0) * scale_factor, Vector2(34.0, 34.0) * scale_factor), Color(0.48, 0.53, 0.39))
+    _dot(center + Vector2(61.0, 151.0) * scale_factor, Color(0.95, 0.78, 0.28))
     if is_instance_valid(player):
         var px := center.x + player.global_position.x * scale_factor
         var py := center.y + player.global_position.z * scale_factor
