@@ -20,6 +20,8 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 
 ## Ainda em desenvolvimento
 
+- Celular do personagem com menu de aplicativos desbloqueado após comprar o celular básico: atalhos para mapa, carreira, banco e loja de eletrônicos.
+
 - Expansão da cidade detalhada, novos bairros, variedade de casas e interiores acessíveis. Nova Aurora já possui primeira área externa explorável; interiores e atividades próprias do distrito continuam pendentes.
 - Melhorias de arquitetura e decoração dos interiores, portas físicas e sistema de propriedade das casas.
 - Primeiro carro dirigível com modelo visual, aceleração e ré pelo eixo vertical do direcional, esterçamento pelo eixo horizontal e entrada/saída por proximidade. O carro fica estacionado no local onde o jogador desce, e sua posição é salva para continuar no mesmo lugar ao reabrir o jogo.
