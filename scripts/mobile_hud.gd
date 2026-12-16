@@ -18,6 +18,7 @@ var career_stats_label: Label
 var bank_panel: PanelContainer
 var bank_balance_label: Label
 var bank_history_label: Label
+var family_name_input: LineEdit
 var camera_look_touch := -1
 var clock_label: Label
 var phone_panel: PanelContainer
@@ -434,7 +435,7 @@ func _build_bank(root: Control) -> void:
     bank_panel = PanelContainer.new()
     bank_panel.set_anchors_preset(Control.PRESET_CENTER)
     bank_panel.position = Vector2(-160, -105)
-    bank_panel.custom_minimum_size = Vector2(320, 210)
+    bank_panel.custom_minimum_size = Vector2(320, 360)
     bank_panel.visible = false
     root.add_child(bank_panel)
     var layout := VBoxContainer.new()
@@ -461,10 +462,43 @@ func _build_bank(root: Control) -> void:
     withdraw.text = "SACAR R$ 500"
     withdraw.pressed.connect(_bank_withdraw)
     layout.add_child(withdraw)
+    var family_heading := Label.new()
+    family_heading.text = "FAMÍLIAS — COFRE COMPARTILHADO"
+    family_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    layout.add_child(family_heading)
+    family_name_input = LineEdit.new()
+    family_name_input.placeholder_text = "Nome da família (3 a 20 caracteres)"
+    layout.add_child(family_name_input)
+    var create_family := Button.new()
+    create_family.text = "CRIAR FAMÍLIA"
+    create_family.pressed.connect(func(): _family_action("family_create"))
+    layout.add_child(create_family)
+    var join_family := Button.new()
+    join_family.text = "ENTRAR EM FAMÍLIA"
+    join_family.pressed.connect(func(): _family_action("family_join"))
+    layout.add_child(join_family)
+    var deposit_family := Button.new()
+    deposit_family.text = "DEPOSITAR R$ 500 NO COFRE"
+    deposit_family.pressed.connect(func(): _family_action("family_deposit"))
+    layout.add_child(deposit_family)
+    var withdraw_family := Button.new()
+    withdraw_family.text = "RETIRAR R$ 500 DO COFRE (LÍDER)"
+    withdraw_family.pressed.connect(func(): _family_action("family_withdraw"))
+    layout.add_child(withdraw_family)
     var close_button := Button.new()
     close_button.text = "FECHAR"
     close_button.pressed.connect(func(): bank_panel.visible = false)
     layout.add_child(close_button)
+
+func _family_action(action: String) -> void:
+    if multiplayer.multiplayer_peer == null:
+        RPState.notification.emit("Conecte-se ao multiplayer para usar famílias.")
+        return
+    var family_label := family_name_input.text.strip_edges() if is_instance_valid(family_name_input) else ""
+    if (action == "family_create" or action == "family_join") and family_label.is_empty():
+        RPState.notification.emit("Digite o nome da família.")
+        return
+    RPNetwork.request_economy_action(action, family_label, 500)
 
 func _open_bank() -> void:
     if not is_instance_valid(player) or not is_instance_valid(world):
