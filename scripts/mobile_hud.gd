@@ -19,6 +19,7 @@ var bank_panel: PanelContainer
 var bank_balance_label: Label
 var bank_history_label: Label
 var family_name_input: LineEdit
+var family_status_label: Label
 var camera_look_touch := -1
 var clock_label: Label
 var phone_panel: PanelContainer
@@ -59,9 +60,11 @@ func _ready() -> void:
     RPState.money_changed.connect(_update_money)
     RPState.inventory_changed.connect(_update_inventory)
     RPState.bank_changed.connect(_update_bank_display)
+    RPState.family_changed.connect(_update_family_display)
     RPState.notification.connect(_show_message)
     _update_money(RPState.money)
     _update_inventory(RPState.inventory)
+    _update_family_display(RPState.family_name, RPState.family_treasury)
 
 func _build_ui() -> void:
     var root := Control.new()
@@ -438,8 +441,11 @@ func _build_bank(root: Control) -> void:
     bank_panel.custom_minimum_size = Vector2(320, 360)
     bank_panel.visible = false
     root.add_child(bank_panel)
+    var scroll := ScrollContainer.new()
+    scroll.custom_minimum_size = Vector2(320, 350)
+    bank_panel.add_child(scroll)
     var layout := VBoxContainer.new()
-    bank_panel.add_child(layout)
+    scroll.add_child(layout)
     var heading := Label.new()
     heading.text = "BANCO NOVA AURORA"
     heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -466,6 +472,10 @@ func _build_bank(root: Control) -> void:
     family_heading.text = "FAMÍLIAS — COFRE COMPARTILHADO"
     family_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     layout.add_child(family_heading)
+    family_status_label = Label.new()
+    family_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    family_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    layout.add_child(family_status_label)
     family_name_input = LineEdit.new()
     family_name_input.placeholder_text = "Nome da família (3 a 20 caracteres)"
     layout.add_child(family_name_input)
@@ -489,6 +499,14 @@ func _build_bank(root: Control) -> void:
     close_button.text = "FECHAR"
     close_button.pressed.connect(func(): bank_panel.visible = false)
     layout.add_child(close_button)
+
+func _update_family_display(name: String, treasury: int) -> void:
+    if not is_instance_valid(family_status_label):
+        return
+    if name.is_empty():
+        family_status_label.text = "Você ainda não pertence a uma família."
+    else:
+        family_status_label.text = "Família: " + name + "\nCofre: R$ " + str(treasury)
 
 func _family_action(action: String) -> void:
     if multiplayer.multiplayer_peer == null:
