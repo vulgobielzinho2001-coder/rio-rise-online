@@ -785,7 +785,7 @@ func _tree(pos: Vector3) -> void:
             tree.position = pos
             tree.scale = Vector3(2.2, 2.2, 2.2)
             add_child(tree)
-        _make_model_matte(tree)
+            _make_model_matte(tree)
             return
     var fallback := Node3D.new()
     fallback.position = pos
