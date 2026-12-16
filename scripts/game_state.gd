@@ -7,6 +7,8 @@ signal family_changed(name: String, treasury: int)
 signal notification(message: String)
 
 const SAVE_PATH := "user://rp_save.json"
+const MAX_CURRENCY := 2000000000
+const MAX_ITEM_COUNT := 999
 const CATALOG := {
     "celular_basico": {"name": "Celular básico", "price": 800},
     "caixa_som": {"name": "Caixa de som", "price": 1200},
@@ -35,7 +37,7 @@ func _ready() -> void:
 func add_money(amount: int) -> void:
     if amount <= 0:
         return
-    money += amount
+    money = mini(MAX_CURRENCY, money + amount)
     money_changed.emit(money)
     save_game()
 
@@ -71,6 +73,9 @@ func deposit_money(amount: int) -> bool:
         notification.emit("Saldo insuficiente para depósito.")
         return false
     money -= amount
+    if bank_balance > MAX_CURRENCY - amount:
+        notification.emit("O saldo bancário atingiu o limite permitido.")
+        return false
     bank_balance += amount
     _record_bank_transaction("Depósito", amount)
     money_changed.emit(money)
@@ -84,6 +89,9 @@ func withdraw_money(amount: int) -> bool:
         notification.emit("Saldo bancário insuficiente.")
         return false
     bank_balance -= amount
+    if money > MAX_CURRENCY - amount:
+        notification.emit("A carteira atingiu o limite permitido.")
+        return false
     money += amount
     _record_bank_transaction("Saque", amount)
     money_changed.emit(money)
@@ -106,6 +114,9 @@ func purchase_item(item_id: String) -> bool:
     if money < price:
         notification.emit("Dinheiro insuficiente.")
         return false
+    if int(inventory.get(item_id, 0)) >= MAX_ITEM_COUNT:
+        notification.emit("Você já atingiu o limite desse item na mochila.")
+        return false
     money -= price
     inventory[item_id] = int(inventory.get(item_id, 0)) + 1
     money_changed.emit(money)
@@ -116,12 +127,21 @@ func purchase_item(item_id: String) -> bool:
     return true
 
 func apply_network_profile(profile: Dictionary, message: String = "") -> void:
-    money = maxi(0, int(profile.get("money", money)))
-    bank_balance = maxi(0, int(profile.get("bank_balance", bank_balance)))
+    money = clampi(int(profile.get("money", money)), 0, MAX_CURRENCY)
+    bank_balance = clampi(int(profile.get("bank_balance", bank_balance)), 0, MAX_CURRENCY)
     var incoming_inventory: Variant = profile.get("inventory", inventory)
     if typeof(incoming_inventory) == TYPE_DICTIONARY:
-        inventory = incoming_inventory.duplicate(true)
-    bank_transactions = profile.get("bank_transactions", bank_transactions).duplicate(true)
+        inventory.clear()
+        for item_id in incoming_inventory.keys():
+            if CATALOG.has(str(item_id)):
+                var count := clampi(int(incoming_inventory[item_id]), 0, MAX_ITEM_COUNT)
+                if count > 0:
+                    inventory[str(item_id)] = count
+    var incoming_transactions: Variant = profile.get("bank_transactions", bank_transactions)
+    if typeof(incoming_transactions) == TYPE_ARRAY:
+        bank_transactions = incoming_transactions.duplicate(true)
+        while bank_transactions.size() > 10:
+            bank_transactions.pop_back()
     deliveries_completed = maxi(0, int(profile.get("deliveries_completed", deliveries_completed)))
     delivery_earnings = maxi(0, int(profile.get("delivery_earnings", delivery_earnings)))
     owns_home = bool(profile.get("owns_home", owns_home))
@@ -171,19 +191,21 @@ func load_game() -> void:
     file.close()
     if typeof(parsed) != TYPE_DICTIONARY:
         return
-    money = maxi(0, int(parsed.get("money", money)))
+    money = clampi(int(parsed.get("money", money)), 0, MAX_CURRENCY)
     vehicle_fuel = clampf(float(parsed.get("vehicle_fuel", 100.0)), 0.0, 100.0)
     vehicle_health = clampf(float(parsed.get("vehicle_health", 100.0)), 0.0, 100.0)
     garage_car_stored = bool(parsed.get("garage_car_stored", false))
     owns_home = bool(parsed.get("owns_home", false))
     family_name = str(parsed.get("family_name", ""))
-    family_treasury = maxi(0, int(parsed.get("family_treasury", 0)))
+    family_treasury = clampi(int(parsed.get("family_treasury", 0)), 0, MAX_CURRENCY)
     deliveries_completed = maxi(0, int(parsed.get("deliveries_completed", 0)))
     delivery_earnings = maxi(0, int(parsed.get("delivery_earnings", 0)))
-    bank_balance = maxi(0, int(parsed.get("bank_balance", 0)))
+    bank_balance = clampi(int(parsed.get("bank_balance", 0)), 0, MAX_CURRENCY)
     var saved_transactions: Variant = parsed.get("bank_transactions", [])
     if typeof(saved_transactions) == TYPE_ARRAY:
-        bank_transactions = saved_transactions
+        bank_transactions = saved_transactions.duplicate(true)
+        while bank_transactions.size() > 10:
+            bank_transactions.pop_back()
     var saved_player_position: Variant = parsed.get("player_position", [0, 1, 0])
     if typeof(saved_player_position) == TYPE_ARRAY and saved_player_position.size() == 3:
         player_position = Vector3(float(saved_player_position[0]), float(saved_player_position[1]), float(saved_player_position[2]))
@@ -192,6 +214,11 @@ func load_game() -> void:
         parked_car_position = Vector3(float(saved_car_position[0]), float(saved_car_position[1]), float(saved_car_position[2]))
     var saved_inventory: Variant = parsed.get("inventory", {})
     if typeof(saved_inventory) == TYPE_DICTIONARY:
-        inventory = saved_inventory
+        inventory.clear()
+        for item_id in saved_inventory.keys():
+            if CATALOG.has(str(item_id)):
+                var count := clampi(int(saved_inventory[item_id]), 0, MAX_ITEM_COUNT)
+                if count > 0:
+                    inventory[str(item_id)] = count
     money_changed.emit(money)
     inventory_changed.emit(inventory.duplicate(true))
