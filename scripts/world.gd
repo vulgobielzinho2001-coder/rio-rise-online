@@ -367,13 +367,13 @@ func _make_crosswalks() -> void:
     for intersection in intersections:
         # Travessias da avenida horizontal: faixas atravessam a largura da pista.
         for side in [-1.0, 1.0]:
-            var cross_x := intersection.x + side * 5.15
+            var cross_x: float = intersection.x + float(side) * 5.15
             for stripe_index in range(9):
                 var stripe_z := intersection.z - 4.0 + float(stripe_index) * 1.0
                 _box(self, Vector3(cross_x, 0.105, stripe_z), Vector3(0.58, 0.025, 0.72), stripe_color)
         # Travessias da avenida vertical.
         for side in [-1.0, 1.0]:
-            var cross_z := intersection.z + side * 5.15
+            var cross_z: float = intersection.z + float(side) * 5.15
             for stripe_index in range(9):
                 var stripe_x := intersection.x - 4.0 + float(stripe_index) * 1.0
                 _box(self, Vector3(stripe_x, 0.11, cross_z), Vector3(0.72, 0.025, 0.58), stripe_color)
@@ -1325,7 +1325,7 @@ func refuel_vehicle(player: CharacterBody3D) -> void:
     if player.vehicle_fuel >= 99.5:
         RPState.notification.emit("O tanque já está cheio.")
         return
-    var missing_fuel := 100.0 - player.vehicle_fuel
+    var missing_fuel: float = 100.0 - float(player.vehicle_fuel)
     var price := maxi(1, ceili(missing_fuel * 3.0))
     if RPState.spend_money(price):
         player.refill_vehicle_fuel()
