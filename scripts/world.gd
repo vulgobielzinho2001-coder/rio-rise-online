@@ -589,9 +589,11 @@ func refuel_vehicle(player: CharacterBody3D) -> void:
     if player.vehicle_fuel >= 99.5:
         RPState.notification.emit("O tanque já está cheio.")
         return
-    if RPState.spend_money(300):
+    var missing_fuel := 100.0 - player.vehicle_fuel
+    var price := maxi(1, ceili(missing_fuel * 3.0))
+    if RPState.spend_money(price):
         player.refill_vehicle_fuel()
-        RPState.notification.emit("Tanque abastecido! R$ 300 pagos.")
+        RPState.notification.emit("Tanque abastecido! " + str(roundi(missing_fuel)) + "% adicionados por R$ " + str(price) + ".")
 
 func is_near_bank(player: CharacterBody3D) -> bool:
     var player_flat := Vector2(player.global_position.x, player.global_position.z)
