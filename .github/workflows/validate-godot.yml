@@ -2,7 +2,7 @@ name: Validate Godot Project
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/rp-completo-sistemas]
   workflow_dispatch:
 
 jobs:
@@ -11,11 +11,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Install Godot 4.4.1
+      - name: Install Godot 4.8
         run: |
-          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -O godot.zip
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -O godot.zip
           unzip -q godot.zip
-          sudo install -m 0755 Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
+          sudo install -m 0755 Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
       - name: Import and parse project
         run: godot --headless --editor --path . --quit
       - name: Run main scene briefly
