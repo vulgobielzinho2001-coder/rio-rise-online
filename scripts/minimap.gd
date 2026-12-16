@@ -56,6 +56,12 @@ func _draw() -> void:
     ]
     for home_pos in homes:
         _dot(center + home_pos * scale_factor, Color(0.45, 0.72, 1.0))
+    var war_data := RPNetwork.get_territory_war_state()
+    if bool(war_data.get("active", false)):
+        var war_pos: Vector3 = war_data.get("position", Vector3.ZERO)
+        var war_dot := center + Vector2(war_pos.x, war_pos.z) * scale_factor
+        draw_circle(war_dot, 9.0 + 2.0 * absf(sin(Time.get_ticks_msec() / 250.0)), Color(1.0, 0.12, 0.12), false, 3.0)
+        draw_string(ThemeDB.fallback_font, war_dot + Vector2(10, -8), "GUERRA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.3, 0.3))
     # GPS personalizado tem prioridade; sem ele, mostra a rota da entrega ativa.
     if is_instance_valid(world):
         var has_route := false
