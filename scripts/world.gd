@@ -27,6 +27,7 @@ func _ready() -> void:
     _make_nova_aurora()
     _make_pedestrians()
     _make_traffic()
+    _make_traffic_lights()
     _make_residential_homes()
     _make_shop_interior()
     _make_house_interior()
@@ -143,6 +144,9 @@ func _make_nova_aurora() -> void:
 
 
 var traffic_vehicles: Array[Dictionary] = []
+var traffic_light_timer: float = 0.0
+var traffic_horizontal_green: bool = true
+var traffic_signal_materials: Array[Dictionary] = []
 var pedestrians: Array[Dictionary] = []
 var pedestrian_chat_counts: Dictionary = {}
 var npc_job_active := false
@@ -207,7 +211,8 @@ func _create_traffic_vehicle(route: Array, paint: Color, speed: float, index: in
         "node": car,
         "route": route,
         "target": 1,
-        "speed": speed
+        "speed": speed,
+        "route_index": index
     })
 
 func _update_traffic(delta: float) -> void:
@@ -220,6 +225,8 @@ func _update_traffic(delta: float) -> void:
         var target: Vector3 = route[target_index]
         var direction := target - car.position
         direction.y = 0.0
+        if _traffic_vehicle_must_stop(traffic, car.position):
+            continue
         if direction.length() <= 1.2:
             target_index = 0 if target_index == 1 else 1
             traffic["target"] = target_index
@@ -230,6 +237,70 @@ func _update_traffic(delta: float) -> void:
             car.position += direction.normalized() * float(traffic["speed"]) * delta
             car.rotation.y = atan2(-direction.x, -direction.z)
 
+
+func _make_traffic_lights() -> void:
+    # Semáforos decorativos e funcionais no cruzamento central.
+    for corner in [Vector3(-8.0, 0, -8.0), Vector3(8.0, 0, -8.0), Vector3(-8.0, 0, 8.0), Vector3(8.0, 0, 8.0)]:
+        _box(self, corner + Vector3(0, 2.0, 0), Vector3(0.16, 4.0, 0.16), Color(0.16, 0.17, 0.18))
+        var housing := _box(self, corner + Vector3(0, 4.0, 0), Vector3(0.72, 1.85, 0.42), Color(0.08, 0.09, 0.10))
+        var mats: Dictionary = {}
+        for lamp_index in range(3):
+            var lamp := MeshInstance3D.new()
+            var lamp_mesh := SphereMesh.new()
+            lamp_mesh.radius = 0.22
+            lamp_mesh.height = 0.44
+            lamp.mesh = lamp_mesh
+            lamp.position = corner + Vector3(0, 4.62 - float(lamp_index) * 0.62, 0.24)
+            var mat := StandardMaterial3D.new()
+            mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+            mat.emission_enabled = true
+            mat.emission_energy_multiplier = 1.6
+            lamp.material_override = mat
+            add_child(lamp)
+            mats[str(lamp_index)] = mat
+        traffic_signal_materials.append(mats)
+    _refresh_traffic_signal_visuals()
+
+func _update_traffic_lights(delta: float) -> void:
+    traffic_light_timer += delta
+    if traffic_light_timer >= 12.0:
+        traffic_light_timer = 0.0
+        traffic_horizontal_green = not traffic_horizontal_green
+        _refresh_traffic_signal_visuals()
+
+func _refresh_traffic_signal_visuals() -> void:
+    for signal_index in range(traffic_signal_materials.size()):
+        var mats: Dictionary = traffic_signal_materials[signal_index]
+        var horizontal_signal := signal_index < 2
+        var green_now := traffic_horizontal_green if horizontal_signal else not traffic_horizontal_green
+        var colors := [Color(0.9, 0.06, 0.04), Color(0.95, 0.58, 0.04), Color(0.05, 0.85, 0.18)]
+        var active_index := 2 if green_now else 0
+        for lamp_index in range(3):
+            var mat: StandardMaterial3D = mats[str(lamp_index)]
+            var active := lamp_index == active_index
+            mat.albedo_color = colors[lamp_index] if active else colors[lamp_index] * 0.16
+            mat.emission = colors[lamp_index] if active else colors[lamp_index] * 0.08
+
+func _traffic_vehicle_must_stop(traffic: Dictionary, position: Vector3) -> bool:
+    var route_index := int(traffic.get("route_index", -1))
+    # Os quatro primeiros fluxos são horizontais; os dois últimos atravessam o cruzamento.
+    if route_index >= 0 and route_index <= 5:
+        if traffic_horizontal_green:
+            return false
+        var moving_east := route_index % 2 == 0
+        if moving_east and position.x < -7.0 and position.x > -12.0:
+            return true
+        if not moving_east and position.x > 7.0 and position.x < 12.0:
+            return true
+    elif route_index == 6 or route_index == 7:
+        if not traffic_horizontal_green:
+            return false
+        var moving_positive_z := route_index == 6
+        if moving_positive_z and position.z < -7.0 and position.z > -12.0:
+            return true
+        if not moving_positive_z and position.z > 7.0 and position.z < 12.0:
+            return true
+    return false
 
 func _make_pedestrians() -> void:
     var routes: Array = [
@@ -851,6 +922,7 @@ func _delivery_destination_name(index: int) -> String:
 func _process(delta: float) -> void:
     _update_day_night(delta)
     _update_pedestrians(delta)
+    _update_traffic_lights(delta)
     _update_traffic(delta)
     var current_player := get_node_or_null("Player")
     if current_player != null and current_player.has_method("set_vehicle_headlight_strength"):
