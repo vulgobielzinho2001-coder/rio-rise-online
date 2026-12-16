@@ -110,3 +110,12 @@ O APK ainda não foi gerado nem validado. A compilação será feita depois que 
 - O nome do proprietário é transmitido aos jogadores conectados e aparece na placa da casa; outros jogadores não conseguem comprar um imóvel que já tenha dono.
 - A posse também é incluída no perfil autenticado do jogador, para que o dono continue reconhecido ao entrar novamente.
 - Esta etapa sincroniza a propriedade da casa. Os veículos pessoais ainda não foram convertidos em entidades compartilhadas com posse e controle de rede; isso fica para uma próxima etapa.
+
+
+### Economia online — transferências entre jogadores
+
+- O banco permite transferir dinheiro diretamente entre contas de jogadores conectados, usando o nome de usuário e o saldo bancário.
+- A operação é validada no servidor: destinatário precisa estar online e autenticado, o remetente precisa ter saldo suficiente e o valor é limitado a R$ 1.000.000 por transferência.
+- O servidor debita e credita os dois perfis, registra a movimentação no histórico bancário de ambos e persiste as alterações no arquivo de contas do anfitrião.
+- A interface do banco recebeu campos para usuário destinatário e valor da transferência.
+- Esta é uma primeira expansão da economia entre jogadores. Ainda faltam empresas administradas por jogadores, salários, impostos, aluguel, mercado de itens, cofres de família e auditoria/limites contra abuso em escala pública.
