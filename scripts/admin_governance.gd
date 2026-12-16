@@ -42,7 +42,7 @@ func grant_role(actor_uid: String, target_uid: String, role: String) -> bool:
     if not is_founder(actor_uid) or target_uid.is_empty() or target_uid == founder_google_uid or role not in VALID_ROLES: return false
     data["suspended_admins"].erase(target_uid)
     data["roles"][target_uid] = role
-    _save_data()
+    if not _save_data(): return false
     _audit(actor_uid, "grant_role", target_uid, {"role": role})
     return true
 
@@ -50,7 +50,7 @@ func revoke_role(actor_uid: String, target_uid: String, reason: String) -> bool:
     if not is_founder(actor_uid) or target_uid.is_empty() or target_uid == founder_google_uid or not data["roles"].has(target_uid): return false
     data["roles"].erase(target_uid)
     data["suspended_admins"].erase(target_uid)
-    _save_data()
+    if not _save_data(): return false
     _audit(actor_uid, "revoke_role", target_uid, {"reason": reason})
     return true
 
@@ -63,21 +63,21 @@ func punish_admin(actor_uid: String, target_uid: String, action: String, reason:
         data["suspended_admins"][target_uid] = {"reason": reason, "by": actor_uid, "time": Time.get_unix_time_from_system()}
     else:
         data["suspended_admins"].erase(target_uid)
-    _save_data()
+    if not _save_data(): return false
     _audit(actor_uid, action + "_admin", target_uid, {"reason": reason})
     return true
 
 func ban_account(actor_uid: String, target_uid: String, reason: String, duration_seconds: int = 0) -> bool:
     if role_for(actor_uid) not in ["adm_lider", "adm_geral"] or target_uid.is_empty() or target_uid == founder_google_uid: return false
     data["banned_accounts"][target_uid] = {"reason": reason, "by": actor_uid, "time": Time.get_unix_time_from_system(), "duration": maxi(0, duration_seconds)}
-    _save_data()
+    if not _save_data(): return false
     _audit(actor_uid, "ban_account", target_uid, {"reason": reason, "duration": duration_seconds})
     return true
 
 func ban_ip(actor_uid: String, ip: String, reason: String, duration_seconds: int = 0) -> bool:
     if role_for(actor_uid) not in ["adm_lider", "adm_geral"] or ip.is_empty(): return false
     data["banned_ips"][ip] = {"reason": reason, "by": actor_uid, "time": Time.get_unix_time_from_system(), "duration": maxi(0, duration_seconds)}
-    _save_data()
+    if not _save_data(): return false
     _audit(actor_uid, "ban_ip", ip, {"reason": reason, "duration": duration_seconds})
     return true
 
