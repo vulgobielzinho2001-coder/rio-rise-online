@@ -163,9 +163,9 @@ func _build_ui() -> void:
     action_menu_panel = PanelContainer.new()
     action_menu_panel.name = "ActionMenu"
     action_menu_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-    action_menu_panel.position = Vector2(-310, -470)
-    action_menu_panel.custom_minimum_size = Vector2(292, 410)
-    action_menu_panel.size = Vector2(292, 410)
+    action_menu_panel.position = Vector2(-310, -365)
+    action_menu_panel.custom_minimum_size = Vector2(292, 335)
+    action_menu_panel.size = Vector2(292, 335)
     action_menu_panel.visible = false
     action_menu_panel.z_index = 20
     var action_panel_style := StyleBoxFlat.new()
@@ -189,7 +189,7 @@ func _build_ui() -> void:
     action_heading.add_theme_font_size_override("font_size", 18)
     action_layout.add_child(action_heading)
     var action_scroll := ScrollContainer.new()
-    action_scroll.custom_minimum_size = Vector2(276, 350)
+    action_scroll.custom_minimum_size = Vector2(276, 275)
     action_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     action_layout.add_child(action_scroll)
     action_grid = GridContainer.new()
@@ -201,11 +201,11 @@ func _build_ui() -> void:
     var actions_button := Button.new()
     actions_button.text = "AÇÕES  ☰"
     actions_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-    actions_button.position = Vector2(-122, -62)
-    actions_button.custom_minimum_size = Vector2(108, 46)
-    actions_button.size = Vector2(108, 46)
+    actions_button.position = Vector2(-132, -66)
+    actions_button.custom_minimum_size = Vector2(120, 50)
+    actions_button.size = Vector2(120, 50)
     actions_button.focus_mode = Control.FOCUS_NONE
-    actions_button.z_index = 21
+    actions_button.z_index = 100\n    actions_button.mouse_filter = Control.MOUSE_FILTER_STOP\n    actions_button.focus_mode = Control.FOCUS_NONE\n    actions_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
     actions_button.pressed.connect(func(): action_menu_panel.visible = not action_menu_panel.visible)
     root.add_child(actions_button)
 
@@ -273,14 +273,29 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
     button.add_theme_stylebox_override("hover", hover_style)
     button.add_theme_stylebox_override("pressed", pressed_style)
     button.add_theme_stylebox_override("focus", normal_style)
-    if is_instance_valid(action_grid):
+    if action == "run":
+        button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+        button.position = Vector2(190, -112)
+        button.custom_minimum_size = Vector2(104, 48)
+        button.size = Vector2(104, 48)
+        button.z_index = 100
+        root.add_child(button)
+    elif action == "jump":
+        button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+        button.position = Vector2(-132, -126)
+        button.custom_minimum_size = Vector2(104, 48)
+        button.size = Vector2(104, 48)
+        button.z_index = 100
+        root.add_child(button)
+    elif is_instance_valid(action_grid):
         action_grid.add_child(button)
     else:
         root.add_child(button)
-    button.pressed.connect(func():
-        if is_instance_valid(action_menu_panel):
-            action_menu_panel.visible = false
-    )
+    if action != "run" and action != "jump":
+        button.pressed.connect(func():
+            if is_instance_valid(action_menu_panel):
+                action_menu_panel.visible = false
+        )
     match action:
         "run":
             button.button_down.connect(_start_run)
