@@ -25,10 +25,10 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 - Primeiro carro dirigível com modelo visual, aceleração e ré pelo eixo vertical do direcional, esterçamento pelo eixo horizontal e entrada/saída por proximidade. O carro fica estacionado no local onde o jogador desce.
 - Personagens, variedade de veículos e trânsito.
 - Mochila visual e uso de itens.
-- Primeira missão funcional de entrega: botão no HUD, marcador de destino, conclusão por proximidade e recompensa de R$ 750. Outras missões, profissões, polícia e atividades ainda estão pendentes.
+- Sistema inicial de entregas com quatro destinos em rotação, marcador reposicionado a cada missão, conclusão por proximidade e recompensa de R$ 750 por entrega. A ligação do HUD ao mundo foi reforçada com referência explícita.
 - Celular do jogador com aplicativos e navegação avançada (pendentes); minimapa básico já integrado ao HUD.
 - Primeiro drone de reconhecimento controlável: exige possuir o item comprado na loja, alterna para uma câmera em primeira pessoa no drone e usa o direcional para avançar, recuar e girar, com botões de segurar para subir e descer. A pilotagem ainda precisa de teste no Godot.
-- Testes no Godot, teste dos controles do drone e otimização Android.
+- Testes de interação em aparelho Android, validação dos controles do drone e otimização mobile. A verificação automatizada no Godot 4.4.1 já passou na importação, análise dos scripts e inicialização breve da cena.
 
 ## Estado do APK
 
