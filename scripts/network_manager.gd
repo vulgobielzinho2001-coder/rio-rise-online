@@ -230,19 +230,11 @@ func _on_peer_connected(peer_id: int) -> void:
         multiplayer.multiplayer_peer.disconnect_peer(peer_id)
         _set_status("Conexao recusada: IP bloqueado.")
         return
-    peer_names[peer_id] = "Jogador " + str(peer_id)
+    # A conexão ENet ainda não significa que a conta foi autenticada.
+    # Não criar avatares nem anunciar o jogador antes da validação Google no backend.
+    peer_names[peer_id] = "Aguardando autenticação"
     peer_positions[peer_id] = {"position": Vector3.ZERO, "yaw": 0.0}
-    for existing_id in peer_names.keys():
-        if int(existing_id) == peer_id:
-            continue
-        var saved: Dictionary = peer_positions.get(int(existing_id), {"position": Vector3.ZERO, "yaw": 0.0})
-        rpc_id(peer_id, "spawn_remote_player", int(existing_id), str(peer_names[existing_id]), saved["position"], float(saved["yaw"]))
-    var local_player := _get_local_player()
-    var host_position := local_player.global_position if local_player != null else Vector3.ZERO
-    spawn_remote_player(peer_id, str(peer_names[peer_id]), Vector3.ZERO, 0.0)
-    rpc("spawn_remote_player", peer_id, str(peer_names[peer_id]), Vector3.ZERO, 0.0)
-    rpc_id(peer_id, "spawn_remote_player", 1, player_name, host_position, local_player.rotation.y if local_player != null else 0.0)
-    _set_status("Jogadores conectados: " + str(peer_names.size()))
+    _set_status("Conexão recebida. Aguardando autenticação da conta Google.")
 
 func _on_peer_disconnected(peer_id: int) -> void:
     peer_names.erase(peer_id)
@@ -325,10 +317,26 @@ func accept_backend_verified_google_identity(peer_id: int, google_uid: String, d
     account_names[peer_id] = google_uid
     peer_names[peer_id] = _clean_name(display_name)
     server_profiles[peer_id] = safe_profile
+    var local_player := _get_local_player()
+    var spawn_position := local_player.global_position if local_player != null else Vector3.ZERO
+    var spawn_yaw := local_player.rotation.y if local_player != null else 0.0
+    peer_positions[peer_id] = {"position": spawn_position, "yaw": spawn_yaw}
+
+    # Entrega ao novo jogador somente os personagens que já passaram pela autenticação.
+    for existing_variant in account_names.keys():
+        var existing_id := int(existing_variant)
+        if existing_id == peer_id or not peer_names.has(existing_id):
+            continue
+        var existing_position: Dictionary = peer_positions.get(existing_id, {"position": Vector3.ZERO, "yaw": 0.0})
+        rpc_id(peer_id, "spawn_remote_player", existing_id, str(peer_names[existing_id]), existing_position.get("position", Vector3.ZERO), float(existing_position.get("yaw", 0.0)))
+
+    # Registra o novo personagem no servidor e anuncia-o aos clientes já autenticados.
+    spawn_remote_player(peer_id, peer_names[peer_id], spawn_position, spawn_yaw)
+    rpc("spawn_remote_player", peer_id, peer_names[peer_id], spawn_position, spawn_yaw)
     rpc_id(peer_id, "receive_economy_result", server_profiles[peer_id], "Perfil Google carregado.")
     rpc_id(peer_id, "account_auth_result", true, "Conta Google autenticada.")
-    rpc("update_remote_player_name", peer_id, peer_names[peer_id])
     rpc_id(peer_id, "receive_player_roster", _build_roster())
+    _set_status("Jogadores autenticados: " + str(account_names.size()))
     return true
 
 @rpc("authority", "call_remote", "reliable")
