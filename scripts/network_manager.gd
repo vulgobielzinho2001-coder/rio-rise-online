@@ -595,6 +595,8 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
             message = "Jogador não encontrado ou está offline."
         elif bank < amount:
             message = "Saldo bancário insuficiente para a transferência."
+        elif int(server_profiles[recipient_peer].get("bank_balance", 0)) > 2000000000 - amount:
+            message = "O saldo bancário do destinatário atingiria o limite permitido."
         else:
             var recipient_profile: Dictionary = server_profiles[recipient_peer].duplicate(true)
             var recipient_bank := int(recipient_profile.get("bank_balance", 0))
