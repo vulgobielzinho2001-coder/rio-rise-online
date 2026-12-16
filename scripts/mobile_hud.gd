@@ -5,6 +5,7 @@ var world: Node
 var money_label: Label
 var inventory_label: Label
 var message_label: Label
+var mission_status_label: Label
 var shop_panel: PanelContainer
 var joystick_control: Control
 var joystick_active := false
@@ -16,6 +17,17 @@ var career_stats_label: Label
 var bank_panel: PanelContainer
 var bank_balance_label: Label
 var bank_history_label: Label
+
+func _process(_delta: float) -> void:
+    if not is_instance_valid(mission_status_label) or not is_instance_valid(world) or not is_instance_valid(player):
+        return
+    if bool(world.get("delivery_active")):
+        var target: Vector3 = world.get("delivery_target")
+        var distance := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(target.x, target.z))
+        var destination: String = world.call("get_delivery_destination_name")
+        mission_status_label.text = "ENTREGA: " + destination + " | " + str(roundi(distance)) + " m"
+    else:
+        mission_status_label.text = "Sem entrega ativa"
 
 func _ready() -> void:
     world = get_parent() as Node3D
@@ -44,6 +56,13 @@ func _build_ui() -> void:
     inventory_label.position = Vector2(22, 52)
     inventory_label.add_theme_font_size_override("font_size", 18)
     root.add_child(inventory_label)
+
+    mission_status_label = Label.new()
+    mission_status_label.position = Vector2(22, 78)
+    mission_status_label.add_theme_font_size_override("font_size", 16)
+    mission_status_label.add_theme_color_override("font_color", Color(0.55, 1.0, 0.62))
+    mission_status_label.text = "Sem entrega ativa"
+    root.add_child(mission_status_label)
 
     message_label = Label.new()
     message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
