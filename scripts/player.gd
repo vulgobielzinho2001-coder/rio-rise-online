@@ -55,6 +55,14 @@ func _build_vehicle_visual() -> void:
     vehicle_visual.name = "VehicleVisual"
     vehicle_visual.visible = false
     add_child(vehicle_visual)
+    var sedan_scene := load("res://assets/3d/vehicles/sedan.glb") as PackedScene
+    if sedan_scene != null:
+        var sedan := sedan_scene.instantiate() as Node3D
+        if sedan != null:
+            sedan.position.y = 0.15
+            sedan.scale = Vector3(1.35, 1.35, 1.35)
+            vehicle_visual.add_child(sedan)
+            return
     _vehicle_box(Vector3(0, 0.65, 0), Vector3(2.0, 0.7, 4.0), Color(0.12, 0.30, 0.62))
     _vehicle_box(Vector3(0, 1.25, -0.2), Vector3(1.55, 0.7, 1.9), Color(0.22, 0.43, 0.57))
     for side in [-1.0, 1.0]:
