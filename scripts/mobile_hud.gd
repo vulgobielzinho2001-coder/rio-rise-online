@@ -60,6 +60,7 @@ func _build_ui() -> void:
     _add_action_button(root, "DRONE", Vector2(-250, -355), "drone")
     _add_action_button(root, "SUBIR", Vector2(-105, -280), "drone_up")
     _add_action_button(root, "DESCER", Vector2(-105, -355), "drone_down")
+    _add_action_button(root, "MISSÃO", Vector2(-105, -430), "mission")
     _build_shop(root)
 
 func _add_action_button(root: Control, caption: String, offset: Vector2, action: String) -> void:
@@ -90,6 +91,8 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
         "drone_down":
             button.button_down.connect(func(): _set_drone_vertical(-1.0))
             button.button_up.connect(func(): _set_drone_vertical(0.0))
+        "mission":
+            button.pressed.connect(_start_mission)
 
 func _build_shop(root: Control) -> void:
     shop_panel = PanelContainer.new()
@@ -193,3 +196,6 @@ func _toggle_drone() -> void:
 func _set_drone_vertical(value: float) -> void:
     if is_instance_valid(player):
         player.set_drone_vertical(value)
+
+func _start_mission() -> void:
+    get_parent().start_delivery()
