@@ -158,3 +158,8 @@ O APK ainda não foi gerado nem validado. A compilação será feita depois que 
 - A contagem e os ganhos ficam salvos no progresso local e no perfil autenticado do servidor. No modo online, a conclusão e a progressão são registradas pelo servidor junto com o pagamento.
 - Ao concluir um serviço offline ou online, o jogador recebe uma mensagem com sua classificação e a meta do próximo nível.
 - Perfis antigos começam com zero serviços e mantêm os dados anteriores; os novos campos são opcionais durante a migração.
+
+
+### Bônus diário de login
+
+- A tela Minha Carreira inclui um bônus diário resgatável uma vez por dia no modo offline. O valor começa em R$ 500 e aumenta R$ 250 por dia consecutivo, até R$ 2.000; a sequência e o total recebido ficam salvos no aparelho. O botão bloqueia novo resgate no mesmo dia e impede ultrapassar o limite da carteira. O recurso online permanece desativado até receber validação e persistência autoritativas no servidor.
