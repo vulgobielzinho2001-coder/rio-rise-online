@@ -7,6 +7,7 @@ var gravity := 18.0
 var touch_direction := Vector2.ZERO
 var touch_run := false
 var touch_jump := false
+var vehicle_mode := false
 
 func _physics_process(delta: float) -> void:
     if not is_on_floor():
@@ -17,7 +18,7 @@ func _physics_process(delta: float) -> void:
     ) + touch_direction
     input_dir = input_dir.limit_length()
     var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-    var speed := run_speed if (Input.is_action_pressed("ui_accept") or touch_run) else move_speed
+    var speed := 16.0 if vehicle_mode else (run_speed if (Input.is_action_pressed("ui_accept") or touch_run) else move_speed)
     if direction:
         velocity.x = direction.x * speed
         velocity.z = direction.z * speed
