@@ -320,6 +320,9 @@ func toggle_nearby_building(player: CharacterBody3D) -> void:
         player.velocity = Vector3.ZERO
         RPState.notification.emit("Bem-vindo à loja de eletrônicos.")
     elif player_flat.distance_to(Vector2(house_door.x, house_door.z)) <= 7.0:
+        if not RPState.owns_home:
+            RPState.notification.emit("Esta casa está à venda por R$ 12.000. Use COMPRAR CASA para adquirir.")
+            return
         player_building_return = player.global_position
         player.global_position = Vector3(-82, 1.0, 72)
         active_building = "a casa"
@@ -327,6 +330,19 @@ func toggle_nearby_building(player: CharacterBody3D) -> void:
         RPState.notification.emit("Você entrou em casa.")
     else:
         RPState.notification.emit("Chegue perto da porta da loja ou da casa para entrar.")
+
+func buy_home(player: CharacterBody3D) -> void:
+    if RPState.owns_home:
+        RPState.notification.emit("Você já é proprietário desta casa.")
+        return
+    var player_flat := Vector2(player.global_position.x, player.global_position.z)
+    if player_flat.distance_to(Vector2(-82.0, 68.0)) > 7.0:
+        RPState.notification.emit("Vá até a porta da casa no bairro inicial para comprar o imóvel.")
+        return
+    if RPState.spend_money(12000):
+        RPState.owns_home = true
+        RPState.save_game()
+        RPState.notification.emit("Parabéns! Você comprou sua casa por R$ 12.000. A propriedade foi salva.")
 
 func _make_house_interior() -> void:
     var center := Vector3(-82, 0, 78)
