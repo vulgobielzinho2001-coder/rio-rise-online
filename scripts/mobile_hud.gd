@@ -493,32 +493,35 @@ func _toggle_career() -> void:
 func _update_career() -> void:
     if not is_instance_valid(career_stats_label):
         return
-    var completed: int = RPState.deliveries_completed
-    var rank := "Novato"
-    var next_rank := "Entregador"
-    var next_goal := 1
-    if completed >= 30:
-        rank = "Lenda das Ruas"
-        next_rank = "Nível máximo"
-        next_goal = 30
-    elif completed >= 15:
-        rank = "Entregador Elite"
-        next_rank = "Lenda das Ruas"
-        next_goal = 30
-    elif completed >= 5:
-        rank = "Profissional"
-        next_rank = "Entregador Elite"
-        next_goal = 15
-    elif completed >= 1:
-        rank = "Entregador"
-        next_rank = "Profissional"
-        next_goal = 5
-    var progress_text := "Classificação: " + rank
-    if completed < 30:
-        progress_text += "\nPróximo nível: " + next_rank + " (" + str(completed) + "/" + str(next_goal) + ")"
+    var deliveries: int = RPState.deliveries_completed
+    var delivery_rank := "Novato"
+    var next_delivery_rank := "Entregador"
+    var next_delivery_goal := 1
+    if deliveries >= 30:
+        delivery_rank = "Lenda das Ruas"
+        next_delivery_rank = "Nível máximo"
+        next_delivery_goal = 30
+    elif deliveries >= 15:
+        delivery_rank = "Entregador Elite"
+        next_delivery_rank = "Lenda das Ruas"
+        next_delivery_goal = 30
+    elif deliveries >= 5:
+        delivery_rank = "Profissional"
+        next_delivery_rank = "Entregador Elite"
+        next_delivery_goal = 15
+    elif deliveries >= 1:
+        delivery_rank = "Entregador"
+        next_delivery_rank = "Profissional"
+        next_delivery_goal = 5
+    var delivery_progress := "Classificação: " + delivery_rank
+    if deliveries < 30:
+        delivery_progress += "\nPróximo nível: " + next_delivery_rank + " (" + str(deliveries) + "/" + str(next_delivery_goal) + ")"
     else:
-        progress_text += "\nVocê alcançou o nível máximo!"
-    career_stats_label.text = "Profissão: Entregador\n" + progress_text + "\nEntregas concluídas: " + str(completed) + "\nGanhos com entregas: R$ " + str(RPState.delivery_earnings) + "\nSaldo atual: R$ " + str(RPState.money)
+        delivery_progress += "\nVocê alcançou o nível máximo!"
+
+    var service_rank: String = RPState.get_job_career_rank()
+    var service_progress: String = RPState.get_job_career_progress()
+    career_stats_label.text = "CARREIRA DE ENTREGADOR\n" + delivery_progress + "\nEntregas concluídas: " + str(deliveries) + "\nGanhos com entregas: R$ " + str(RPState.delivery_earnings) + "\n\nCARREIRA DE SERVIÇOS URBANOS\nClassificação: " + service_rank + "\n" + service_progress + "\nServiços concluídos: " + str(RPState.jobs_completed) + "\nGanhos com serviços: R$ " + str(RPState.job_earnings) + "\n\nSaldo atual: R$ " + str(RPState.money)
 
 func _build_bank(root: Control) -> void:
     bank_panel = PanelContainer.new()
