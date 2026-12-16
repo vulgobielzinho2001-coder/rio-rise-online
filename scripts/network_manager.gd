@@ -316,7 +316,7 @@ func submit_account_auth(mode: String, username: String, password: String) -> vo
             rpc_id(sender, "account_auth_result", false, "Esse usuário já existe.")
             return
         var salt := Crypto.new().generate_random_bytes(16).hex_encode()
-        var profile := {"money": 5000, "bank_balance": 0, "inventory": {}, "deliveries_completed": 0, "delivery_earnings": 0, "bank_transactions": [], "owns_home": false, "family_name": ""}
+        var profile := {"money": 5000, "bank_balance": 0, "inventory": {}, "deliveries_completed": 0, "delivery_earnings": 0, "jobs_completed": 0, "job_earnings": 0, "bank_transactions": [], "owns_home": false, "family_name": ""}
         account_database[username] = {"salt": salt, "password_hash": (salt + password).sha256_text(), "profile": profile}
         _save_account_database()
     elif not account_database.has(username):
@@ -462,6 +462,8 @@ func _local_profile_snapshot() -> Dictionary:
         "inventory": RPState.inventory.duplicate(true),
         "deliveries_completed": int(RPState.deliveries_completed),
         "delivery_earnings": int(RPState.delivery_earnings),
+        "jobs_completed": int(RPState.jobs_completed),
+        "job_earnings": int(RPState.job_earnings),
         "owns_home": bool(RPState.owns_home),
         "family_name": str(RPState.family_name),
         "family_treasury": int(RPState.family_treasury),
@@ -487,6 +489,8 @@ func _sanitize_profile(profile: Dictionary) -> Dictionary:
         "inventory": safe_inventory,
         "deliveries_completed": clampi(int(profile.get("deliveries_completed", 0)), 0, 1000000),
         "delivery_earnings": clampi(int(profile.get("delivery_earnings", 0)), 0, 2000000000),
+        "jobs_completed": clampi(int(profile.get("jobs_completed", 0)), 0, 1000000),
+        "job_earnings": clampi(int(profile.get("job_earnings", 0)), 0, 2000000000),
         "owns_home": bool(profile.get("owns_home", false)),
         "family_name": str(profile.get("family_name", "")),
         "family_treasury": clampi(int(profile.get("family_treasury", 0)), 0, 2000000000),
@@ -860,10 +864,16 @@ func _claim_job_for_peer(peer_id: int, job_index: int) -> void:
     var profile: Dictionary = server_profiles[peer_id].duplicate(true)
     var reward := rewards[job_index]
     profile["money"] = mini(2000000000, int(profile.get("money", 0)) + reward)
+    profile["jobs_completed"] = clampi(int(profile.get("jobs_completed", 0)) + 1, 0, 1000000)
+    profile["job_earnings"] = mini(2000000000, int(profile.get("job_earnings", 0)) + reward)
+    var completed_jobs := int(profile["jobs_completed"])
+    var career_rank := "Lenda do Trabalho" if completed_jobs >= 60 else "Especialista" if completed_jobs >= 30 else "Profissional" if completed_jobs >= 15 else "Trabalhador" if completed_jobs >= 5 else "Novato"
+    var next_goal := 60 if completed_jobs >= 30 else 30 if completed_jobs >= 15 else 15 if completed_jobs >= 5 else 5
+    var career_progress := "Nível máximo" if completed_jobs >= 60 else str(completed_jobs) + "/" + str(next_goal) + " serviços para o próximo nível"
     server_profiles[peer_id] = profile
     _persist_peer_profile(peer_id)
     active_jobs.erase(peer_id)
-    _deliver_economy_result(peer_id, profile, "Trabalho concluído! Você recebeu R$ " + str(reward) + ".")
+    _deliver_economy_result(peer_id, profile, "Trabalho concluído! Você recebeu R$ " + str(reward) + ". Carreira: " + career_rank + " — " + career_progress + ".")
 
 func _deliver_economy_result(peer_id: int, profile: Dictionary, message: String) -> void:
     if peer_id == 1:
