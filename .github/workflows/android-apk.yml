@@ -9,6 +9,7 @@ on:
       - "export_presets.cfg"
       - "scenes/**"
       - "scripts/**"
+      - "assets/**"
       - ".github/workflows/android-apk.yml"
 
 jobs:
