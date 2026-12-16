@@ -20,6 +20,8 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 
 ## Funcionalidades adicionadas
 
+- Garagem em Nova Aurora: permite guardar e retirar o carro pela entrada da garagem; o estado guardado e a posição do veículo são persistidos ao salvar o progresso. O botão GARAGEM fica no HUD e exige proximidade do local.
+
 - Buzina do carro com som gerado pelo próprio jogo, audível no ambiente próximo; botão BUZINA no HUD e uso restrito enquanto o personagem está dirigindo.
 
 
