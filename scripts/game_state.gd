@@ -22,6 +22,9 @@ var deliveries_completed: int = 0
 var delivery_earnings: int = 0
 var jobs_completed: int = 0
 var job_earnings: int = 0
+var daily_reward_last_claim := ""
+var daily_reward_streak: int = 0
+var daily_reward_total: int = 0
 var bank_balance: int = 0
 var bank_transactions: Array = []
 var parked_car_position := Vector3(0, 0, 4)
@@ -94,6 +97,30 @@ func complete_pedestrian_job(reward: int) -> String:
     job_earnings = mini(MAX_CURRENCY, job_earnings + reward)
     add_money(reward)
     return get_job_career_rank() + " — " + get_job_career_progress()
+
+func get_daily_reward_amount() -> int:
+    return mini(2000, 500 + maxi(0, daily_reward_streak) * 250)
+
+func can_claim_daily_reward() -> bool:
+    return daily_reward_last_claim != Time.get_date_string_from_system()
+
+func claim_daily_reward() -> int:
+    var today := Time.get_date_string_from_system()
+    if daily_reward_last_claim == today:
+        notification.emit("Bônus diário já resgatado. Volte amanhã!")
+        return 0
+    var yesterday_dict := Time.get_datetime_dict_from_unix_time(Time.get_unix_time_from_system() - 86400)
+    var yesterday := "%04d-%02d-%02d" % [int(yesterday_dict.year), int(yesterday_dict.month), int(yesterday_dict.day)]
+    daily_reward_streak = mini(6, daily_reward_streak + 1) if daily_reward_last_claim == yesterday else 0
+    var reward := get_daily_reward_amount()
+    if money > MAX_CURRENCY - reward:
+        notification.emit("Não há espaço suficiente na carteira para receber o bônus.")
+        return 0
+    daily_reward_last_claim = today
+    daily_reward_total = mini(MAX_CURRENCY, daily_reward_total + reward)
+    add_money(reward)
+    notification.emit("Bônus diário recebido: R$ " + str(reward) + "! Sequência: " + str(daily_reward_streak + 1) + "/7 dias.")
+    return reward
 
 func deposit_money(amount: int) -> bool:
     if amount <= 0 or money < amount:
@@ -191,7 +218,7 @@ func get_inventory_count() -> int:
     return total
 
 func save_game() -> void:
-    var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings, "jobs_completed": jobs_completed, "job_earnings": job_earnings, "bank_balance": bank_balance, "bank_transactions": bank_transactions, "parked_car_position": [parked_car_position.x, parked_car_position.y, parked_car_position.z], "player_position": [player_position.x, player_position.y, player_position.z], "vehicle_fuel": vehicle_fuel, "vehicle_health": vehicle_health, "garage_car_stored": garage_car_stored, "owns_home": owns_home, "family_name": family_name, "family_treasury": family_treasury}
+    var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings, "jobs_completed": jobs_completed, "job_earnings": job_earnings, "daily_reward_last_claim": daily_reward_last_claim, "daily_reward_streak": daily_reward_streak, "daily_reward_total": daily_reward_total, "bank_balance": bank_balance, "bank_transactions": bank_transactions, "parked_car_position": [parked_car_position.x, parked_car_position.y, parked_car_position.z], "player_position": [player_position.x, player_position.y, player_position.z], "vehicle_fuel": vehicle_fuel, "vehicle_health": vehicle_health, "garage_car_stored": garage_car_stored, "owns_home": owns_home, "family_name": family_name, "family_treasury": family_treasury}
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
         push_warning("Não foi possível salvar o progresso.")
@@ -233,6 +260,9 @@ func load_game() -> void:
     delivery_earnings = maxi(0, int(parsed.get("delivery_earnings", 0)))
     jobs_completed = clampi(int(parsed.get("jobs_completed", 0)), 0, 1000000)
     job_earnings = clampi(int(parsed.get("job_earnings", 0)), 0, MAX_CURRENCY)
+    daily_reward_last_claim = str(parsed.get("daily_reward_last_claim", ""))
+    daily_reward_streak = clampi(int(parsed.get("daily_reward_streak", 0)), 0, 6)
+    daily_reward_total = clampi(int(parsed.get("daily_reward_total", 0)), 0, MAX_CURRENCY)
     bank_balance = clampi(int(parsed.get("bank_balance", 0)), 0, MAX_CURRENCY)
     var saved_transactions: Variant = parsed.get("bank_transactions", [])
     if typeof(saved_transactions) == TYPE_ARRAY:
