@@ -10,6 +10,7 @@ var progress_save_timer := 0.0
 var game_minutes := 480.0
 var sun_light: DirectionalLight3D
 var world_environment: WorldEnvironment
+var street_lamps: Array[OmniLight3D] = []
 
 func _ready() -> void:
     var saved_player := get_node_or_null("Player") as CharacterBody3D
@@ -163,6 +164,14 @@ func _streetlight(pos: Vector3) -> void:
     _cylinder(lamp, Vector3(0, 3.0, 0), 0.10, 6.0, Color(0.19, 0.20, 0.21))
     _box(lamp, Vector3(0.55, 5.85, 0), Vector3(1.2, 0.12, 0.12), Color(0.19, 0.20, 0.21))
     _sphere(lamp, Vector3(1.05, 5.75, 0), Vector3(0.38, 0.2, 0.32), Color(1.0, 0.91, 0.65))
+    var glow := OmniLight3D.new()
+    glow.position = Vector3(1.05, 5.55, 0)
+    glow.light_color = Color(1.0, 0.78, 0.48)
+    glow.light_energy = 0.0
+    glow.omni_range = 13.0
+    glow.shadow_enabled = false
+    lamp.add_child(glow)
+    street_lamps.append(glow)
 
 func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
     var instance := MeshInstance3D.new()
@@ -558,7 +567,11 @@ func bank_withdraw(player: CharacterBody3D) -> void:
 func _update_day_night(delta: float) -> void:
     game_minutes = fposmod(game_minutes + delta, 1440.0)
     var day_angle := (game_minutes / 1440.0) * TAU
-    var daylight := clampf(sin(day_angle), 0.0, 1.0)
+    var daylight := clampf(sin(day_angle - PI * 0.5), 0.0, 1.0)
+    var night_strength := 1.0 - daylight
+    for lamp in street_lamps:
+        if is_instance_valid(lamp):
+            lamp.light_energy = night_strength * 1.35
     if is_instance_valid(sun_light):
         sun_light.rotation_degrees.x = (game_minutes / 1440.0) * 360.0 - 90.0
         sun_light.rotation_degrees.y = -28.0
