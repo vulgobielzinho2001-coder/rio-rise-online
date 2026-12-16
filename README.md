@@ -20,7 +20,7 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 
 ## Funcionalidades adicionadas
 
-- Garagem/oficina em Nova Aurora: permite guardar e retirar o carro pela entrada; o estado guardado e a posição do veículo são persistidos. Colisões fortes durante a direção reduzem a condição do carro; o botão REPARAR restaura 100% mediante pagamento proporcional, quando o jogador está a pé junto à garagem.
+- Garagem/oficina em Nova Aurora: permite guardar e retirar o carro pela entrada; o estado guardado e a posição do veículo são persistidos. Colisões fortes durante a direção reduzem a condição do carro e prejudicam gradualmente velocidade e aceleração; com 0% o motor não traciona. O botão REPARAR restaura 100% mediante pagamento proporcional, quando o jogador está a pé junto à garagem.
 
 - Buzina do carro com som gerado pelo próprio jogo, audível no ambiente próximo; botão BUZINA no HUD e uso restrito enquanto o personagem está dirigindo.
 
