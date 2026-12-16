@@ -351,6 +351,7 @@ func _local_profile_snapshot() -> Dictionary:
         "delivery_earnings": int(RPState.delivery_earnings),
         "owns_home": bool(RPState.owns_home),
         "family_name": str(RPState.family_name),
+        "family_treasury": int(RPState.family_treasury),
         "bank_transactions": RPState.bank_transactions.duplicate(true)
     }
 
@@ -375,6 +376,7 @@ func _sanitize_profile(profile: Dictionary) -> Dictionary:
         "delivery_earnings": clampi(int(profile.get("delivery_earnings", 0)), 0, 2000000000),
         "owns_home": bool(profile.get("owns_home", false)),
         "family_name": str(profile.get("family_name", "")),
+        "family_treasury": clampi(int(profile.get("family_treasury", 0)), 0, 2000000000),
         "bank_transactions": profile.get("bank_transactions", []).duplicate(true) if typeof(profile.get("bank_transactions", [])) == TYPE_ARRAY else []
     }
 
@@ -531,6 +533,7 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
                     families[family_key] = family
             if action == "family_create" or (action == "family_join" and family.get("members", []).has(username)):
                 profile["family_name"] = str(family.get("name", family_label))
+                profile["family_treasury"] = int(family.get("treasury", 0))
                 world_data["families"] = families
                 account_database["_world"] = world_data
                 _save_account_database()
@@ -569,6 +572,7 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
                 message = "Retirada de R$ " + str(amount) + " do cofre da família."
                 success = true
             if success:
+                profile["family_treasury"] = int(family.get("treasury", 0))
                 families[family_key] = family
                 world_data["families"] = families
                 account_database["_world"] = world_data
