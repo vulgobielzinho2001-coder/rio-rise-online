@@ -21,6 +21,7 @@ var bank_balance: int = 0
 var bank_transactions: Array = []
 var parked_car_position := Vector3(0, 0, 4)
 var player_position := Vector3(0, 1, 0)
+var vehicle_fuel: float = 100.0
 
 func _ready() -> void:
     load_game()
@@ -106,7 +107,7 @@ func get_inventory_count() -> int:
     return total
 
 func save_game() -> void:
-    var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings, "bank_balance": bank_balance, "bank_transactions": bank_transactions, "parked_car_position": [parked_car_position.x, parked_car_position.y, parked_car_position.z], "player_position": [player_position.x, player_position.y, player_position.z]}
+    var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings, "bank_balance": bank_balance, "bank_transactions": bank_transactions, "parked_car_position": [parked_car_position.x, parked_car_position.y, parked_car_position.z], "player_position": [player_position.x, player_position.y, player_position.z], "vehicle_fuel": vehicle_fuel}
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
         push_warning("Não foi possível salvar o progresso.")
@@ -125,6 +126,7 @@ func load_game() -> void:
     if typeof(parsed) != TYPE_DICTIONARY:
         return
     money = maxi(0, int(parsed.get("money", money)))
+    vehicle_fuel = clampf(float(parsed.get("vehicle_fuel", 100.0)), 0.0, 100.0)
     deliveries_completed = maxi(0, int(parsed.get("deliveries_completed", 0)))
     delivery_earnings = maxi(0, int(parsed.get("delivery_earnings", 0)))
     bank_balance = maxi(0, int(parsed.get("bank_balance", 0)))
