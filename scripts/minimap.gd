@@ -39,7 +39,10 @@ func _draw() -> void:
     _dot(center + Vector2(82.0, 78.0) * scale_factor, Color(1.0, 0.72, 0.18))
     _dot(center + Vector2(-82.0, 78.0) * scale_factor, Color(0.35, 0.85, 0.45))
     _dot(center + Vector2(43.0, 112.6) * scale_factor, Color(0.25, 0.85, 1.0))
-    # Seis pontos possíveis de entrega; o destino ativo recebe destaque maior.\n    var delivery_points := [Vector2(70, 30), Vector2(-65, -28), Vector2(38, 48), Vector2(-38, 48), Vector2(-60, 151), Vector2(60, 174)]\n    for point in delivery_points:\n        _dot(center + point * scale_factor, Color(0.22, 0.58, 0.30))
+    # Seis pontos possíveis de entrega; o destino ativo recebe destaque maior.
+    var delivery_points := [Vector2(70, 30), Vector2(-65, -28), Vector2(38, 48), Vector2(-38, 48), Vector2(-60, 151), Vector2(60, 174)]
+    for point in delivery_points:
+        _dot(center + point * scale_factor, Color(0.22, 0.58, 0.30))
     # Residências disponíveis no bairro.
     var homes := [
         Vector2(-68, -68), Vector2(-45, -68), Vector2(0, -68),
@@ -54,7 +57,9 @@ func _draw() -> void:
     # Durante uma entrega, destaca o destino ativo entre os seis pontos possíveis.
     if is_instance_valid(world) and bool(world.get("delivery_active")):
         var target: Vector3 = world.get("delivery_target")
-        var active_point := center + Vector2(target.x, target.z) * scale_factor\n        draw_circle(active_point, 6.0, Color(0.25, 1.0, 0.35))\n        draw_circle(active_point, 9.0, Color(0.25, 1.0, 0.35, 0.35), false, 1.5)
+        var active_point := center + Vector2(target.x, target.z) * scale_factor
+        draw_circle(active_point, 6.0, Color(0.25, 1.0, 0.35))
+        draw_circle(active_point, 9.0, Color(0.25, 1.0, 0.35, 0.35), false, 1.5)
 
 func _dot(point: Vector2, color: Color) -> void:
     draw_circle(point, 3.5, color)
