@@ -269,4 +269,29 @@ func _toggle_career() -> void:
 func _update_career() -> void:
     if not is_instance_valid(career_stats_label):
         return
-    career_stats_label.text = "Profissão: Entregador\nEntregas concluídas: " + str(RPState.deliveries_completed) + "\nGanhos com entregas: R$ " + str(RPState.delivery_earnings) + "\nSaldo atual: R$ " + str(RPState.money)
+    var completed: int = RPState.deliveries_completed
+    var rank := "Novato"
+    var next_rank := "Entregador"
+    var next_goal := 1
+    if completed >= 30:
+        rank = "Lenda das Ruas"
+        next_rank = "Nível máximo"
+        next_goal = 30
+    elif completed >= 15:
+        rank = "Entregador Elite"
+        next_rank = "Lenda das Ruas"
+        next_goal = 30
+    elif completed >= 5:
+        rank = "Profissional"
+        next_rank = "Entregador Elite"
+        next_goal = 15
+    elif completed >= 1:
+        rank = "Entregador"
+        next_rank = "Profissional"
+        next_goal = 5
+    var progress_text := "Classificação: " + rank
+    if completed < 30:
+        progress_text += "\\nPróximo nível: " + next_rank + " (" + str(completed) + "/" + str(next_goal) + ")"
+    else:
+        progress_text += "\\nVocê alcançou o nível máximo!"
+    career_stats_label.text = "Profissão: Entregador\\n" + progress_text + "\\nEntregas concluídas: " + str(completed) + "\\nGanhos com entregas: R$ " + str(RPState.delivery_earnings) + "\\nSaldo atual: R$ " + str(RPState.money)
