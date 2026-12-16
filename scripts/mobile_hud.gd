@@ -139,6 +139,7 @@ func _build_ui() -> void:
     joystick.name = "TouchJoystick"
     joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
     joystick.position = Vector2(24, -184)
+    joystick.size = Vector2(160, 160)
     joystick.custom_minimum_size = Vector2(160, 160)
     joystick.mouse_filter = Control.MOUSE_FILTER_STOP
     joystick.gui_input.connect(_on_joystick_input)
@@ -147,10 +148,10 @@ func _build_ui() -> void:
 
     var camera_look_area := Control.new()
     camera_look_area.name = "CameraLookArea"
-    camera_look_area.anchor_left = 0.54
-    camera_look_area.anchor_top = 0.16
-    camera_look_area.anchor_right = 0.98
-    camera_look_area.anchor_bottom = 0.36
+    camera_look_area.anchor_left = 0.42
+    camera_look_area.anchor_top = 0.0
+    camera_look_area.anchor_right = 1.0
+    camera_look_area.anchor_bottom = 1.0
     camera_look_area.mouse_filter = Control.MOUSE_FILTER_STOP
     camera_look_area.gui_input.connect(_on_camera_look_input)
     root.add_child(camera_look_area)
