@@ -281,7 +281,10 @@ func _toggle_shop_entry() -> void:
         if is_instance_valid(world): world.call("toggle_nearby_building", player)
 
 func _buy_product(item_id: String) -> void:
-    RPState.purchase_item(item_id)
+    if multiplayer.multiplayer_peer != null:
+        RPNetwork.request_economy_action("purchase", item_id, 0)
+    else:
+        RPState.purchase_item(item_id)
     _update_money(RPState.money)
 
 func _update_money(amount: int) -> void:
@@ -472,11 +475,23 @@ func _open_bank() -> void:
         RPState.notification.emit("O banco fica em Nova Aurora. Procure o caixa eletrônico.")
 
 func _bank_deposit() -> void:
-    world.call("bank_deposit", player)
+    if not is_instance_valid(player) or not is_instance_valid(world) or not world.call("is_near_bank", player):
+        RPState.notification.emit("Vá até o caixa eletrônico de Nova Aurora.")
+        return
+    if multiplayer.multiplayer_peer != null:
+        RPNetwork.request_economy_action("deposit", "", 500)
+    else:
+        world.call("bank_deposit", player)
     _refresh_bank_balance()
 
 func _bank_withdraw() -> void:
-    world.call("bank_withdraw", player)
+    if not is_instance_valid(player) or not is_instance_valid(world) or not world.call("is_near_bank", player):
+        RPState.notification.emit("Vá até o caixa eletrônico de Nova Aurora.")
+        return
+    if multiplayer.multiplayer_peer != null:
+        RPNetwork.request_economy_action("withdraw", "", 500)
+    else:
+        world.call("bank_withdraw", player)
     _refresh_bank_balance()
 
 func _refresh_bank_balance() -> void:
