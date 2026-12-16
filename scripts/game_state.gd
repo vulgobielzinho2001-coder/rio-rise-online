@@ -112,6 +112,20 @@ func purchase_item(item_id: String) -> bool:
     save_game()
     return true
 
+func apply_network_profile(profile: Dictionary, message: String = "") -> void:
+    money = maxi(0, int(profile.get("money", money)))
+    bank_balance = maxi(0, int(profile.get("bank_balance", bank_balance)))
+    var incoming_inventory: Variant = profile.get("inventory", inventory)
+    if typeof(incoming_inventory) == TYPE_DICTIONARY:
+        inventory = incoming_inventory.duplicate(true)
+    bank_transactions = profile.get("bank_transactions", bank_transactions).duplicate(true)
+    money_changed.emit(money)
+    inventory_changed.emit(inventory.duplicate(true))
+    bank_changed.emit(bank_balance, bank_transactions.duplicate(true))
+    if not message.is_empty():
+        notification.emit(message)
+    save_game()
+
 func get_inventory_count() -> int:
     var total := 0
     for amount in inventory.values():
