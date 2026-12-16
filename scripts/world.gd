@@ -1568,10 +1568,11 @@ func _make_capital_neighborhood_roads(center: Vector3) -> void:
         _box(self, center + Vector3(offset - 9.0, 0.14, 0), Vector3(2.0, 0.20, 2800), SIDEWALK)
         _box(self, center + Vector3(offset + 9.0, 0.14, 0), Vector3(2.0, 0.20, 2800), SIDEWALK)
 
-    _regional_district_sign(self, center + Vector3(0, 0, -1280), "ZONA NORTE — RESIDENCIAL")
-    _regional_district_sign(self, center + Vector3(0, 0, 1280), "ZONA SUL — COMÉRCIO E SERVIÇOS")
-    _regional_district_sign(self, center + Vector3(1280, 0, 0), "ZONA LESTE — EXPANSÃO URBANA")
-    _regional_district_sign(self, center + Vector3(-1280, 0, 0), "ZONA OESTE — BAIRROS")
+    # Bairros com identidade própria na capital, não apenas pontos cardeais.
+    _regional_district_sign(self, center + Vector3(0, 0, -1280), "JARDIM IMPERIAL — RESIDENCIAL")
+    _regional_district_sign(self, center + Vector3(0, 0, 1280), "CENTRO COMERCIAL — SERVIÇOS")
+    _regional_district_sign(self, center + Vector3(1280, 0, 0), "VILA NOVA — EXPANSÃO URBANA")
+    _regional_district_sign(self, center + Vector3(-1280, 0, 0), "DISTRITO INDUSTRIAL")
 
 func _make_regional_neighborhood_roads(city_root: Node3D, city_index: int) -> void:
     # Quatro bairros conectados ao centro por ruas coletoras e vias locais.
@@ -1583,12 +1584,19 @@ func _make_regional_neighborhood_roads(city_root: Node3D, city_index: int) -> vo
         _box(city_root, Vector3(offset - 9.0, 0.14, 0), Vector3(2.0, 0.20, 1800), SIDEWALK)
         _box(city_root, Vector3(offset + 9.0, 0.14, 0), Vector3(2.0, 0.20, 1800), SIDEWALK)
 
-    var district_names: Array[String] = [
-        "BAIRRO NORTE — RESIDENCIAL",
-        "BAIRRO SUL — COMÉRCIO",
-        "BAIRRO LESTE — SERVIÇOS",
-        "BAIRRO OESTE — EXPANSÃO"
-    ]
+    # Cada município recebe bairros próprios, com identidade urbana distinta.
+    var district_names: Array[String] = []
+    match city_index:
+        1: # Santa Luzia
+            district_names = ["JARDIM DAS FLORES", "VILA OPERÁRIA", "PARQUE INDUSTRIAL", "CENTRO HISTÓRICO"]
+        2: # Vale Verde
+            district_names = ["BOSQUE VERDE", "JARDIM RURAL", "BAIRRO DA ESTAÇÃO", "CENTRO DE VALE VERDE"]
+        3: # Porto Dourado
+            district_names = ["CENTRO PORTUÁRIO", "VILA DOS PESCADORES", "MARINA", "BAIRRO DOS ARMAZÉNS"]
+        4: # Serra Azul
+            district_names = ["ALTO DA SERRA", "VISTA DO VALE", "DISTRITO INDUSTRIAL", "CENTRO DE SERRA AZUL"]
+        _:
+            district_names = ["BAIRRO NORTE", "BAIRRO SUL", "BAIRRO LESTE", "BAIRRO OESTE"]
     _regional_district_sign(city_root, Vector3(0, 0, -930), district_names[0])
     _regional_district_sign(city_root, Vector3(0, 0, 930), district_names[1])
     _regional_district_sign(city_root, Vector3(930, 0, 0), district_names[2])
