@@ -298,7 +298,7 @@ func begin_google_sign_in() -> void:
 
 ## Invocar apenas no servidor apos validar assinatura, issuer, audience e expiracao do ID token.
 func accept_backend_verified_google_identity(peer_id: int, google_uid: String, display_name: String, profile: Dictionary) -> bool:
-    if not multiplayer.is_server() or peer_id <= 1 or google_uid.is_empty(): return false
+    if not multiplayer.is_server() or peer_id <= 1 or google_uid.is_empty() or not multiplayer.get_peers().has(peer_id): return false
     if RPGovernance.is_account_banned(google_uid):
         rpc_id(peer_id, "account_auth_result", false, "Conta suspensa.")
         return false
@@ -432,9 +432,13 @@ func remove_remote_player(peer_id: int) -> void:
 
 func _build_roster() -> Array:
     var roster: Array = []
-    for peer_id in peer_names.keys():
-        var saved: Dictionary = peer_positions.get(int(peer_id), {"position": Vector3.ZERO, "yaw": 0.0})
-        roster.append({"id": int(peer_id), "name": str(peer_names[peer_id]), "position": saved["position"], "yaw": float(saved["yaw"])})
+    for peer_variant in peer_names.keys():
+        var peer_id := int(peer_variant)
+        # O host e jogadores autenticados são visíveis; conexões pendentes ficam ocultas.
+        if peer_id != 1 and not account_names.has(peer_id):
+            continue
+        var saved: Dictionary = peer_positions.get(peer_id, {"position": Vector3.ZERO, "yaw": 0.0})
+        roster.append({"id": peer_id, "name": str(peer_names[peer_variant]), "position": saved.get("position", Vector3.ZERO), "yaw": float(saved.get("yaw", 0.0))})
     return roster
 
 @rpc("authority", "call_remote", "reliable")
