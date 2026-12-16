@@ -52,10 +52,10 @@ jobs:
       - name: Install Godot 4.8 and Android export templates
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
-          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -O godot.zip
+          curl -fL --retry 5 --retry-delay 3 --retry-all-errors https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
           unzip -q godot.zip
           sudo install -m 0755 Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
-          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -O templates.tpz
+          curl -fL --retry 5 --retry-delay 3 --retry-all-errors https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -o templates.tpz
           unzip -q templates.tpz -d templates
           cp -a templates/templates/. "$HOME/.local/share/godot/export_templates/4.8.stable/"
 
