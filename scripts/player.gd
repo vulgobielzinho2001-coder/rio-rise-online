@@ -46,6 +46,7 @@ func _load_imported_character() -> void:
     imported_character.position = Vector3.ZERO
     imported_character.scale = Vector3.ONE
     add_child(imported_character)
+    _make_model_matte(imported_character)
     if is_instance_valid(character_visual):
         character_visual.visible = false
     character_visual = imported_character
@@ -62,6 +63,7 @@ func _build_vehicle_visual() -> void:
             sedan.position.y = 0.15
             sedan.scale = Vector3(1.35, 1.35, 1.35)
             vehicle_visual.add_child(sedan)
+            _make_model_matte(sedan)
             return
     _vehicle_box(Vector3(0, 0.65, 0), Vector3(2.0, 0.7, 4.0), Color(0.12, 0.30, 0.62))
     _vehicle_box(Vector3(0, 1.25, -0.2), Vector3(1.55, 0.7, 1.9), Color(0.22, 0.43, 0.57))
@@ -341,3 +343,18 @@ func apply_camera_drag(delta: Vector2) -> void:
     if is_instance_valid(camera_pivot):
         camera_pitch = clampf(camera_pitch - delta.y * 0.004, deg_to_rad(-65.0), deg_to_rad(25.0))
         camera_pivot.rotation.x = camera_pitch
+
+func _make_model_matte(root: Node) -> void:
+    if root is MeshInstance3D:
+        var mesh_instance := root as MeshInstance3D
+        if mesh_instance.mesh != null:
+            for surface_index in range(mesh_instance.mesh.get_surface_count()):
+                var source_material := mesh_instance.get_active_material(surface_index)
+                if source_material is StandardMaterial3D:
+                    var matte_material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+                    matte_material.roughness = 0.9
+                    matte_material.metallic = 0.0
+                    matte_material.specular = 0.25
+                    mesh_instance.set_surface_override_material(surface_index, matte_material)
+    for child in root.get_children():
+        _make_model_matte(child)
