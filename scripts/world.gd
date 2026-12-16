@@ -414,7 +414,10 @@ func _make_delivery_marker() -> void:
 
 func start_delivery() -> void:
     if delivery_active:
-        RPState.notification.emit("Você já tem uma entrega em andamento.")
+        delivery_active = false
+        if is_instance_valid(delivery_marker):
+            delivery_marker.visible = false
+        RPState.notification.emit("Entrega cancelada. Nenhuma recompensa foi recebida.")
         return
     delivery_target = delivery_targets[delivery_index]
     if is_instance_valid(delivery_marker):
