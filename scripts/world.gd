@@ -420,6 +420,9 @@ func toggle_garage(player: CharacterBody3D) -> void:
         RPState.notification.emit("Carro guardado na garagem. Use GARAGEM novamente para retirar.")
 
 func toggle_car(player: CharacterBody3D) -> void:
+    if RPState.garage_car_stored:
+        RPState.notification.emit("Seu carro está guardado. Vá até a garagem para retirá-lo.")
+        return
     var parked_car := get_node_or_null("ParkedCar")
     if car_in_use:
         car_position = player.global_position
