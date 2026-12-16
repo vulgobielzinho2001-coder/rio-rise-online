@@ -11,6 +11,7 @@ func _ready() -> void:
     _make_ground()
     _make_streets()
     _make_neighborhood()
+    _make_shop_interior()
 
 func _make_environment() -> void:
     var sun := DirectionalLight3D.new()
@@ -150,3 +151,70 @@ func _sphere(parent: Node3D, pos: Vector3, scale_value: Vector3, color: Color) -
     material.roughness = 1.0
     instance.material_override = material
     parent.add_child(instance)
+
+func _make_shop_interior() -> void:
+    var center := Vector3(82, 0, 78)
+    _solid_box(self, center + Vector3(0, -0.15, 0), Vector3(18, 0.3, 18), Color(0.48, 0.45, 0.39))
+    _solid_box(self, center + Vector3(-8.8, 2.0, 0), Vector3(0.4, 4.0, 18), Color(0.78, 0.75, 0.68))
+    _solid_box(self, center + Vector3(8.8, 2.0, 0), Vector3(0.4, 4.0, 18), Color(0.78, 0.75, 0.68))
+    _solid_box(self, center + Vector3(0, 2.0, 8.8), Vector3(18, 4.0, 0.4), Color(0.78, 0.75, 0.68))
+    _solid_box(self, center + Vector3(-5.1, 2.0, -8.8), Vector3(7.8, 4.0, 0.4), Color(0.78, 0.75, 0.68))
+    _solid_box(self, center + Vector3(5.1, 2.0, -8.8), Vector3(7.8, 4.0, 0.4), Color(0.78, 0.75, 0.68))
+    _box(self, center + Vector3(0, 4.05, 0), Vector3(18, 0.25, 18), Color(0.34, 0.35, 0.36))
+    _box(self, center + Vector3(0, 0.025, 0), Vector3(17.5, 0.05, 17.5), Color(0.62, 0.58, 0.49))
+    _box(self, center + Vector3(0, 3.65, -8.55), Vector3(3.0, 0.5, 0.12), Color(0.12, 0.23, 0.31))
+    _label(self, center + Vector3(0, 3.65, -8.42), "RP ELETRÔNICOS", 30, Color(0.95, 0.83, 0.48))
+    _solid_box(self, center + Vector3(0, 0.65, -2.5), Vector3(7.5, 1.3, 1.5), Color(0.36, 0.22, 0.13))
+    _box(self, center + Vector3(0, 1.34, -2.5), Vector3(7.8, 0.12, 1.7), Color(0.20, 0.20, 0.21))
+    _label(self, center + Vector3(0, 2.0, -2.5), "ATENDIMENTO", 22, Color(1, 1, 1))
+    for shelf_x in [-6.2, 6.2]:
+        _solid_box(self, center + Vector3(shelf_x, 1.2, 1.2), Vector3(1.0, 2.4, 7.0), Color(0.34, 0.25, 0.18))
+        for shelf_y in [0.55, 1.25, 1.95]:
+            _box(self, center + Vector3(shelf_x, shelf_y, 1.2), Vector3(1.2, 0.10, 7.2), Color(0.20, 0.17, 0.14))
+        for item_z in [-1.2, 0.7, 2.6, 4.1]:
+            _box(self, center + Vector3(shelf_x, 1.65, item_z), Vector3(0.55, 0.55, 0.65), Color(0.17, 0.39, 0.55))
+    for display_x in [-3.0, 0.0, 3.0]:
+        _solid_box(self, center + Vector3(display_x, 0.55, 4.8), Vector3(2.0, 1.1, 1.4), Color(0.30, 0.31, 0.32))
+        _box(self, center + Vector3(display_x, 1.15, 4.8), Vector3(1.9, 0.12, 1.3), Color(0.13, 0.14, 0.16))
+        _box(self, center + Vector3(display_x, 1.65, 4.8), Vector3(0.7, 0.85, 0.12), Color(0.10, 0.34, 0.53))
+    _label(self, center + Vector3(0, 2.7, 7.5), "CELULARES • SOM • DRONES", 20, Color(0.14, 0.18, 0.20))
+    _box(self, center + Vector3(-3.8, 3.2, 0), Vector3(0.12, 0.12, 0.12), Color(1.0, 0.9, 0.65))
+    _box(self, center + Vector3(3.8, 3.2, 0), Vector3(0.12, 0.12, 0.12), Color(1.0, 0.9, 0.65))
+
+func _solid_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
+    var body := StaticBody3D.new()
+    body.position = pos
+    parent.add_child(body)
+    _box(body, Vector3.ZERO, size, color)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = size
+    collision.shape = shape
+    body.add_child(collision)
+
+func _label(parent: Node3D, pos: Vector3, caption: String, font_size: int, color: Color) -> void:
+    var label := Label3D.new()
+    label.text = caption
+    label.position = pos
+    label.font_size = font_size
+    label.modulate = color
+    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    parent.add_child(label)
+
+var player_shop_return := Vector3.ZERO
+var player_is_inside_shop := false
+
+func toggle_shop(player: CharacterBody3D) -> void:
+    if player_is_inside_shop:
+        player.global_position = player_shop_return
+        player_is_inside_shop = false
+        notification_shop("Você saiu da loja.")
+    else:
+        player_shop_return = player.global_position
+        player.global_position = Vector3(82, 1.0, 68)
+        player.velocity = Vector3.ZERO
+        player_is_inside_shop = true
+        notification_shop("Bem-vindo à loja de eletrônicos.")
+
+func notification_shop(message: String) -> void:
+    RPState.notification.emit(message)
