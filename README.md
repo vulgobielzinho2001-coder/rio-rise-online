@@ -80,3 +80,12 @@ O APK ainda não foi gerado nem validado. A compilação será feita depois que 
 - O servidor devolve o perfil atualizado; o cliente aplica a resposta e atualiza carteira, inventário e histórico bancário.
 - Perfis já registrados não podem ser sobrescritos por novos snapshots enviados pelo cliente durante a sessão.
 - **Limitações que permanecem:** o primeiro perfil da sessão ainda é inicializado com dados locais do aparelho; recompensas de trabalho/entrega e outras despesas ainda não foram migradas para validação integral no servidor; não existe persistência central de contas entre sessões. Portanto, esta etapa melhora a validação das compras e do banco, mas ainda não representa uma economia online totalmente protegida contra trapaças.
+
+
+### Recompensas de entregas e trabalhos validadas pelo servidor
+
+- A conclusão de entregas online agora exige uma entrega ativa e que a posição sincronizada do jogador esteja próxima do destino esperado pelo servidor.
+- O servidor calcula a recompensa usando a progressão de entregas registrada no perfil da sessão e atualiza carteira, entregas concluídas e ganhos acumulados.
+- Trabalhos iniciados com os NPCs registram o tipo de tarefa no servidor; o pagamento só é liberado quando o jogador está próximo do destino correspondente.
+- Cancelar uma entrega também informa o servidor, impedindo que a tarefa cancelada permaneça ativa.
+- **Limitações:** a posição ainda é reportada pelo cliente e precisa de validação física/antitrapaça mais forte. Os perfis ficam apenas na memória do servidor durante a sessão; ainda não há autenticação de contas nem banco de dados persistente entre partidas. A economia ainda não deve ser considerada pronta para um servidor público competitivo.
