@@ -165,13 +165,16 @@ func _make_traffic() -> void:
         [Vector3(-68, 0, 148.6), Vector3(68, 0, 148.6)],
         [Vector3(68, 0, 153.4), Vector3(-68, 0, 153.4)],
         [Vector3(-2.4, 0, -62), Vector3(-2.4, 0, 68)],
-        [Vector3(2.4, 0, 68), Vector3(2.4, 0, -62)]
+        [Vector3(2.4, 0, 68), Vector3(2.4, 0, -62)],
+        [Vector3(-2.4, 0, 95), Vector3(-2.4, 0, 185)],
+        [Vector3(2.4, 0, 185), Vector3(2.4, 0, 95)]
     ]
     var colors := [
         Color(0.72, 0.12, 0.10), Color(0.12, 0.28, 0.72),
         Color(0.82, 0.78, 0.66), Color(0.12, 0.48, 0.30),
         Color(0.68, 0.68, 0.70), Color(0.78, 0.48, 0.12),
-        Color(0.18, 0.18, 0.20), Color(0.48, 0.22, 0.56)
+        Color(0.18, 0.18, 0.20), Color(0.48, 0.22, 0.56),
+        Color(0.16, 0.52, 0.62), Color(0.62, 0.24, 0.18)
     ]
     for index in range(routes.size()):
         _create_traffic_vehicle(routes[index], colors[index], 5.0 + float(index % 3) * 1.1, index)
@@ -240,7 +243,7 @@ func _update_traffic(delta: float) -> void:
 
 func _make_traffic_lights() -> void:
     # Semáforos decorativos e funcionais no cruzamento central.
-    for corner in [Vector3(-8.0, 0, -8.0), Vector3(8.0, 0, -8.0), Vector3(-8.0, 0, 8.0), Vector3(8.0, 0, 8.0), Vector3(-8.0, 0, 30.0), Vector3(8.0, 0, 30.0), Vector3(-8.0, 0, 46.0), Vector3(8.0, 0, 46.0)]:
+    for corner in [Vector3(-8.0, 0, -8.0), Vector3(8.0, 0, -8.0), Vector3(-8.0, 0, 8.0), Vector3(8.0, 0, 8.0), Vector3(-8.0, 0, 30.0), Vector3(8.0, 0, 30.0), Vector3(-8.0, 0, 46.0), Vector3(8.0, 0, 46.0), Vector3(-8.0, 0, 143.0), Vector3(8.0, 0, 143.0), Vector3(-8.0, 0, 159.0), Vector3(8.0, 0, 159.0)]:
         _box(self, corner + Vector3(0, 2.0, 0), Vector3(0.16, 4.0, 0.16), Color(0.16, 0.17, 0.18))
         var housing := _box(self, corner + Vector3(0, 4.0, 0), Vector3(0.72, 1.85, 0.42), Color(0.08, 0.09, 0.10))
         var mats: Dictionary = {}
@@ -283,8 +286,8 @@ func _refresh_traffic_signal_visuals() -> void:
 
 func _traffic_vehicle_must_stop(traffic: Dictionary, position: Vector3) -> bool:
     var route_index := int(traffic.get("route_index", -1))
-    # Os quatro primeiros fluxos são horizontais; os dois últimos atravessam o cruzamento.
-    if route_index >= 0 and route_index <= 3:
+    # Fluxos horizontais incluem os dois cruzamentos do bairro inicial e o de Nova Aurora.
+    if route_index >= 0 and route_index <= 5:
         if traffic_horizontal_green:
             return false
         var moving_east := route_index % 2 == 0
@@ -292,14 +295,21 @@ func _traffic_vehicle_must_stop(traffic: Dictionary, position: Vector3) -> bool:
             return true
         if not moving_east and position.x > 7.0 and position.x < 12.0:
             return true
-    elif route_index == 6 or route_index == 7:
+    # Fluxos verticais respeitam a mesma fase e param antes das faixas de cruzamento.
+    elif route_index >= 6 and route_index <= 9:
         if not traffic_horizontal_green:
             return false
-        var moving_positive_z := route_index == 6
-        if moving_positive_z and ((position.z < -7.0 and position.z > -12.0) or (position.z < 31.0 and position.z > 26.0)):
-            return true
-        if not moving_positive_z and ((position.z > 7.0 and position.z < 12.0) or (position.z > 45.0 and position.z < 50.0)):
-            return true
+        var moving_positive_z := route_index == 6 or route_index == 8
+        if route_index <= 7:
+            if moving_positive_z and ((position.z < -7.0 and position.z > -12.0) or (position.z < 31.0 and position.z > 26.0)):
+                return true
+            if not moving_positive_z and ((position.z > 7.0 and position.z < 12.0) or (position.z > 45.0 and position.z < 50.0)):
+                return true
+        else:
+            if moving_positive_z and position.z < 146.0 and position.z > 140.0:
+                return true
+            if not moving_positive_z and position.z > 156.0 and position.z < 162.0:
+                return true
     return false
 
 func _make_pedestrians() -> void:
