@@ -157,6 +157,10 @@ func _make_nova_aurora() -> void:
     for tree_x in [49.0, 73.0]:
         for tree_z in [139.0, 163.0]:
             _tree(Vector3(tree_x, 0, tree_z))
+    _city_prop("res://assets/3d/city_kit/vegetacao/araucaria.glb", Vector3(46, 0, 151), 4.0)
+    _city_prop("res://assets/3d/city_kit/vegetacao/ipe_amarelo.glb", Vector3(76, 0, 151), 4.0)
+    _city_prop("res://assets/3d/city_kit/mobiliario/ponto_onibus.glb", Vector3(-18, 0, 143), 4.0)
+    _city_prop("res://assets/3d/city_kit/veiculos/ambulancia.glb", Vector3(12, 0, 166), 2.5, PI)
     for bench_x in [52.0, 70.0]:
         _box(self, Vector3(bench_x, 0.55, 151), Vector3(4.0, 0.18, 0.8), Color(0.34, 0.22, 0.13))
         _box(self, Vector3(bench_x, 0.9, 151.35), Vector3(4.0, 0.8, 0.18), Color(0.34, 0.22, 0.13))
@@ -748,6 +752,20 @@ func _update_pedestrian_job(player: CharacterBody3D) -> void:
             RPState.notification.emit("Trabalho concluído: " + npc_job_name + "! Você recebeu R$ " + str(npc_job_reward) + ". Carreira: " + career_status + ".")
         if navigation_active and navigation_target_name == npc_job_name:
             clear_navigation_target()
+
+func _city_prop(scene_path: String, pos: Vector3, model_scale: float, yaw: float = 0.0) -> void:
+    var asset_scene := load(scene_path) as PackedScene
+    if asset_scene == null:
+        push_warning("Asset urbano ausente: " + scene_path)
+        return
+    var prop := asset_scene.instantiate() as Node3D
+    if prop == null:
+        return
+    prop.position = pos
+    prop.scale = Vector3.ONE * model_scale
+    prop.rotation.y = yaw
+    add_child(prop)
+    _make_model_matte(prop)
 
 func _city_asset(scene_path: String, pos: Vector3, model_scale: float, collision_size: Vector3, front_sign: float = 1.0) -> void:
     var asset_scene := load(scene_path) as PackedScene
