@@ -203,7 +203,7 @@ func submit_account_auth(mode: String, username: String, password: String) -> vo
             rpc_id(sender, "account_auth_result", false, "Esse usuário já existe.")
             return
         var salt := Crypto.generate_random_bytes(16).hex_encode()
-        var profile := {"money": 5000, "bank_balance": 0, "inventory": {}, "deliveries_completed": 0, "delivery_earnings": 0, "bank_transactions": [], "owns_home": false}
+        var profile := {"money": 5000, "bank_balance": 0, "inventory": {}, "deliveries_completed": 0, "delivery_earnings": 0, "bank_transactions": [], "owns_home": false, "family_name": ""}
         account_database[username] = {"salt": salt, "password_hash": (salt + password).sha256_text(), "profile": profile}
         _save_account_database()
     elif not account_database.has(username):
@@ -350,6 +350,7 @@ func _local_profile_snapshot() -> Dictionary:
         "deliveries_completed": int(RPState.deliveries_completed),
         "delivery_earnings": int(RPState.delivery_earnings),
         "owns_home": bool(RPState.owns_home),
+        "family_name": "",
         "bank_transactions": RPState.bank_transactions.duplicate(true)
     }
 
@@ -373,6 +374,7 @@ func _sanitize_profile(profile: Dictionary) -> Dictionary:
         "deliveries_completed": clampi(int(profile.get("deliveries_completed", 0)), 0, 1000000),
         "delivery_earnings": clampi(int(profile.get("delivery_earnings", 0)), 0, 2000000000),
         "owns_home": bool(profile.get("owns_home", false)),
+        "family_name": str(profile.get("family_name", "")),
         "bank_transactions": profile.get("bank_transactions", []).duplicate(true) if typeof(profile.get("bank_transactions", [])) == TYPE_ARRAY else []
     }
 
@@ -499,6 +501,78 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
                 rpc_id(recipient_peer, "receive_economy_result", recipient_profile, recipient_message)
             message = "Transferência enviada: R$ " + str(amount) + " para " + recipient_name + "."
             success = true
+    elif action == "family_create" or action == "family_join":
+        var family_label := item_id.strip_edges()
+        var family_key := family_label.to_lower()
+        var username := str(account_names.get(peer_id, player_name if peer_id == 1 else ""))
+        var world_data: Dictionary = account_database.get("_world", {})
+        var families: Dictionary = world_data.get("families", {})
+        var current_family := str(profile.get("family_name", ""))
+        if family_label.length() < 3 or family_label.length() > 20:
+            message = "O nome da família deve ter de 3 a 20 caracteres."
+        elif not current_family.is_empty():
+            message = "Você já pertence à família " + current_family + "."
+        elif action == "family_create" and families.has(family_key):
+            message = "Já existe uma família com esse nome."
+        elif action == "family_join" and not families.has(family_key):
+            message = "Família não encontrada."
+        else:
+            var family: Dictionary = families.get(family_key, {})
+            if action == "family_create":
+                family = {"name": family_label, "leader": username, "members": [username], "treasury": 0}
+                families[family_key] = family
+            else:
+                var members: Array = family.get("members", [])
+                if members.has(username):
+                    message = "Você já faz parte dessa família."
+                else:
+                    members.append(username)
+                    family["members"] = members
+                    families[family_key] = family
+            if action == "family_create" or (action == "family_join" and family.get("members", []).has(username)):
+                profile["family_name"] = str(family.get("name", family_label))
+                world_data["families"] = families
+                account_database["_world"] = world_data
+                _save_account_database()
+                message = "Você entrou na família " + str(family.get("name", family_label)) + "."
+                success = true
+    elif action == "family_deposit" or action == "family_withdraw":
+        var username := str(account_names.get(peer_id, player_name if peer_id == 1 else ""))
+        var family_label := str(profile.get("family_name", ""))
+        var family_key := family_label.to_lower()
+        var world_data: Dictionary = account_database.get("_world", {})
+        var families: Dictionary = world_data.get("families", {})
+        if family_label.is_empty() or not families.has(family_key):
+            message = "Você não pertence a uma família."
+        elif amount <= 0 or amount > 1000000:
+            message = "Valor inválido. Limite: R$ 1.000.000."
+        else:
+            var family: Dictionary = families[family_key]
+            var treasury := int(family.get("treasury", 0))
+            if action == "family_deposit":
+                if bank < amount:
+                    message = "Saldo bancário insuficiente para contribuir."
+                else:
+                    bank -= amount
+                    family["treasury"] = treasury + amount
+                    family["last_transaction"] = username + " depositou R$ " + str(amount)
+                    message = "Contribuição de R$ " + str(amount) + " enviada ao cofre da família."
+                    success = true
+            elif str(family.get("leader", "")) != username:
+                message = "Somente o líder pode retirar dinheiro do cofre nesta versão."
+            elif treasury < amount:
+                message = "A família não tem saldo suficiente no cofre."
+            else:
+                family["treasury"] = treasury - amount
+                bank += amount
+                family["last_transaction"] = username + " retirou R$ " + str(amount)
+                message = "Retirada de R$ " + str(amount) + " do cofre da família."
+                success = true
+            if success:
+                families[family_key] = family
+                world_data["families"] = families
+                account_database["_world"] = world_data
+                _save_account_database()
     if success:
         while transactions.size() > 10:
             transactions.pop_back()
