@@ -4,7 +4,7 @@ var player: CharacterBody3D
 var money_label: Label
 var inventory_label: Label
 var message_label: Label
-var joystick_center := Vector2.ZERO
+var shop_panel: PanelContainer
 var joystick_active := false
 var joystick_touch := -1
 var joystick_radius := 76.0
@@ -42,17 +42,18 @@ func _build_ui() -> void:
 
     var joystick := Control.new()
     joystick.name = "TouchJoystick"
-    joystick.position = Vector2(24, -184)
     joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+    joystick.position = Vector2(24, -184)
     joystick.custom_minimum_size = Vector2(160, 160)
     joystick.mouse_filter = Control.MOUSE_FILTER_STOP
     joystick.gui_input.connect(_on_joystick_input)
+    joystick.draw.connect(_draw_joystick.bind(joystick))
     root.add_child(joystick)
-    joystick.draw.connect(func(): _draw_joystick(joystick))
 
     _add_action_button(root, "CORRER", Vector2(-190, -120), "run")
     _add_action_button(root, "PULAR", Vector2(-105, -205), "jump")
     _add_action_button(root, "LOJA", Vector2(-105, -105), "shop")
+    _build_shop(root)
 
 func _add_action_button(root: Control, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
@@ -62,13 +63,47 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
     button.position = offset
     button.add_theme_font_size_override("font_size", 16)
     root.add_child(button)
-    if action == "run":
-        button.button_down.connect(func(): if is_instance_valid(player): player.touch_run = true)
-        button.button_up.connect(func(): if is_instance_valid(player): player.touch_run = false)
-    elif action == "jump":
-        button.pressed.connect(func(): if is_instance_valid(player): player.touch_jump = true)
-    else:
-        button.pressed.connect(_show_shop)
+    match action:
+        "run":
+            button.button_down.connect(_start_run)
+            button.button_up.connect(_stop_run)
+        "jump":
+            button.pressed.connect(_jump)
+        "shop":
+            button.pressed.connect(_show_shop)
+
+func _build_shop(root: Control) -> void:
+    shop_panel = PanelContainer.new()
+    shop_panel.set_anchors_preset(Control.PRESET_CENTER)
+    shop_panel.position = Vector2(-165, -150)
+    shop_panel.custom_minimum_size = Vector2(330, 300)
+    shop_panel.visible = false
+    root.add_child(shop_panel)
+
+    var layout := VBoxContainer.new()
+    shop_panel.add_child(layout)
+    var heading := Label.new()
+    heading.text = "LOJA DE ELETRÔNICOS"
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 20)
+    layout.add_child(heading)
+
+    _add_product_button(layout, "Celular básico — R$ 800", "celular_basico")
+    _add_product_button(layout, "Caixa de som — R$ 1.200", "caixa_som")
+    _add_product_button(layout, "Paredão — R$ 3.500", "paredao")
+    _add_product_button(layout, "Drone de reconhecimento — R$ 4.500", "drone_recon")
+
+    var close_button := Button.new()
+    close_button.text = "FECHAR"
+    close_button.pressed.connect(func(): shop_panel.visible = false)
+    layout.add_child(close_button)
+
+func _add_product_button(parent: VBoxContainer, caption: String, item_id: String) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.custom_minimum_size.y = 42
+    button.pressed.connect(_buy_product.bind(item_id))
+    parent.add_child(button)
 
 func _on_joystick_input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
@@ -93,21 +128,36 @@ func _set_joystick(local_position: Vector2) -> void:
     var delta := local_position - Vector2(80, 80)
     if is_instance_valid(player):
         player.touch_direction = Vector2(delta.x, delta.y).limit_length(joystick_radius) / joystick_radius
+    var joystick := get_node_or_null("Control/TouchJoystick")
+    if joystick: joystick.queue_redraw()
 
 func _draw_joystick(control: Control) -> void:
     control.draw_circle(Vector2(80, 80), joystick_radius, Color(0.05, 0.05, 0.05, 0.35))
-    control.draw_circle(Vector2(80, 80) + (player.touch_direction * joystick_radius if is_instance_valid(player) else Vector2.ZERO), 30, Color(0.85, 0.85, 0.9, 0.75))
+    var direction := player.touch_direction if is_instance_valid(player) else Vector2.ZERO
+    control.draw_circle(Vector2(80, 80) + direction * joystick_radius, 30, Color(0.85, 0.85, 0.9, 0.75))
+
+func _start_run() -> void:
+    if is_instance_valid(player): player.touch_run = true
+
+func _stop_run() -> void:
+    if is_instance_valid(player): player.touch_run = false
+
+func _jump() -> void:
+    if is_instance_valid(player): player.touch_jump = true
+
+func _show_shop() -> void:
+    shop_panel.visible = not shop_panel.visible
+
+func _buy_product(item_id: String) -> void:
+    RPState.purchase_item(item_id)
+    _update_money(RPState.money)
 
 func _update_money(amount: int) -> void:
     if is_instance_valid(money_label): money_label.text = "R$ " + str(amount)
 
-func _update_inventory(items: Dictionary) -> void:
-    if is_instance_valid(inventory_label): inventory_label.text = "Itens na mochila: " + str(RPState.get_inventory_count())
+func _update_inventory(_items: Dictionary) -> void:
+    if is_instance_valid(inventory_label):
+        inventory_label.text = "Itens na mochila: " + str(RPState.get_inventory_count())
 
 func _show_message(message: String) -> void:
-    message_label.text = message
-
-func _show_shop() -> void:
-    var first_item := "drone_recon"
-    if RPState.purchase_item(first_item):
-        _update_money(RPState.money)
+    if is_instance_valid(message_label): message_label.text = message
