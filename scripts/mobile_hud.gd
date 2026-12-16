@@ -141,8 +141,7 @@ func _build_ui() -> void:
     joystick.position = Vector2(24, -184)
     joystick.size = Vector2(160, 160)
     joystick.custom_minimum_size = Vector2(160, 160)
-    joystick.mouse_filter = Control.MOUSE_FILTER_STOP
-    joystick.gui_input.connect(_on_joystick_input)
+    joystick.mouse_filter = Control.MOUSE_FILTER_IGNORE
     joystick.set_script(load("res://scripts/virtual_joystick.gd"))
     root.add_child(joystick)
 
@@ -302,6 +301,28 @@ func _add_product_button(parent: VBoxContainer, caption: String, item_id: String
     button.custom_minimum_size.y = 42
     button.pressed.connect(_buy_product.bind(item_id))
     parent.add_child(button)
+
+func _input(event: InputEvent) -> void:
+    if not is_instance_valid(joystick_control):
+        return
+    # Touches Android chegam em coordenadas do viewport. Convertemos para
+    # coordenadas locais do analógico antes de calcular a direção.
+    if event is InputEventScreenTouch:
+        if event.pressed and joystick_touch == -1:
+            var local_pos: Vector2 = joystick_control.get_global_transform_with_canvas().affine_inverse() * event.position
+            if Rect2(Vector2.ZERO, joystick_control.size).has_point(local_pos):
+                joystick_touch = event.index
+                joystick_active = true
+                _set_joystick(local_pos)
+        elif not event.pressed and event.index == joystick_touch:
+            joystick_touch = -1
+            joystick_active = false
+            if is_instance_valid(player):
+                player.touch_direction = Vector2.ZERO
+                player.set_drone_vertical(0.0)
+    elif event is InputEventScreenDrag and event.index == joystick_touch:
+        var drag_local: Vector2 = joystick_control.get_global_transform_with_canvas().affine_inverse() * event.position
+        _set_joystick(drag_local)
 
 func _on_joystick_input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
