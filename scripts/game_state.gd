@@ -19,6 +19,7 @@ var deliveries_completed: int = 0
 var delivery_earnings: int = 0
 var bank_balance: int = 0
 var bank_transactions: Array = []
+var parked_car_position := Vector3(0, 0, 4)
 
 func _ready() -> void:
     load_game()
@@ -104,7 +105,7 @@ func get_inventory_count() -> int:
     return total
 
 func save_game() -> void:
-    var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings, "bank_balance": bank_balance, "bank_transactions": bank_transactions}
+    var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings, "bank_balance": bank_balance, "bank_transactions": bank_transactions, "parked_car_position": [parked_car_position.x, parked_car_position.y, parked_car_position.z]}
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
         push_warning("Não foi possível salvar o progresso.")
@@ -129,6 +130,9 @@ func load_game() -> void:
     var saved_transactions: Variant = parsed.get("bank_transactions", [])
     if typeof(saved_transactions) == TYPE_ARRAY:
         bank_transactions = saved_transactions
+    var saved_car_position: Variant = parsed.get("parked_car_position", [0, 0, 4])
+    if typeof(saved_car_position) == TYPE_ARRAY and saved_car_position.size() == 3:
+        parked_car_position = Vector3(float(saved_car_position[0]), float(saved_car_position[1]), float(saved_car_position[2]))
     var saved_inventory: Variant = parsed.get("inventory", {})
     if typeof(saved_inventory) == TYPE_DICTIONARY:
         inventory = saved_inventory
