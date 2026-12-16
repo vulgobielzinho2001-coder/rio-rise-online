@@ -477,9 +477,9 @@ func _make_pedestrians() -> void:
     ]
     for crossing_index in range(crossing_routes.size()):
         var pedestrian_index := routes.size() + crossing_index
-        _create_pedestrian(crossing_routes[crossing_index], crossing_clothes[crossing_index], 1.05 + float(crossing_index % 3) * 0.12, pedestrian_index)
+        _create_pedestrian(crossing_routes[crossing_index], crossing_clothes[crossing_index], 1.05 + float(crossing_index % 3) * 0.12, pedestrian_index, true)
 
-func _create_pedestrian(route: Array, shirt_color: Color, walk_speed: float, index: int) -> void:
+func _create_pedestrian(route: Array, shirt_color: Color, walk_speed: float, index: int, is_crossing: bool = false) -> void:
     var person := Node3D.new()
     person.name = "Pedestrian_" + str(index + 1)
     person.position = route[0]
@@ -536,7 +536,8 @@ func _create_pedestrian(route: Array, shirt_color: Color, walk_speed: float, ind
         "node": person,
         "route": route,
         "target": 1,
-        "speed": walk_speed
+        "speed": walk_speed,
+        "crossing": is_crossing
     })
 
 func _update_pedestrians(delta: float) -> void:
@@ -553,9 +554,30 @@ func _update_pedestrians(delta: float) -> void:
             target = route[target_index]
             direction = target - person.position
             direction.y = 0.0
+        if bool(pedestrian.get("crossing", false)):
+            var starting_point: Vector3 = route[0 if target_index == 1 else 1]
+            if person.position.distance_to(starting_point) <= 0.4 and not _pedestrian_crossing_is_safe(person, direction):
+                continue
         if direction.length() > 0.01:
             person.position += direction.normalized() * float(pedestrian["speed"]) * delta
             person.rotation.y = atan2(-direction.x, -direction.z)
+
+
+func _pedestrian_crossing_is_safe(person: Node3D, direction: Vector3) -> bool:
+    # O pedestre só atravessa quando o fluxo de veículos perpendicular está no vermelho.
+    var crosses_vertical_road := absf(direction.x) > absf(direction.z)
+    var pedestrian_green := traffic_horizontal_green if crosses_vertical_road else not traffic_horizontal_green
+    if not pedestrian_green:
+        return false
+    # Mesmo com sinal favorável, aguarda os carros que ainda estejam próximos da faixa.
+    for traffic in traffic_vehicles:
+        var car: Node3D = traffic["node"]
+        if not is_instance_valid(car):
+            continue
+        var distance := Vector2(person.global_position.x - car.global_position.x, person.global_position.z - car.global_position.z).length()
+        if distance < 5.5:
+            return false
+    return true
 
 
 func talk_to_nearest_pedestrian(player: CharacterBody3D) -> void:
