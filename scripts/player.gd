@@ -165,16 +165,17 @@ func _physics_process(delta: float) -> void:
         velocity.z = move_toward(velocity.z, forward.z * target_speed, acceleration * delta)
         velocity.y = 0.0
     else:
+        var input_strength := clampf(input_dir.length(), 0.0, 1.0)
         var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-        var speed := run_speed if (Input.is_action_pressed("ui_accept") or touch_run) else move_speed
-        if direction:
+        var base_speed := run_speed if (Input.is_action_pressed("ui_accept") or touch_run) else move_speed
+        var speed := base_speed * input_strength
+        if input_strength > 0.05:
             velocity.x = direction.x * speed
             velocity.z = direction.z * speed
-            if direction.length() > 0.1:
-                rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), 10.0 * delta)
+            rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), 10.0 * delta)
         else:
-            velocity.x = move_toward(velocity.x, 0, speed)
-            velocity.z = move_toward(velocity.z, 0, speed)
+            velocity.x = move_toward(velocity.x, 0, move_speed * delta * 8.0)
+            velocity.z = move_toward(velocity.z, 0, move_speed * delta * 8.0)
         if (Input.is_action_just_pressed("ui_select") or touch_jump) and is_on_floor():
             velocity.y = jump_velocity
 
