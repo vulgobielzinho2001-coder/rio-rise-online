@@ -225,6 +225,11 @@ func _set_status(value: String) -> void:
 func _on_peer_connected(peer_id: int) -> void:
     if not multiplayer.is_server():
         return
+    var connecting_ip := multiplayer.multiplayer_peer.get_peer_address(peer_id)
+    if RPGovernance.is_ip_banned(connecting_ip):
+        multiplayer.multiplayer_peer.disconnect_peer(peer_id)
+        _set_status("Conexao recusada: IP bloqueado.")
+        return
     peer_names[peer_id] = "Jogador " + str(peer_id)
     peer_positions[peer_id] = {"position": Vector3.ZERO, "yaw": 0.0}
     for existing_id in peer_names.keys():
