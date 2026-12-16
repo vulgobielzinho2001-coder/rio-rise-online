@@ -9,6 +9,7 @@ var joystick_control: Control
 var joystick_active := false
 var joystick_touch := -1
 var joystick_radius := 76.0
+var minimap: Control
 
 func _ready() -> void:
     player = get_parent().get_node_or_null("Player")
@@ -61,6 +62,7 @@ func _build_ui() -> void:
     _add_action_button(root, "SUBIR", Vector2(-105, -280), "drone_up")
     _add_action_button(root, "DESCER", Vector2(-105, -355), "drone_down")
     _add_action_button(root, "MISSÃO", Vector2(-105, -430), "mission")
+    _build_minimap(root)
     _build_shop(root)
 
 func _add_action_button(root: Control, caption: String, offset: Vector2, action: String) -> void:
@@ -199,3 +201,13 @@ func _set_drone_vertical(value: float) -> void:
 
 func _start_mission() -> void:
     get_parent().start_delivery()
+
+func _build_minimap(root: Control) -> void:
+    minimap = Control.new()
+    minimap.name = "MiniMap"
+    minimap.set_script(load("res://scripts/minimap.gd"))
+    minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    minimap.position = Vector2(-194, 18)
+    minimap.custom_minimum_size = Vector2(176, 176)
+    minimap.set("player", player)
+    root.add_child(minimap)
