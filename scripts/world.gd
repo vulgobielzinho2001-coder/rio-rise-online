@@ -424,6 +424,9 @@ func start_delivery() -> void:
         delivery_marker.visible = true
     RPState.notification.emit("Entrega para " + _delivery_destination_name(delivery_index) + " aceita! Siga o marcador verde. Recompensa: R$ 750.")
 
+func get_delivery_destination_name() -> String:
+    return _delivery_destination_name(delivery_index)
+
 func _delivery_destination_name(index: int) -> String:
     match index:
         0:
