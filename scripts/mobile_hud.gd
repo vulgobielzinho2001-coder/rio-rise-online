@@ -510,8 +510,8 @@ func _build_navigation(root: Control) -> void:
     navigation_panel = PanelContainer.new()
     navigation_panel.name = "NavigationApp"
     navigation_panel.set_anchors_preset(Control.PRESET_CENTER)
-    navigation_panel.position = Vector2(-165, -115)
-    navigation_panel.custom_minimum_size = Vector2(330, 230)
+    navigation_panel.position = Vector2(-165, -190)
+    navigation_panel.custom_minimum_size = Vector2(330, 380)
     navigation_panel.visible = false
     root.add_child(navigation_panel)
 
@@ -529,6 +529,25 @@ func _build_navigation(root: Control) -> void:
     navigation_status_label.custom_minimum_size.y = 90
     layout.add_child(navigation_status_label)
 
+    var points_heading := Label.new()
+    points_heading.text = "DESTINOS RÁPIDOS"
+    points_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    layout.add_child(points_heading)
+
+    _add_gps_destination_button(layout, "LOJA DE ELETRÔNICOS", "Loja de eletrônicos", Vector3(82, 0, 78))
+    _add_gps_destination_button(layout, "MINHA CASA", "Minha casa", Vector3(-82, 0, 78))
+    _add_gps_destination_button(layout, "BANCO NOVA AURORA", "Banco Nova Aurora", Vector3(43, 0, 112.6))
+    _add_gps_destination_button(layout, "PRAÇA DE NOVA AURORA", "Praça de Nova Aurora", Vector3(61, 0, 151))
+
+    var clear_button := Button.new()
+    clear_button.text = "LIMPAR DESTINO"
+    clear_button.pressed.connect(func():
+        if is_instance_valid(world):
+            world.call("clear_navigation_target")
+        _update_navigation_status()
+    )
+    layout.add_child(clear_button)
+
     var map_button := Button.new()
     map_button.text = "MOSTRAR / OCULTAR MINIMAPA"
     map_button.pressed.connect(func():
@@ -543,18 +562,36 @@ func _build_navigation(root: Control) -> void:
     layout.add_child(close_button)
     _update_navigation_status()
 
+
+func _add_gps_destination_button(parent: VBoxContainer, caption: String, target_name: String, target_position: Vector3) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.custom_minimum_size.y = 40
+    button.pressed.connect(func():
+        if is_instance_valid(world):
+            world.call("set_navigation_target", target_name, target_position)
+        _update_navigation_status()
+    )
+    parent.add_child(button)
+
 func _update_navigation_status() -> void:
     if not is_instance_valid(navigation_status_label):
         return
     if not is_instance_valid(world) or not is_instance_valid(player):
         navigation_status_label.text = "Localizando jogador..."
         return
-    if not bool(world.get("delivery_active")):
-        navigation_status_label.text = "Nenhum destino definido. Aceite uma missão de entrega para iniciar a navegação."
+    var target := Vector3.ZERO
+    var destination := ""
+    if bool(world.get("navigation_active")):
+        target = world.get("navigation_target")
+        destination = str(world.get("navigation_target_name"))
+    elif bool(world.get("delivery_active")):
+        target = world.get("delivery_target")
+        destination = str(world.call("get_delivery_destination_name"))
+    else:
+        navigation_status_label.text = "Nenhum destino definido. Escolha um ponto de interesse ou aceite uma entrega."
         return
-    var target: Vector3 = world.get("delivery_target")
     var distance := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(target.x, target.z))
-    var destination: String = str(world.call("get_delivery_destination_name"))
     var direction := Vector2(target.x - player.global_position.x, target.z - player.global_position.z)
     var heading := "Norte" if absf(direction.y) > absf(direction.x) and direction.y < 0 else "Sul" if absf(direction.y) > absf(direction.x) else "Leste" if direction.x > 0 else "Oeste"
     navigation_status_label.text = "DESTINO: " + destination + "\nDISTÂNCIA: " + str(roundi(distance)) + " metros\nDIREÇÃO GERAL: " + heading + "\nA rota aparece destacada no minimapa."
