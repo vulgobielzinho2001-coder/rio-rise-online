@@ -21,11 +21,14 @@ O autoload `RPGovernance` fornece:
 - rebaixamento, suspensao e remocao de administradores;
 - banimento de conta e de IP, com duracao opcional;
 - consulta de historico administrativo em arquivo JSONL append-only;
-- verificacao de IP bloqueado quando um peer tenta conectar.
+- verificacao de IP bloqueado quando um peer tenta conectar;
+- desconexao imediata de sessoes online quando uma conta ou IP recebe banimento;
+- conexoes ENet pendentes nao aparecem como jogadores: o avatar so e criado depois da identidade Google verificada;
+- a lista de jogadores autenticados omite conexoes que ainda aguardam autenticacao.
 
 ## Limites importantes
 
-Este modulo e uma primeira camada local do host Godot, nao um painel online completo nem um backend dedicado. Os arquivos ficam em `user://` da maquina que hospeda a sessao e nao sao sincronizados entre servidores. O IP so pode ser bloqueado de forma confiavel no ponto de entrada do servidor; NAT, redes moveis e IP dinamico podem afetar outros jogadores. Para producao, migrar contas, cargos, bans e auditoria para banco de dados/backend com controle de acesso, backups e logs protegidos contra alteracao.
+Este modulo e uma primeira camada local do host Godot, sem painel administrativo dentro do jogo e sem backend dedicado. Os arquivos ficam em `user://` da maquina que hospeda a sessao e nao sao sincronizados entre servidores. O IP so pode ser bloqueado de forma confiavel no ponto de entrada do servidor; NAT, redes moveis e IP dinamico podem afetar outros jogadores. A validacao automatica Godot importa o projeto e executa a cena principal por alguns segundos; isso nao testa login Google real, rede publica, painel administrativo, instalacao em aparelho ou desempenho. Para producao, migrar contas, cargos, bans e auditoria para banco de dados/backend com controle de acesso, backups e logs protegidos contra alteracao.
 
 ## Configuracao ainda necessaria para ativar
 
