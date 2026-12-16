@@ -16,6 +16,7 @@ var player_camera: Camera3D
 var camera_pivot: Node3D
 var camera_pitch := -0.25
 var touch_drone_vertical := 0.0
+var vehicle_headlights: Array[SpotLight3D] = []
 
 func _ready() -> void:
     character_visual = get_node_or_null("Visual")
@@ -44,6 +45,31 @@ func _build_vehicle_visual() -> void:
             material.albedo_color = Color(0.06, 0.06, 0.07)
             wheel.material_override = material
             vehicle_visual.add_child(wheel)
+
+    for side in [-1.0, 1.0]:
+        var lamp_mesh := MeshInstance3D.new()
+        var lamp_shape := BoxMesh.new()
+        lamp_shape.size = Vector3(0.38, 0.20, 0.08)
+        lamp_mesh.mesh = lamp_shape
+        lamp_mesh.position = Vector3(side * 0.62, 0.82, -2.04)
+        var lamp_material := StandardMaterial3D.new()
+        lamp_material.albedo_color = Color(1.0, 0.94, 0.72)
+        lamp_material.emission_enabled = true
+        lamp_material.emission = Color(1.0, 0.86, 0.58)
+        lamp_material.emission_energy_multiplier = 0.0
+        lamp_mesh.material_override = lamp_material
+        vehicle_visual.add_child(lamp_mesh)
+
+        var headlight := SpotLight3D.new()
+        headlight.position = Vector3(side * 0.62, 0.78, -2.08)
+        headlight.rotation_degrees.x = -7.0
+        headlight.light_color = Color(1.0, 0.88, 0.66)
+        headlight.light_energy = 0.0
+        headlight.spot_range = 24.0
+        headlight.spot_angle = 38.0
+        headlight.shadow_enabled = false
+        vehicle_visual.add_child(headlight)
+        vehicle_headlights.append(headlight)
 
 func _vehicle_box(pos: Vector3, size: Vector3, color: Color) -> void:
     var part := MeshInstance3D.new()
@@ -100,6 +126,13 @@ func _physics_process(delta: float) -> void:
 
     touch_jump = false
     move_and_slide()
+
+
+func set_vehicle_headlight_strength(night_strength: float) -> void:
+    var strength := clampf(night_strength, 0.0, 1.0)
+    for headlight in vehicle_headlights:
+        if is_instance_valid(headlight):
+            headlight.light_energy = strength * 2.8
 
 func toggle_drone() -> void:
     if drone_mode:
