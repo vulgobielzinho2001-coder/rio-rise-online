@@ -6,6 +6,8 @@ var chat_log: RichTextLabel
 var name_input: LineEdit
 var address_input: LineEdit
 var chat_input: LineEdit
+var password_input: LineEdit
+var account_input: LineEdit
 
 func _ready() -> void:
     var root := Control.new()
@@ -37,6 +39,13 @@ func _ready() -> void:
     name_input.placeholder_text = "Nome do jogador"
     name_input.text = "Jogador"
     layout.add_child(name_input)
+    account_input = LineEdit.new()
+    account_input.placeholder_text = "Usuário da conta (3-18 letras/números/_)"
+    layout.add_child(account_input)
+    password_input = LineEdit.new()
+    password_input.placeholder_text = "Senha (mínimo 6 caracteres)"
+    password_input.secret = true
+    layout.add_child(password_input)
     address_input = LineEdit.new()
     address_input.placeholder_text = "IP do servidor"
     address_input.text = "127.0.0.1"
@@ -49,6 +58,14 @@ func _ready() -> void:
     join_button.text = "CONECTAR"
     join_button.pressed.connect(_join)
     layout.add_child(join_button)
+    var login_button := Button.new()
+    login_button.text = "ENTRAR NA CONTA"
+    login_button.pressed.connect(func(): RPNetwork.request_account_auth("login", account_input.text, password_input.text))
+    layout.add_child(login_button)
+    var register_button := Button.new()
+    register_button.text = "CRIAR CONTA"
+    register_button.pressed.connect(func(): RPNetwork.request_account_auth("register", account_input.text, password_input.text))
+    layout.add_child(register_button)
     var disconnect_button := Button.new()
     disconnect_button.text = "DESCONECTAR"
     disconnect_button.pressed.connect(RPNetwork.disconnect_game)
