@@ -99,3 +99,5 @@ O APK ainda não foi gerado nem validado. A compilação será feita depois que 
 - Compras, operações bancárias e recompensas online já validadas pelo servidor atualizam o perfil da conta e são salvas no arquivo do host.
 - Usuário: 3 a 18 caracteres (letras ASCII, números e underscore). Senha: 6 a 64 caracteres. A senha não é armazenada em texto puro; o arquivo guarda salt e hash SHA-256.
 - **Limitações importantes:** esta é uma primeira camada de autenticação, ainda sem recuperação de senha, TLS, limitação de tentativas, banco de dados externo ou backup automático. O arquivo fica no dispositivo do anfitrião e pode ser perdido se ele apagar os dados do jogo. SHA-256 simples não substitui uma função de derivação de senha moderna como Argon2id/bcrypt. Não usar ainda para contas com dados sensíveis ou servidor público competitivo.
+
+- As RPCs de movimentação, chat, compras, banco, entregas e trabalhos agora exigem que a conexão tenha autenticado uma conta. O envio de snapshots econômicos arbitrários pelo cliente foi removido; o perfil carregado pelo servidor é a fonte usada nas operações online.
