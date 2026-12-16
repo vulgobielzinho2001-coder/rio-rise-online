@@ -11,7 +11,7 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 - Compra com validação de saldo e gravação automática do progresso.
 - HUD móvel com direcional virtual, correr, pular, loja, ações de veículo/drone/missão e minimapa em tempo real com posição do jogador e pontos de referência.
 - Interface da loja com preços e compra dos produtos.
-- Expansão visual do bairro: ruas, cruzamento, calçadas, fachadas, árvores e postes; adicionadas sete residências exteriores distintas com telhados, portas, janelas, calçadas de acesso e colisão física.
+- Expansão visual do bairro: ruas, cruzamento, calçadas, fachadas, árvores e postes; adicionadas dezessete residências exteriores distintas com telhados, portas, janelas, calçadas de acesso e colisão física.
 - Colisão física do terreno para manter o personagem apoiado no chão.
 - Direcional virtual redesenhado por script próprio.
 - Primeira loja física interna: piso, paredes, teto, balcão de atendimento, prateleiras, vitrines, identificação visual e iluminação interna.
