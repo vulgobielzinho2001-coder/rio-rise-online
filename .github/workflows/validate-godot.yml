@@ -2,7 +2,7 @@ name: Validate Godot Project
 
 on:
   push:
-    branches: [main, feature/rp-completo-sistemas]
+    branches: [main, feature/rp-completo-sistemas, feature/70km-five-cities-neighborhoods]
   workflow_dispatch:
 
 jobs:
