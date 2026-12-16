@@ -40,6 +40,7 @@ func _draw() -> void:
     _dot(center + Vector2(-82.0, 78.0) * scale_factor, Color(0.35, 0.85, 0.45))
     _dot(center + Vector2(43.0, 112.6) * scale_factor, Color(0.25, 0.85, 1.0))
     _dot(center + Vector2(-49.0, 116.0) * scale_factor, Color(1.0, 0.38, 0.18))
+    _dot(center + Vector2(75.0, 112.0) * scale_factor, Color(1.0, 0.86, 0.35))
     # Seis pontos possíveis de entrega; o destino ativo recebe destaque maior.
     var delivery_points := [Vector2(70, 30), Vector2(-65, -28), Vector2(38, 48), Vector2(-38, 48), Vector2(-60, 151), Vector2(60, 174)]
     for point in delivery_points:
