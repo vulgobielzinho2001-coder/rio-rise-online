@@ -207,6 +207,7 @@ var player_is_inside_shop := false
 func toggle_shop(player: CharacterBody3D) -> void:
     if player_is_inside_shop:
         player.global_position = player_shop_return
+        player.velocity = Vector3.ZERO
         player_is_inside_shop = false
         notification_shop("Você saiu da loja.")
     else:
