@@ -58,6 +58,9 @@ func _draw() -> void:
     if is_instance_valid(world) and bool(world.get("delivery_active")):
         var target: Vector3 = world.get("delivery_target")
         var active_point := center + Vector2(target.x, target.z) * scale_factor
+        if is_instance_valid(player):
+            var player_point := center + Vector2(player.global_position.x, player.global_position.z) * scale_factor
+            draw_line(player_point, active_point, Color(0.25, 1.0, 0.35, 0.9), 2.2)
         draw_circle(active_point, 6.0, Color(0.25, 1.0, 0.35))
         draw_circle(active_point, 9.0, Color(0.25, 1.0, 0.35, 0.35), false, 1.5)
 
