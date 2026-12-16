@@ -11,6 +11,8 @@ var vehicle_mode := false
 var vehicle_visual: Node3D
 var character_visual: Node3D
 var drone_mode := false
+var flight_mode := false
+var touch_flight_vertical := 0.0
 var active_drone: Node3D
 var player_camera: Camera3D
 var camera_pivot: Node3D
@@ -122,6 +124,9 @@ func _physics_process(delta: float) -> void:
     collision_damage_cooldown = maxf(0.0, collision_damage_cooldown - delta)
     if drone_mode:
         _process_drone(delta)
+        return
+    if flight_mode:
+        _process_flight(delta)
         return
     if is_instance_valid(vehicle_visual):
         vehicle_visual.visible = vehicle_mode
@@ -246,6 +251,37 @@ func set_vehicle_headlight_strength(night_strength: float) -> void:
         if is_instance_valid(headlight):
             headlight.light_energy = strength * 2.8
 
+func toggle_flight() -> void:
+    if flight_mode:
+        flight_mode = false
+        touch_flight_vertical = 0.0
+        touch_direction = Vector2.ZERO
+        velocity = Vector3.ZERO
+        RPState.notification.emit("Modo de voo desativado.")
+        return
+    if vehicle_mode or drone_mode:
+        RPState.notification.emit("Saia do veículo e encerre o drone antes de voar.")
+        return
+    flight_mode = true
+    velocity = Vector3(0.0, 0.0, 0.0)
+    global_position.y = maxf(global_position.y, 8.0)
+    RPState.notification.emit("Modo de voo ativado. Use o analógico e SUBIR/DESCER para sobrevoar as cidades.")
+
+func _process_flight(delta: float) -> void:
+    var input_dir := Vector2(
+        Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left"),
+        Input.get_action_strength("ui_down") - Input.get_action_strength("ui_up")
+    ) + touch_direction
+    input_dir = input_dir.limit_length()
+    var direction := (global_transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
+    var horizontal_speed := 15.0 if touch_run else 11.0
+    velocity.x = direction.x * horizontal_speed * input_dir.length()
+    velocity.z = direction.z * horizontal_speed * input_dir.length()
+    velocity.y = touch_flight_vertical * 10.0
+    if input_dir.length() > 0.08:
+        rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), 5.0 * delta)
+    move_and_slide()
+
 func toggle_drone() -> void:
     if drone_mode:
         drone_mode = false
@@ -331,7 +367,10 @@ func _drone_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> vo
     parent.add_child(part)
 
 func set_drone_vertical(value: float) -> void:
-    touch_drone_vertical = clampf(value, -1.0, 1.0)
+    if flight_mode:
+        touch_flight_vertical = clampf(value, -1.0, 1.0)
+    else:
+        touch_drone_vertical = clampf(value, -1.0, 1.0)
 
 func apply_camera_drag(delta: Vector2) -> void:
     if drone_mode and is_instance_valid(active_drone):
