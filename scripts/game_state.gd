@@ -30,12 +30,23 @@ func add_money(amount: int) -> void:
     money_changed.emit(money)
     save_game()
 
-func complete_delivery(reward: int = 750) -> void:
-    if reward <= 0:
-        return
+func get_delivery_reward() -> int:
+    if deliveries_completed >= 30:
+        return 1350
+    if deliveries_completed >= 15:
+        return 1100
+    if deliveries_completed >= 5:
+        return 900
+    return 750
+
+func complete_delivery(reward: int = -1) -> int:
+    var final_reward := get_delivery_reward() if reward < 0 else reward
+    if final_reward <= 0:
+        return 0
     deliveries_completed += 1
-    delivery_earnings += reward
-    add_money(reward)
+    delivery_earnings += final_reward
+    add_money(final_reward)
+    return final_reward
 
 func deposit_money(amount: int) -> bool:
     if amount <= 0 or money < amount:
