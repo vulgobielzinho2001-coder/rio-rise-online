@@ -5,6 +5,7 @@ var money_label: Label
 var inventory_label: Label
 var message_label: Label
 var shop_panel: PanelContainer
+var joystick_control: Control
 var joystick_active := false
 var joystick_touch := -1
 var joystick_radius := 76.0
@@ -40,14 +41,15 @@ func _build_ui() -> void:
     message_label.add_theme_font_size_override("font_size", 22)
     root.add_child(message_label)
 
-    var joystick := Control.new()
+    joystick_control = Control.new()
+    var joystick := joystick_control
     joystick.name = "TouchJoystick"
     joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
     joystick.position = Vector2(24, -184)
     joystick.custom_minimum_size = Vector2(160, 160)
     joystick.mouse_filter = Control.MOUSE_FILTER_STOP
     joystick.gui_input.connect(_on_joystick_input)
-    joystick.draw.connect(_draw_joystick.bind(joystick))
+    joystick.set_script(load("res://scripts/virtual_joystick.gd"))
     root.add_child(joystick)
 
     _add_action_button(root, "CORRER", Vector2(-190, -120), "run")
@@ -128,13 +130,9 @@ func _set_joystick(local_position: Vector2) -> void:
     var delta := local_position - Vector2(80, 80)
     if is_instance_valid(player):
         player.touch_direction = Vector2(delta.x, delta.y).limit_length(joystick_radius) / joystick_radius
-    var joystick := get_node_or_null("Control/TouchJoystick")
-    if joystick: joystick.queue_redraw()
-
-func _draw_joystick(control: Control) -> void:
-    control.draw_circle(Vector2(80, 80), joystick_radius, Color(0.05, 0.05, 0.05, 0.35))
-    var direction := player.touch_direction if is_instance_valid(player) else Vector2.ZERO
-    control.draw_circle(Vector2(80, 80) + direction * joystick_radius, 30, Color(0.85, 0.85, 0.9, 0.75))
+    if is_instance_valid(joystick_control):
+        joystick_control.direction = player.touch_direction if is_instance_valid(player) else Vector2.ZERO
+        joystick_control.queue_redraw()
 
 func _start_run() -> void:
     if is_instance_valid(player): player.touch_run = true
