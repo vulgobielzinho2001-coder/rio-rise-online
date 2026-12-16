@@ -356,15 +356,21 @@ func _make_model_matte(root: Node) -> void:
                 if source_material is BaseMaterial3D:
                     var matte_material := (source_material as BaseMaterial3D).duplicate() as BaseMaterial3D
                     matte_material.metallic = 0.0
-                    matte_material.roughness = 0.94
-                    matte_material.specular = 0.12
+                    matte_material.roughness = 1.0
+                    matte_material.specular = 0.0
                     matte_material.emission_enabled = false
+                    matte_material.emission = Color.BLACK
                     matte_material.clearcoat = 0.0
+                    matte_material.clearcoat_roughness = 1.0
                     matte_material.anisotropy = 0.0
                     if matte_material is StandardMaterial3D:
                         var standard := matte_material as StandardMaterial3D
                         standard.metallic_texture = null
                         standard.roughness_texture = null
+                        standard.metallic_specular = 0.0
+                        standard.refraction_enabled = false
+                        standard.rim_enabled = false
+                        standard.clearcoat_enabled = false
                     mesh_instance.set_surface_override_material(surface_index, matte_material)
     for child in root.get_children():
         _make_model_matte(child)
