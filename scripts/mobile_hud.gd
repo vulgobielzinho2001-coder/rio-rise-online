@@ -401,11 +401,14 @@ func _on_joystick_gui_input(event: InputEvent) -> void:
     # O analógico também recebe os eventos pela própria área GUI, evitando
     # depender apenas do processamento global de toque em alguns Android.
     if event is InputEventScreenTouch:
-        if event.pressed:
+        # Não permita que um segundo dedo roube o controle do analógico.
+        # O primeiro toque já pode ter sido capturado por _input; nesse caso
+        # mantemos o mesmo índice e evitamos sobrescrever outro toque ativo.
+        if event.pressed and joystick_touch == -1:
             joystick_touch = event.index
             joystick_active = true
             _set_joystick(event.position)
-        elif event.index == joystick_touch:
+        elif not event.pressed and event.index == joystick_touch:
             joystick_touch = -1
             joystick_active = false
             if is_instance_valid(player):
