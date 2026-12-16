@@ -104,6 +104,8 @@ func toggle_drone() -> void:
         if is_instance_valid(active_drone):
             active_drone.queue_free()
         active_drone = null
+        touch_drone_vertical = 0.0
+        touch_direction = Vector2.ZERO
         if is_instance_valid(player_camera):
             player_camera.current = true
         RPState.notification.emit("Visão do drone encerrada.")
@@ -117,6 +119,8 @@ func toggle_drone() -> void:
     active_drone = Node3D.new()
     active_drone.name = "ReconDrone"
     get_tree().current_scene.add_child(active_drone)
+    touch_direction = Vector2.ZERO
+    touch_drone_vertical = 0.0
     active_drone.global_position = global_position + Vector3(0, 2.5, 0)
     _build_drone_model(active_drone)
     var drone_camera := Camera3D.new()
