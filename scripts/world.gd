@@ -422,7 +422,24 @@ func start_delivery() -> void:
     delivery_active = true
     if is_instance_valid(delivery_marker):
         delivery_marker.visible = true
-    RPState.notification.emit("Entrega aceita! Vá até o marcador verde para receber R$ 750.")
+    RPState.notification.emit("Entrega para " + _delivery_destination_name(delivery_index) + " aceita! Siga o marcador verde. Recompensa: R$ 750.")
+
+func _delivery_destination_name(index: int) -> String:
+    match index:
+        0:
+            return "Centro"
+        1:
+            return "Bairro Sul"
+        2:
+            return "Zona Comercial"
+        3:
+            return "Bairro Norte"
+        4:
+            return "Nova Aurora — Distrito Oeste"
+        5:
+            return "Nova Aurora — Distrito Leste"
+        _:
+            return "destino desconhecido"
 
 func _process(_delta: float) -> void:
     if not delivery_active:
@@ -436,9 +453,10 @@ func _process(_delta: float) -> void:
         delivery_active = false
         if is_instance_valid(delivery_marker):
             delivery_marker.visible = false
+        var completed_destination := _delivery_destination_name(delivery_index)
         RPState.complete_delivery(750)
         delivery_index = (delivery_index + 1) % delivery_targets.size()
-        RPState.notification.emit("Entrega concluída! Você recebeu R$ 750. Nova rota disponível.")
+        RPState.notification.emit("Entrega em " + completed_destination + " concluída! Você recebeu R$ 750.")
 
 func _make_residential_homes() -> void:
     var lots := [
