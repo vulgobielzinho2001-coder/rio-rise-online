@@ -1,0 +1,75 @@
+extends Node
+
+signal money_changed(amount: int)
+signal inventory_changed(items: Dictionary)
+signal notification(message: String)
+
+const SAVE_PATH := "user://rp_save.json"
+const CATALOG := {
+    "celular_basico": {"name": "Celular básico", "price": 800},
+    "caixa_som": {"name": "Caixa de som", "price": 1200},
+    "paredao": {"name": "Paredão", "price": 3500},
+    "drone_recon": {"name": "Drone de reconhecimento", "price": 4500}
+}
+
+var money: int = 5000
+var inventory: Dictionary = {}
+
+func _ready() -> void:
+    load_game()
+
+func add_money(amount: int) -> void:
+    if amount <= 0:
+        return
+    money += amount
+    money_changed.emit(money)
+    save_game()
+
+func purchase_item(item_id: String) -> bool:
+    if not CATALOG.has(item_id):
+        notification.emit("Produto não encontrado.")
+        return false
+    var item: Dictionary = CATALOG[item_id]
+    var price: int = int(item["price"])
+    if money < price:
+        notification.emit("Dinheiro insuficiente.")
+        return false
+    money -= price
+    inventory[item_id] = int(inventory.get(item_id, 0)) + 1
+    money_changed.emit(money)
+    inventory_changed.emit(inventory.duplicate(true))
+    notification.emit(str(item["name"]) + " comprado!")
+    save_game()
+    return true
+
+func get_inventory_count() -> int:
+    var total := 0
+    for amount in inventory.values():
+        total += int(amount)
+    return total
+
+func save_game() -> void:
+    var data := {"money": money, "inventory": inventory}
+    var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+    if file == null:
+        push_warning("Não foi possível salvar o progresso.")
+        return
+    file.store_string(JSON.stringify(data))
+    file.close()
+
+func load_game() -> void:
+    if not FileAccess.file_exists(SAVE_PATH):
+        return
+    var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+    if file == null:
+        return
+    var parsed: Variant = JSON.parse_string(file.get_as_text())
+    file.close()
+    if typeof(parsed) != TYPE_DICTIONARY:
+        return
+    money = maxi(0, int(parsed.get("money", money)))
+    var saved_inventory: Variant = parsed.get("inventory", {})
+    if typeof(saved_inventory) == TYPE_DICTIONARY:
+        inventory = saved_inventory
+    money_changed.emit(money)
+    inventory_changed.emit(inventory.duplicate(true))
