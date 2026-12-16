@@ -1428,7 +1428,7 @@ func repair_vehicle(player: CharacterBody3D) -> void:
     if RPState.vehicle_health >= 99.5:
         RPState.notification.emit("Seu carro já está em ótimo estado.")
         return
-    var missing_health := 100.0 - RPState.vehicle_health
+    var missing_health: float = 100.0 - float(RPState.vehicle_health)
     var price := maxi(1, ceili(missing_health * 12.0))
     if RPState.spend_money(price):
         player.repair_vehicle()
