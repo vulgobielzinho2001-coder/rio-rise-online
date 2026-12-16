@@ -20,6 +20,8 @@ var money: int = 5000
 var inventory: Dictionary = {}
 var deliveries_completed: int = 0
 var delivery_earnings: int = 0
+var jobs_completed: int = 0
+var job_earnings: int = 0
 var bank_balance: int = 0
 var bank_transactions: Array = []
 var parked_car_position := Vector3(0, 0, 4)
@@ -67,6 +69,31 @@ func complete_delivery(reward: int = -1) -> int:
     delivery_earnings += final_reward
     add_money(final_reward)
     return final_reward
+
+func get_job_career_rank() -> String:
+    if jobs_completed >= 60:
+        return "Lenda do Trabalho"
+    if jobs_completed >= 30:
+        return "Especialista"
+    if jobs_completed >= 15:
+        return "Profissional"
+    if jobs_completed >= 5:
+        return "Trabalhador"
+    return "Novato"
+
+func get_job_career_progress() -> String:
+    if jobs_completed >= 60:
+        return "Nível máximo"
+    var next_goal := 5 if jobs_completed < 5 else 15 if jobs_completed < 15 else 30 if jobs_completed < 30 else 60
+    return str(jobs_completed) + "/" + str(next_goal) + " serviços para o próximo nível"
+
+func complete_pedestrian_job(reward: int) -> String:
+    if reward <= 0:
+        return get_job_career_rank()
+    jobs_completed = mini(1000000, jobs_completed + 1)
+    job_earnings = mini(MAX_CURRENCY, job_earnings + reward)
+    add_money(reward)
+    return get_job_career_rank() + " — " + get_job_career_progress()
 
 func deposit_money(amount: int) -> bool:
     if amount <= 0 or money < amount:
@@ -144,6 +171,8 @@ func apply_network_profile(profile: Dictionary, message: String = "") -> void:
             bank_transactions.pop_back()
     deliveries_completed = maxi(0, int(profile.get("deliveries_completed", deliveries_completed)))
     delivery_earnings = maxi(0, int(profile.get("delivery_earnings", delivery_earnings)))
+    jobs_completed = clampi(int(profile.get("jobs_completed", jobs_completed)), 0, 1000000)
+    job_earnings = clampi(int(profile.get("job_earnings", job_earnings)), 0, MAX_CURRENCY)
     owns_home = bool(profile.get("owns_home", owns_home))
     family_name = str(profile.get("family_name", family_name))
     family_treasury = maxi(0, int(profile.get("family_treasury", family_treasury)))
@@ -162,7 +191,7 @@ func get_inventory_count() -> int:
     return total
 
 func save_game() -> void:
-    var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings, "bank_balance": bank_balance, "bank_transactions": bank_transactions, "parked_car_position": [parked_car_position.x, parked_car_position.y, parked_car_position.z], "player_position": [player_position.x, player_position.y, player_position.z], "vehicle_fuel": vehicle_fuel, "vehicle_health": vehicle_health, "garage_car_stored": garage_car_stored, "owns_home": owns_home, "family_name": family_name, "family_treasury": family_treasury}
+    var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings, "jobs_completed": jobs_completed, "job_earnings": job_earnings, "bank_balance": bank_balance, "bank_transactions": bank_transactions, "parked_car_position": [parked_car_position.x, parked_car_position.y, parked_car_position.z], "player_position": [player_position.x, player_position.y, player_position.z], "vehicle_fuel": vehicle_fuel, "vehicle_health": vehicle_health, "garage_car_stored": garage_car_stored, "owns_home": owns_home, "family_name": family_name, "family_treasury": family_treasury}
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
         push_warning("Não foi possível salvar o progresso.")
@@ -176,6 +205,8 @@ func save_game() -> void:
             "inventory": inventory.duplicate(true),
             "deliveries_completed": deliveries_completed,
             "delivery_earnings": delivery_earnings,
+            "jobs_completed": jobs_completed,
+            "job_earnings": job_earnings,
             "owns_home": owns_home,
             "family_name": family_name,
             "family_treasury": family_treasury
@@ -200,6 +231,8 @@ func load_game() -> void:
     family_treasury = clampi(int(parsed.get("family_treasury", 0)), 0, MAX_CURRENCY)
     deliveries_completed = maxi(0, int(parsed.get("deliveries_completed", 0)))
     delivery_earnings = maxi(0, int(parsed.get("delivery_earnings", 0)))
+    jobs_completed = clampi(int(parsed.get("jobs_completed", 0)), 0, 1000000)
+    job_earnings = clampi(int(parsed.get("job_earnings", 0)), 0, MAX_CURRENCY)
     bank_balance = clampi(int(parsed.get("bank_balance", 0)), 0, MAX_CURRENCY)
     var saved_transactions: Variant = parsed.get("bank_transactions", [])
     if typeof(saved_transactions) == TYPE_ARRAY:
