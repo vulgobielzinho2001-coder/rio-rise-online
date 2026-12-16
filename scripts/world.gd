@@ -110,6 +110,17 @@ func _make_nova_aurora() -> void:
     _building(Vector3(0, 5, 174), Vector3(22, 10, 14), Color(0.70, 0.74, 0.68), -1.0)
     _building(Vector3(30, 4, 174), Vector3(18, 8, 14), Color(0.75, 0.71, 0.63), -1.0)
 
+    # Posto de combustível de Nova Aurora.
+    _box(self, Vector3(-49, 0.035, 116), Vector3(24, 0.12, 22), Color(0.42, 0.43, 0.41))
+    _box(self, Vector3(-49, 4.0, 116), Vector3(18, 0.45, 14), Color(0.82, 0.18, 0.12))
+    for post_x in [-56.0, -42.0]:
+        for post_z in [111.0, 121.0]:
+            _box(self, Vector3(post_x, 2.0, post_z), Vector3(0.35, 4.0, 0.35), Color(0.78, 0.78, 0.72))
+    for pump_x in [-54.0, -46.0]:
+        _box(self, Vector3(pump_x, 1.0, 116), Vector3(1.0, 2.0, 0.8), Color(0.82, 0.82, 0.78))
+        _box(self, Vector3(pump_x, 1.45, 115.55), Vector3(0.72, 0.55, 0.08), Color(0.12, 0.28, 0.34))
+    _label(self, Vector3(-49, 5.0, 108.7), "POSTO NOVA AURORA", 22, Color(1.0, 0.91, 0.68))
+
     # Praça com jardim, bancos e fonte decorativa.
     _box(self, Vector3(61, 0.035, 151), Vector3(34, 0.12, 34), Color(0.66, 0.63, 0.53))
     _box(self, Vector3(61, 0.12, 151), Vector3(9, 0.18, 9), Color(0.42, 0.58, 0.62))
@@ -566,6 +577,21 @@ func _make_bank_atm() -> void:
     _box(self, Vector3(43.0, 1.15, 112.6), Vector3(2.0, 2.3, 0.45), Color(0.18, 0.22, 0.25))
     _box(self, Vector3(43.0, 1.65, 112.32), Vector3(1.35, 0.75, 0.08), Color(0.12, 0.48, 0.55))
     _label(self, Vector3(43.0, 2.35, 112.2), "ATM", 18, Color(1, 1, 1))
+
+func is_near_gas_station(player: CharacterBody3D) -> bool:
+    var player_flat := Vector2(player.global_position.x, player.global_position.z)
+    return player_flat.distance_to(Vector2(-49.0, 116.0)) <= 10.0
+
+func refuel_vehicle(player: CharacterBody3D) -> void:
+    if not is_near_gas_station(player):
+        RPState.notification.emit("Vá até o posto de combustível de Nova Aurora.")
+        return
+    if player.vehicle_fuel >= 99.5:
+        RPState.notification.emit("O tanque já está cheio.")
+        return
+    if RPState.spend_money(300):
+        player.refill_vehicle_fuel()
+        RPState.notification.emit("Tanque abastecido! R$ 300 pagos.")
 
 func is_near_bank(player: CharacterBody3D) -> bool:
     var player_flat := Vector2(player.global_position.x, player.global_position.z)
