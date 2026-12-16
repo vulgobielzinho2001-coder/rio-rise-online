@@ -2,6 +2,7 @@ extends Node
 
 signal money_changed(amount: int)
 signal inventory_changed(items: Dictionary)
+signal bank_changed(balance: int, transactions: Array)
 signal notification(message: String)
 
 const SAVE_PATH := "user://rp_save.json"
@@ -17,6 +18,7 @@ var inventory: Dictionary = {}
 var deliveries_completed: int = 0
 var delivery_earnings: int = 0
 var bank_balance: int = 0
+var bank_transactions: Array = []
 
 func _ready() -> void:
     load_game()
@@ -41,7 +43,9 @@ func deposit_money(amount: int) -> bool:
         return false
     money -= amount
     bank_balance += amount
+    _record_bank_transaction("Depósito", amount)
     money_changed.emit(money)
+    bank_changed.emit(bank_balance, bank_transactions.duplicate(true))
     notification.emit("Depósito realizado: R$ " + str(amount))
     save_game()
     return true
@@ -52,10 +56,17 @@ func withdraw_money(amount: int) -> bool:
         return false
     bank_balance -= amount
     money += amount
+    _record_bank_transaction("Saque", amount)
     money_changed.emit(money)
+    bank_changed.emit(bank_balance, bank_transactions.duplicate(true))
     notification.emit("Saque realizado: R$ " + str(amount))
     save_game()
     return true
+
+func _record_bank_transaction(kind: String, amount: int) -> void:
+    bank_transactions.push_front({"type": kind, "amount": amount, "balance": bank_balance})
+    while bank_transactions.size() > 10:
+        bank_transactions.pop_back()
 
 func purchase_item(item_id: String) -> bool:
     if not CATALOG.has(item_id):
@@ -70,6 +81,7 @@ func purchase_item(item_id: String) -> bool:
     inventory[item_id] = int(inventory.get(item_id, 0)) + 1
     money_changed.emit(money)
     inventory_changed.emit(inventory.duplicate(true))
+    bank_changed.emit(bank_balance, bank_transactions.duplicate(true))
     notification.emit(str(item["name"]) + " comprado!")
     save_game()
     return true
@@ -81,7 +93,7 @@ func get_inventory_count() -> int:
     return total
 
 func save_game() -> void:
-    var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings, "bank_balance": bank_balance}
+    var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings, "bank_balance": bank_balance, "bank_transactions": bank_transactions}
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
         push_warning("Não foi possível salvar o progresso.")
@@ -103,6 +115,9 @@ func load_game() -> void:
     deliveries_completed = maxi(0, int(parsed.get("deliveries_completed", 0)))
     delivery_earnings = maxi(0, int(parsed.get("delivery_earnings", 0)))
     bank_balance = maxi(0, int(parsed.get("bank_balance", 0)))
+    var saved_transactions: Variant = parsed.get("bank_transactions", [])
+    if typeof(saved_transactions) == TYPE_ARRAY:
+        bank_transactions = saved_transactions
     var saved_inventory: Variant = parsed.get("inventory", {})
     if typeof(saved_inventory) == TYPE_DICTIONARY:
         inventory = saved_inventory
