@@ -20,7 +20,13 @@ var territory_war_blink := 0.0
 func _ready() -> void:
     var saved_player := get_node_or_null("Player") as CharacterBody3D
     if saved_player != null:
-        saved_player.global_position = RPState.player_position
+        # Um save antigo pode ter gravado o centro do personagem dentro do chão.
+        # Mantém o jogador acima do piso para a cápsula de colisão iniciar livre.
+        var spawn_position: Vector3 = RPState.player_position
+        spawn_position.y = maxf(spawn_position.y, 1.0)
+        if absf(spawn_position.x) > 90.0 or spawn_position.z < -140.0 or spawn_position.z > 190.0:
+            spawn_position = Vector3(0.0, 1.0, 0.0)
+        saved_player.global_position = spawn_position
         saved_player.velocity = Vector3.ZERO
     _make_environment()
     _make_ground()
