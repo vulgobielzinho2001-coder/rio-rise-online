@@ -289,7 +289,7 @@ func _make_house_interior() -> void:
     _label(self, center + Vector3(-5.2, 2.3, 6.8), "BANHEIRO", 18, Color(0.25, 0.20, 0.16))
 
 
-var car_position := Vector3(0, 0.0, 14)
+var car_position := Vector3(0, 0.0, 4)
 var car_in_use := false
 
 func _make_parked_car() -> void:
