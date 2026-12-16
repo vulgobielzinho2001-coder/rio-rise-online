@@ -6,7 +6,7 @@ signal bank_changed(balance: int, transactions: Array)
 signal family_changed(name: String, treasury: int)
 signal notification(message: String)
 
-const SAVE_PATH := "user://rp_save.json"
+var save_path := "user://rp_save.json"\nvar active_account := ""\nvar character_name := ""\nvar character_style := "Estilo casual"
 const MAX_CURRENCY := 2000000000
 const MAX_ITEM_COUNT := 999
 const CATALOG := {
@@ -39,7 +39,34 @@ var family_treasury := 0
 func _ready() -> void:
     load_game()
 
-func add_money(amount: int) -> void:
+\nfunc set_active_account(username: String) -> void:
+    active_account = username.strip_edges().to_lower()
+    save_path = "user://rp_save_" + active_account + ".json"
+    money = 5000
+    inventory.clear()
+    deliveries_completed = 0
+    delivery_earnings = 0
+    jobs_completed = 0
+    job_earnings = 0
+    daily_reward_last_claim = ""
+    daily_reward_streak = 0
+    daily_reward_total = 0
+    bank_balance = 0
+    bank_transactions.clear()
+    parked_car_position = Vector3(0, 0, 4)
+    player_position = Vector3(0, 1, 0)
+    vehicle_fuel = 100.0
+    vehicle_health = 100.0
+    garage_car_stored = false
+    owns_home = false
+    family_name = ""
+    family_treasury = 0
+    load_game()
+    money_changed.emit(money)
+    inventory_changed.emit(inventory.duplicate(true))
+    bank_changed.emit(bank_balance, bank_transactions.duplicate(true))
+    family_changed.emit(family_name, family_treasury)
+\nfunc add_money(amount: int) -> void:
     if amount <= 0:
         return
     money = mini(MAX_CURRENCY, money + amount)
@@ -219,7 +246,7 @@ func get_inventory_count() -> int:
 
 func save_game() -> void:
     var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings, "jobs_completed": jobs_completed, "job_earnings": job_earnings, "daily_reward_last_claim": daily_reward_last_claim, "daily_reward_streak": daily_reward_streak, "daily_reward_total": daily_reward_total, "bank_balance": bank_balance, "bank_transactions": bank_transactions, "parked_car_position": [parked_car_position.x, parked_car_position.y, parked_car_position.z], "player_position": [player_position.x, player_position.y, player_position.z], "vehicle_fuel": vehicle_fuel, "vehicle_health": vehicle_health, "garage_car_stored": garage_car_stored, "owns_home": owns_home, "family_name": family_name, "family_treasury": family_treasury}
-    var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+    var file := FileAccess.open(save_path, FileAccess.WRITE)
     if file == null:
         push_warning("Não foi possível salvar o progresso.")
         return
@@ -240,9 +267,9 @@ func save_game() -> void:
         })
 
 func load_game() -> void:
-    if not FileAccess.file_exists(SAVE_PATH):
+    if not FileAccess.file_exists(save_path):
         return
-    var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+    var file := FileAccess.open(save_path, FileAccess.READ)
     if file == null:
         return
     var parsed: Variant = JSON.parse_string(file.get_as_text())
