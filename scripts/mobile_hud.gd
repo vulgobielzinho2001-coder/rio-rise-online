@@ -142,8 +142,9 @@ func _build_ui() -> void:
     joystick.position = Vector2(24, -184)
     joystick.size = Vector2(160, 160)
     joystick.custom_minimum_size = Vector2(160, 160)
-    joystick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    joystick.mouse_filter = Control.MOUSE_FILTER_STOP
     joystick.set_script(load("res://scripts/virtual_joystick.gd"))
+    joystick.gui_input.connect(_on_joystick_gui_input)
     root.add_child(joystick)
 
     var camera_look_area := Control.new()
@@ -324,6 +325,32 @@ func _input(event: InputEvent) -> void:
     elif event is InputEventScreenDrag and event.index == joystick_touch:
         var drag_local: Vector2 = joystick_control.get_global_transform_with_canvas().affine_inverse() * event.position
         _set_joystick(drag_local)
+
+func _on_joystick_gui_input(event: InputEvent) -> void:
+    # O analógico também recebe os eventos pela própria área GUI, evitando
+    # depender apenas do processamento global de toque em alguns Android.
+    if event is InputEventScreenTouch:
+        if event.pressed:
+            joystick_touch = event.index
+            joystick_active = true
+            _set_joystick(event.position)
+        elif event.index == joystick_touch:
+            joystick_touch = -1
+            joystick_active = false
+            if is_instance_valid(player):
+                player.touch_direction = Vector2.ZERO
+                player.set_drone_vertical(0.0)
+    elif event is InputEventScreenDrag and event.index == joystick_touch:
+        _set_joystick(event.position)
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        joystick_active = event.pressed
+        if event.pressed:
+            _set_joystick(event.position)
+        elif is_instance_valid(player):
+            player.touch_direction = Vector2.ZERO
+            player.set_drone_vertical(0.0)
+    elif event is InputEventMouseMotion and joystick_active:
+        _set_joystick(event.position)
 
 func _on_joystick_input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
