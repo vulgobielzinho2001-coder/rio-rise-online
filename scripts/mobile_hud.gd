@@ -15,6 +15,7 @@ var joystick_radius := 76.0
 var minimap: Control
 var career_panel: PanelContainer
 var career_stats_label: Label
+var daily_reward_button: Button
 var bank_panel: PanelContainer
 var bank_balance_label: Label
 var bank_history_label: Label
@@ -462,7 +463,7 @@ func _build_career(root: Control) -> void:
     career_panel = PanelContainer.new()
     career_panel.set_anchors_preset(Control.PRESET_CENTER)
     career_panel.position = Vector2(-170, -115)
-    career_panel.custom_minimum_size = Vector2(340, 230)
+    career_panel.custom_minimum_size = Vector2(340, 310)
     career_panel.visible = false
     root.add_child(career_panel)
 
@@ -479,10 +480,23 @@ func _build_career(root: Control) -> void:
     career_stats_label.add_theme_font_size_override("font_size", 18)
     layout.add_child(career_stats_label)
 
+    daily_reward_button = Button.new()
+    daily_reward_button.text = "RESGATAR BÔNUS DIÁRIO"
+    daily_reward_button.custom_minimum_size.y = 46
+    daily_reward_button.pressed.connect(_claim_daily_reward)
+    layout.add_child(daily_reward_button)
+
     var close_button := Button.new()
     close_button.text = "FECHAR"
     close_button.pressed.connect(func(): career_panel.visible = false)
     layout.add_child(close_button)
+    _update_career()
+
+func _claim_daily_reward() -> void:
+    if multiplayer.multiplayer_peer != null:
+        RPState.notification.emit("O bônus diário ficará disponível no modo offline nesta versão.")
+        return
+    RPState.claim_daily_reward()
     _update_career()
 
 func _toggle_career() -> void:
@@ -521,7 +535,12 @@ func _update_career() -> void:
 
     var service_rank: String = RPState.get_job_career_rank()
     var service_progress: String = RPState.get_job_career_progress()
-    career_stats_label.text = "CARREIRA DE ENTREGADOR\n" + delivery_progress + "\nEntregas concluídas: " + str(deliveries) + "\nGanhos com entregas: R$ " + str(RPState.delivery_earnings) + "\n\nCARREIRA DE SERVIÇOS URBANOS\nClassificação: " + service_rank + "\n" + service_progress + "\nServiços concluídos: " + str(RPState.jobs_completed) + "\nGanhos com serviços: R$ " + str(RPState.job_earnings) + "\n\nSaldo atual: R$ " + str(RPState.money)
+    var daily_status := "Bônus diário: disponível — R$ " + str(RPState.get_daily_reward_amount()) if RPState.can_claim_daily_reward() else "Bônus diário: já resgatado hoje"
+    career_stats_label.text = "CARREIRA DE ENTREGADOR\\n" + delivery_progress + "\\nEntregas concluídas: " + str(deliveries) + "\\nGanhos com entregas: R$ " + str(RPState.delivery_earnings) + "\\n\\nCARREIRA DE SERVIÇOS URBANOS\\nClassificação: " + service_rank + "\\n" + service_progress + "\\nServiços concluídos: " + str(RPState.jobs_completed) + "\\nGanhos com serviços: R$ " + str(RPState.job_earnings) + "\\n\\n" + daily_status + "\\nSequência: " + str(RPState.daily_reward_streak + 1 if RPState.daily_reward_last_claim != "" else 0) + "/7 dias | Total recebido: R$ " + str(RPState.daily_reward_total) + "\\n\\nSaldo atual: R$ " + str(RPState.money)
+    if is_instance_valid(daily_reward_button):
+        daily_reward_button.disabled = not RPState.can_claim_daily_reward() or multiplayer.multiplayer_peer != null
+        daily_reward_button.text = "BÔNUS DISPONÍVEL" if RPState.can_claim_daily_reward() else "VOLTE AMANHÃ"
+
 
 func _build_bank(root: Control) -> void:
     bank_panel = PanelContainer.new()
