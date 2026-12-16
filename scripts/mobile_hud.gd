@@ -30,7 +30,11 @@ func _process(_delta: float) -> void:
     if is_instance_valid(clock_label):
         clock_label.text = "HORÁRIO: " + str(world.call("get_clock_text"))
     _update_navigation_status()
-    if bool(world.get("delivery_active")):
+    if bool(world.get("npc_job_active")):
+        var job_target: Vector3 = world.get("npc_job_target")
+        var job_distance := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(job_target.x, job_target.z))
+        mission_status_label.text = "TRABALHO: " + str(world.get("npc_job_name")) + " | " + str(roundi(job_distance)) + " m | R$ " + str(world.get("npc_job_reward"))
+    elif bool(world.get("delivery_active")):
         var target: Vector3 = world.get("delivery_target")
         var distance := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(target.x, target.z))
         var destination: String = world.call("get_delivery_destination_name")
@@ -137,6 +141,7 @@ func _build_ui() -> void:
     _add_action_button(root, "REPARAR", Vector2(-250, -655), "repair")
     _add_action_button(root, "COMPRAR CASA", Vector2(-105, -655), "home")
     _add_action_button(root, "CONVERSAR", Vector2(-105, -730), "talk")
+    _add_action_button(root, "TRABALHO", Vector2(-250, -730), "job")
     _build_minimap(root)
     _build_shop(root)
     _build_career(root)
@@ -190,6 +195,8 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
             button.pressed.connect(_buy_home)
         "talk":
             button.pressed.connect(_talk_to_pedestrian)
+        "job":
+            button.pressed.connect(_start_pedestrian_job)
 
 func _build_shop(root: Control) -> void:
     shop_panel = PanelContainer.new()
@@ -293,6 +300,10 @@ func _toggle_car() -> void:
 func _toggle_garage() -> void:
     if is_instance_valid(player) and is_instance_valid(world):
         world.call("toggle_garage", player)
+
+func _start_pedestrian_job() -> void:
+    if is_instance_valid(player) and is_instance_valid(world):
+        world.call("start_pedestrian_job", player)
 
 func _talk_to_pedestrian() -> void:
     if is_instance_valid(player) and is_instance_valid(world):
@@ -629,6 +640,9 @@ func _update_navigation_status() -> void:
     if bool(world.get("navigation_active")):
         target = world.get("navigation_target")
         destination = str(world.get("navigation_target_name"))
+    elif bool(world.get("npc_job_active")):
+        target = world.get("npc_job_target")
+        destination = str(world.get("npc_job_name"))
     elif bool(world.get("delivery_active")):
         target = world.get("delivery_target")
         destination = str(world.call("get_delivery_destination_name"))
