@@ -464,6 +464,41 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
             success = true
         else:
             message = "Saldo bancário insuficiente."
+    elif action == "transfer" and amount > 0 and amount <= 1000000:
+        var recipient_peer := 0
+        var recipient_name := item_id.strip_edges().to_lower()
+        for candidate in peer_names.keys():
+            var candidate_id := int(candidate)
+            var candidate_name := str(account_names.get(candidate_id, player_name if candidate_id == 1 else peer_names[candidate])).to_lower()
+            if candidate_name == recipient_name and candidate_id != peer_id and server_profiles.has(candidate_id):
+                if candidate_id == 1 or account_names.has(candidate_id):
+                    recipient_peer = candidate_id
+                    break
+        if recipient_peer == 0:
+            message = "Jogador não encontrado ou está offline."
+        elif bank < amount:
+            message = "Saldo bancário insuficiente para a transferência."
+        else:
+            var recipient_profile: Dictionary = server_profiles[recipient_peer].duplicate(true)
+            var recipient_bank := int(recipient_profile.get("bank_balance", 0))
+            bank -= amount
+            recipient_bank += amount
+            transactions.push_front({"type": "Transferência enviada: " + recipient_name, "amount": amount, "balance": bank})
+            var recipient_transactions: Array = recipient_profile.get("bank_transactions", []).duplicate(true)
+            recipient_transactions.push_front({"type": "Transferência recebida: " + str(account_names.get(peer_id, player_name)), "amount": amount, "balance": recipient_bank})
+            while recipient_transactions.size() > 10:
+                recipient_transactions.pop_back()
+            recipient_profile["bank_balance"] = recipient_bank
+            recipient_profile["bank_transactions"] = recipient_transactions
+            server_profiles[recipient_peer] = recipient_profile
+            _persist_peer_profile(recipient_peer)
+            var recipient_message := "Você recebeu R$ " + str(amount) + " de " + str(account_names.get(peer_id, player_name)) + "."
+            if recipient_peer == 1:
+                RPState.apply_network_profile(recipient_profile, recipient_message)
+            else:
+                rpc_id(recipient_peer, "receive_economy_result", recipient_profile, recipient_message)
+            message = "Transferência enviada: R$ " + str(amount) + " para " + recipient_name + "."
+            success = true
     if success:
         while transactions.size() > 10:
             transactions.pop_back()
