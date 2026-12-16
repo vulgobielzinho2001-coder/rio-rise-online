@@ -12,6 +12,7 @@ func _ready() -> void:
     _make_streets()
     _make_neighborhood()
     _make_shop_interior()
+    _make_house_interior()
 
 func _make_environment() -> void:
     var sun := DirectionalLight3D.new()
@@ -219,3 +220,67 @@ func toggle_shop(player: CharacterBody3D) -> void:
 
 func notification_shop(message: String) -> void:
     RPState.notification.emit(message)
+
+
+var player_building_return := Vector3.ZERO
+var active_building := ""
+
+func toggle_nearby_building(player: CharacterBody3D) -> void:
+    if active_building != "":
+        player.global_position = player_building_return
+        player.velocity = Vector3.ZERO
+        var exited := active_building
+        active_building = ""
+        RPState.notification.emit("Você saiu de " + exited + ".")
+        return
+    var shop_door := Vector3(82, 0, 68)
+    var house_door := Vector3(-82, 0, 68)
+    var player_flat := Vector2(player.global_position.x, player.global_position.z)
+    if player_flat.distance_to(Vector2(shop_door.x, shop_door.z)) <= 5.0:
+        player_building_return = player.global_position
+        player.global_position = Vector3(82, 1.0, 68)
+        active_building = "a loja de eletrônicos"
+        player.velocity = Vector3.ZERO
+        RPState.notification.emit("Bem-vindo à loja de eletrônicos.")
+    elif player_flat.distance_to(Vector2(house_door.x, house_door.z)) <= 5.0:
+        player_building_return = player.global_position
+        player.global_position = Vector3(-82, 1.0, 68)
+        active_building = "a casa"
+        player.velocity = Vector3.ZERO
+        RPState.notification.emit("Você entrou em casa.")
+    else:
+        RPState.notification.emit("Chegue perto da porta da loja ou da casa para entrar.")
+
+func _make_house_interior() -> void:
+    var center := Vector3(-82, 0, 78)
+    var wall := Color(0.82, 0.78, 0.68)
+    var floor := Color(0.56, 0.48, 0.37)
+    _solid_box(self, center + Vector3(0, -0.15, 0), Vector3(18, 0.3, 18), floor)
+    _solid_box(self, center + Vector3(-8.8, 2.0, 0), Vector3(0.4, 4.0, 18), wall)
+    _solid_box(self, center + Vector3(8.8, 2.0, 0), Vector3(0.4, 4.0, 18), wall)
+    _solid_box(self, center + Vector3(0, 2.0, 8.8), Vector3(18, 4.0, 0.4), wall)
+    _solid_box(self, center + Vector3(-5.1, 2.0, -8.8), Vector3(7.8, 4.0, 0.4), wall)
+    _solid_box(self, center + Vector3(5.1, 2.0, -8.8), Vector3(7.8, 4.0, 0.4), wall)
+    _box(self, center + Vector3(0, 4.05, 0), Vector3(18, 0.25, 18), Color(0.35, 0.34, 0.31))
+    _box(self, center + Vector3(0, 0.025, 0), Vector3(17.5, 0.05, 17.5), Color(0.66, 0.58, 0.45))
+    _label(self, center + Vector3(0, 3.45, -8.5), "CASA RP", 30, Color(0.28, 0.19, 0.12))
+    # Sala: sofá, mesa de centro e televisão.
+    _solid_box(self, center + Vector3(-4.7, 0.65, -3.0), Vector3(3.8, 1.3, 1.3), Color(0.34, 0.22, 0.16))
+    _solid_box(self, center + Vector3(-2.0, 0.45, 0.0), Vector3(2.0, 0.9, 1.2), Color(0.42, 0.27, 0.16))
+    _box(self, center + Vector3(-7.6, 1.8, -3.0), Vector3(0.15, 1.4, 2.2), Color(0.08, 0.09, 0.10))
+    # Cozinha: bancada, pia e armários.
+    _solid_box(self, center + Vector3(4.7, 0.65, -4.8), Vector3(5.0, 1.3, 1.1), Color(0.42, 0.40, 0.36))
+    _box(self, center + Vector3(4.7, 1.34, -4.8), Vector3(5.1, 0.12, 1.2), Color(0.72, 0.72, 0.68))
+    _solid_box(self, center + Vector3(4.8, 1.9, -7.2), Vector3(4.8, 0.8, 0.55), Color(0.55, 0.36, 0.22))
+    # Quarto: cama e criado-mudo.
+    _solid_box(self, center + Vector3(4.8, 0.45, 2.4), Vector3(3.6, 0.9, 4.0), Color(0.36, 0.39, 0.53))
+    _box(self, center + Vector3(4.8, 0.96, 2.4), Vector3(3.5, 0.16, 3.9), Color(0.84, 0.82, 0.75))
+    _solid_box(self, center + Vector3(7.0, 0.5, 5.2), Vector3(1.0, 1.0, 1.0), Color(0.39, 0.25, 0.15))
+    # Banheiro: box do chuveiro, pia e vaso.
+    _solid_box(self, center + Vector3(-5.2, 0.55, 5.5), Vector3(3.2, 1.1, 3.0), Color(0.72, 0.77, 0.78))
+    _solid_box(self, center + Vector3(-7.0, 0.45, 2.8), Vector3(1.0, 0.9, 1.0), Color(0.88, 0.88, 0.84))
+    _solid_box(self, center + Vector3(-3.4, 0.55, 6.7), Vector3(1.2, 1.1, 0.8), Color(0.91, 0.91, 0.87))
+    _label(self, center + Vector3(-4.5, 2.3, -1.0), "SALA", 18, Color(0.25, 0.20, 0.16))
+    _label(self, center + Vector3(4.7, 2.3, -6.2), "COZINHA", 18, Color(0.25, 0.20, 0.16))
+    _label(self, center + Vector3(4.8, 2.3, 4.8), "QUARTO", 18, Color(0.25, 0.20, 0.16))
+    _label(self, center + Vector3(-5.2, 2.3, 6.8), "BANHEIRO", 18, Color(0.25, 0.20, 0.16))
