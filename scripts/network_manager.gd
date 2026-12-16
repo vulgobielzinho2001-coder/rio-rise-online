@@ -236,7 +236,8 @@ func _local_profile_snapshot() -> Dictionary:
         "bank_balance": int(RPState.bank_balance),
         "inventory": RPState.inventory.duplicate(true),
         "deliveries_completed": int(RPState.deliveries_completed),
-        "delivery_earnings": int(RPState.delivery_earnings)
+        "delivery_earnings": int(RPState.delivery_earnings),
+        "bank_transactions": RPState.bank_transactions.duplicate(true)
     }
 
 func publish_profile_snapshot(profile: Dictionary) -> void:
@@ -259,7 +260,8 @@ func _sanitize_profile(profile: Dictionary) -> Dictionary:
         "bank_balance": clampi(int(profile.get("bank_balance", 0)), 0, 2000000000),
         "inventory": safe_inventory,
         "deliveries_completed": clampi(int(profile.get("deliveries_completed", 0)), 0, 1000000),
-        "delivery_earnings": clampi(int(profile.get("delivery_earnings", 0)), 0, 2000000000)
+        "delivery_earnings": clampi(int(profile.get("delivery_earnings", 0)), 0, 2000000000),
+        "bank_transactions": profile.get("bank_transactions", []).duplicate(true) if typeof(profile.get("bank_transactions", [])) == TYPE_ARRAY else []
     }
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -299,16 +301,23 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
     var transactions: Array = profile.get("bank_transactions", []).duplicate(true)
     var message := "Operação inválida."
     var success := false
+    var position_data: Dictionary = peer_positions.get(peer_id, {})
+    var player_position: Vector3 = position_data.get("position", Vector3(9999, 0, 9999))
     if action == "purchase" and RPState.CATALOG.has(item_id):
-        var product: Dictionary = RPState.CATALOG[item_id]
-        var price := int(product.get("price", 0))
-        if price > 0 and wallet >= price:
-            wallet -= price
-            items[item_id] = int(items.get(item_id, 0)) + 1
-            message = str(product.get("name", item_id)) + " comprado!"
-            success = true
+        if Vector2(player_position.x, player_position.z).distance_to(Vector2(82.0, 68.0)) > 20.0:
+            message = "Aproxime-se da loja de eletrônicos para comprar."
         else:
-            message = "Dinheiro insuficiente."
+            var product: Dictionary = RPState.CATALOG[item_id]
+            var price := int(product.get("price", 0))
+            if price > 0 and wallet >= price:
+                wallet -= price
+                items[item_id] = int(items.get(item_id, 0)) + 1
+                message = str(product.get("name", item_id)) + " comprado!"
+                success = true
+            else:
+                message = "Dinheiro insuficiente."
+    elif (action == "deposit" or action == "withdraw") and Vector2(player_position.x, player_position.z).distance_to(Vector2(43.0, 112.6)) > 5.0:
+        message = "Aproxime-se do caixa eletrônico para realizar a operação."
     elif action == "deposit" and amount > 0 and amount <= 1000000:
         if wallet >= amount:
             wallet -= amount
