@@ -140,3 +140,12 @@ O APK ainda não foi gerado nem validado. A compilação será feita depois que 
 - Pontuação por presença de membros de família na zona: um ponto por membro a cada cinco segundos, validado pelo servidor a partir das posições sincronizadas.
 - Placar de famílias sincronizado aos clientes e exibido no HUD.
 - Esta primeira etapa ainda não implementa eliminações, premiação automática, carregamento de contêineres, caixas ou veículos de família. O horário depende do relógio local do anfitrião; servidor dedicado com fuso configurado será necessário para horário global consistente.
+
+
+### Limites adicionais da economia online
+
+- O servidor recusa compras que ultrapassem 999 unidades do mesmo produto por jogador.
+- Depósitos verificam o limite máximo do saldo bancário antes de debitar a carteira; saques verificam o limite da carteira antes de debitar o banco.
+- Transferências recusam créditos que fariam o saldo bancário do destinatário ultrapassar R$ 2 bilhões.
+- O cofre familiar verifica o limite de saldo tanto em contribuições quanto em retiradas.
+- Essas validações reduzem inconsistências por valores extremos, mas não substituem testes de rede com vários clientes nem uma auditoria completa contra trapaças.
