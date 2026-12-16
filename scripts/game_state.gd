@@ -119,6 +119,8 @@ func apply_network_profile(profile: Dictionary, message: String = "") -> void:
     if typeof(incoming_inventory) == TYPE_DICTIONARY:
         inventory = incoming_inventory.duplicate(true)
     bank_transactions = profile.get("bank_transactions", bank_transactions).duplicate(true)
+    deliveries_completed = maxi(0, int(profile.get("deliveries_completed", deliveries_completed)))
+    delivery_earnings = maxi(0, int(profile.get("delivery_earnings", delivery_earnings)))
     money_changed.emit(money)
     inventory_changed.emit(inventory.duplicate(true))
     bank_changed.emit(bank_balance, bank_transactions.duplicate(true))
