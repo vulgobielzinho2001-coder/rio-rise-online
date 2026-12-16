@@ -26,6 +26,7 @@ var phone_panel: PanelContainer
 var navigation_panel: PanelContainer
 var navigation_status_label: Label
 var territory_war_label: Label
+var action_button_index := 0
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(mission_status_label) or not is_instance_valid(world) or not is_instance_valid(player):
@@ -147,9 +148,9 @@ func _build_ui() -> void:
     var camera_look_area := Control.new()
     camera_look_area.name = "CameraLookArea"
     camera_look_area.anchor_left = 0.54
-    camera_look_area.anchor_top = 0.20
+    camera_look_area.anchor_top = 0.16
     camera_look_area.anchor_right = 0.98
-    camera_look_area.anchor_bottom = 0.62
+    camera_look_area.anchor_bottom = 0.36
     camera_look_area.mouse_filter = Control.MOUSE_FILTER_STOP
     camera_look_area.gui_input.connect(_on_camera_look_input)
     root.add_child(camera_look_area)
@@ -182,11 +183,21 @@ func _build_ui() -> void:
 
 func _add_action_button(root: Control, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
-    button.text = caption
-    button.custom_minimum_size = Vector2(140, 64) if action == "enter" else Vector2(88, 64)
+    var short_caption := caption
+    if action == "enter":
+        short_caption = "ENTRAR"
+    elif action == "mission":
+        short_caption = "MISSÃO"
+    elif action == "home":
+        short_caption = "CASA"
+    button.text = short_caption
+    button.custom_minimum_size = Vector2(78, 40)
     button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-    button.position = offset
-    button.add_theme_font_size_override("font_size", 16)
+    var grid_column := action_button_index % 3
+    var grid_row := int(action_button_index / 3)
+    button.position = Vector2(-8.0 - float(grid_column) * 82.0, -8.0 - float(grid_row) * 44.0)
+    action_button_index += 1
+    button.add_theme_font_size_override("font_size", 11)
     root.add_child(button)
     match action:
         "run":
