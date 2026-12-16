@@ -19,10 +19,13 @@ var bank_panel: PanelContainer
 var bank_balance_label: Label
 var bank_history_label: Label
 var camera_look_touch := -1
+var clock_label: Label
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(mission_status_label) or not is_instance_valid(world) or not is_instance_valid(player):
         return
+    if is_instance_valid(clock_label):
+        clock_label.text = "HORÁRIO: " + str(world.call("get_clock_text"))
     if bool(world.get("delivery_active")):
         var target: Vector3 = world.get("delivery_target")
         var distance := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(target.x, target.z))
@@ -56,6 +59,12 @@ func _build_ui() -> void:
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     root.mouse_filter = Control.MOUSE_FILTER_PASS
     add_child(root)
+
+    clock_label = Label.new()
+    clock_label.position = Vector2(22, 130)
+    clock_label.add_theme_font_size_override("font_size", 17)
+    clock_label.add_theme_color_override("font_color", Color(1.0, 0.91, 0.68))
+    root.add_child(clock_label)
 
     money_label = Label.new()
     money_label.position = Vector2(22, 20)
