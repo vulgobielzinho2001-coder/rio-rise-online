@@ -421,7 +421,7 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
     elif action == "purchase_home":
         var world_data: Dictionary = account_database.get("_world", {})
         var current_owner := str(world_data.get("home_owner", ""))
-        var username := str(account_names.get(peer_id, ""))
+        var username := str(account_names.get(peer_id, player_name if peer_id == 1 else ""))
         if bool(profile.get("owns_home", false)) or current_owner == username:
             message = "Você já é proprietário desta casa."
         elif not current_owner.is_empty():
@@ -440,6 +440,8 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
             home_owner_name = username
             _save_account_database()
             rpc("receive_home_owner", home_owner_name)
+            if peer_id == 1:
+                receive_home_owner(home_owner_name)
             message = "Casa comprada por R$ 12.000! Proprietário: " + username + "."
             success = true
     elif (action == "deposit" or action == "withdraw") and Vector2(player_position.x, player_position.z).distance_to(Vector2(43.0, 112.6)) > 5.0:
