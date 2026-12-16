@@ -135,6 +135,7 @@ func _build_ui() -> void:
     _add_action_button(root, "BUZINA", Vector2(-105, -580), "horn")
     _add_action_button(root, "GARAGEM", Vector2(-250, -580), "garage")
     _add_action_button(root, "REPARAR", Vector2(-250, -655), "repair")
+    _add_action_button(root, "COMPRAR CASA", Vector2(-105, -655), "home")
     _build_minimap(root)
     _build_shop(root)
     _build_career(root)
@@ -184,6 +185,8 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
             button.pressed.connect(_toggle_garage)
         "repair":
             button.pressed.connect(_repair_vehicle)
+        "home":
+            button.pressed.connect(_buy_home)
 
 func _build_shop(root: Control) -> void:
     shop_panel = PanelContainer.new()
@@ -287,6 +290,10 @@ func _toggle_car() -> void:
 func _toggle_garage() -> void:
     if is_instance_valid(player) and is_instance_valid(world):
         world.call("toggle_garage", player)
+
+func _buy_home() -> void:
+    if is_instance_valid(player) and is_instance_valid(world):
+        world.call("buy_home", player)
 
 func _repair_vehicle() -> void:
     if is_instance_valid(player) and is_instance_valid(world):
