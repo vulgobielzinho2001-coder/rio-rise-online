@@ -20,7 +20,7 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 
 ## Funcionalidades adicionadas
 
-- Pedestres decorativos em movimento nas calçadas dos bairros e de Nova Aurora, com aparência variada e rotas de caminhada contínuas. São NPCs visuais iniciais; interações, diálogos e trânsito ainda serão desenvolvidos.
+- Pedestres em movimento nas calçadas dos bairros e de Nova Aurora, com aparência variada e rotas contínuas. O botão CONVERSAR permite falar com o pedestre mais próximo a até 5,5 metros; cada personagem oferece dicas sobre lojas, entregas, veículos, casa, GPS e pontos da cidade. As falas alternam para evitar repetir sempre a mesma frase.
 
 - Garagem/oficina em Nova Aurora: permite guardar e retirar o carro pela entrada; o estado guardado e a posição do veículo são persistidos. Colisões fortes durante a direção reduzem a condição do carro e prejudicam gradualmente velocidade e aceleração; com 0% o motor não traciona. O botão REPARAR restaura 100% mediante pagamento proporcional, quando o jogador está a pé junto à garagem.
 
