@@ -35,9 +35,10 @@ func _draw() -> void:
         var py := center.y + player.global_position.z * scale_factor
         draw_circle(Vector2(px, py), 5.0, Color(0.25, 0.85, 1.0))
         draw_line(Vector2(px, py), Vector2(px, py - 10.0), Color.WHITE, 2.0)
-    # Pontos de referência: loja, casa e destino da primeira entrega.
+    # Pontos de referência: loja, casa, banco e destino da primeira entrega.
     _dot(center + Vector2(82.0, 78.0) * scale_factor, Color(1.0, 0.72, 0.18))
     _dot(center + Vector2(-82.0, 78.0) * scale_factor, Color(0.35, 0.85, 0.45))
+    _dot(center + Vector2(43.0, 112.6) * scale_factor, Color(0.25, 0.85, 1.0))
     _dot(center + Vector2(70.0, 30.0) * scale_factor, Color(0.25, 0.95, 0.35))
     # Residências disponíveis no bairro.
     var homes := [
