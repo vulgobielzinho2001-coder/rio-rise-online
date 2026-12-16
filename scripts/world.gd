@@ -1117,6 +1117,8 @@ func _make_delivery_marker() -> void:
 func start_delivery() -> void:
     if delivery_active:
         delivery_active = false
+        if multiplayer.multiplayer_peer != null:
+            RPNetwork.request_delivery_cancel()
         if is_instance_valid(delivery_marker):
             delivery_marker.visible = false
         RPState.notification.emit("Entrega cancelada. Nenhuma recompensa foi recebida.")
