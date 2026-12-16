@@ -47,7 +47,7 @@ func _process(_delta: float) -> void:
         var destination: String = world.call("get_delivery_destination_name")
         mission_status_label.text = "ENTREGA: " + destination + " | " + str(roundi(distance)) + " m"
     else:
-        mission_status_label.text = "Sem entrega ativa"
+        mission_status_label.text = "TRABALHOS: aproxime-se de um pedestre e abra AÇÕES"
     if is_instance_valid(vehicle_status_label):
         if player.vehicle_mode:
             var speed_kmh := roundi(Vector2(player.velocity.x, player.velocity.z).length() * 3.6)
