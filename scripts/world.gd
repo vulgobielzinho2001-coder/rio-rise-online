@@ -214,6 +214,7 @@ func _create_traffic_vehicle(route: Array, paint: Color, speed: float, index: in
         if sedan != null:
             sedan.scale = Vector3(1.15, 1.15, 1.15)
             car.add_child(sedan)
+            _make_model_matte(sedan)
     else:
         _box(car, Vector3(0, 0.62, 0), Vector3(1.75, 0.62, 3.5), paint)
         _box(car, Vector3(0, 1.12, 0.18), Vector3(1.38, 0.55, 1.65), Color(0.16, 0.25, 0.30))
@@ -784,6 +785,7 @@ func _tree(pos: Vector3) -> void:
             tree.position = pos
             tree.scale = Vector3(2.2, 2.2, 2.2)
             add_child(tree)
+        _make_model_matte(tree)
             return
     var fallback := Node3D.new()
     fallback.position = pos
@@ -1407,3 +1409,18 @@ func get_clock_text() -> String:
     var hours := total_minutes / 60
     var minutes := total_minutes % 60
     return "%02d:%02d" % [hours, minutes]
+
+func _make_model_matte(root: Node) -> void:
+    if root is MeshInstance3D:
+        var mesh_instance := root as MeshInstance3D
+        if mesh_instance.mesh != null:
+            for surface_index in range(mesh_instance.mesh.get_surface_count()):
+                var source_material := mesh_instance.get_active_material(surface_index)
+                if source_material is StandardMaterial3D:
+                    var matte_material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+                    matte_material.roughness = 0.9
+                    matte_material.metallic = 0.0
+                    matte_material.specular = 0.25
+                    mesh_instance.set_surface_override_material(surface_index, matte_material)
+    for child in root.get_children():
+        _make_model_matte(child)
