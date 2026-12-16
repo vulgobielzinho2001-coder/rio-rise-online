@@ -7,132 +7,52 @@ const TRUNK := Color(0.30, 0.19, 0.11)
 const LEAF := Color(0.16, 0.38, 0.19)
 
 var progress_save_timer := 0.0
-var game_minutes := 480.0
-var sun_light: DirectionalLight3D
-var world_environment: WorldEnvironment
-var street_lamps: Array[OmniLight3D] = []
-var navigation_active := false
-var navigation_target := Vector3.ZERO
-var navigation_target_name := ""
-var territory_war_marker: Node3D
-var territory_war_blink := 0.0
+var _grass_material_cache: StandardMaterial3D
+var _dirt_material_cache: StandardMaterial3D
+var _asphalt_material_cache: StandardMaterial3D
+var _highway_material_cache: StandardMaterial3D
 
-func _ready() -> void:
-    var saved_player := get_node_or_null("Player") as CharacterBody3D
-    if saved_player != null:
-        # Um save antigo pode ter gravado o centro do personagem dentro do chão.
-        # Mantém o jogador acima do piso para a cápsula de colisão iniciar livre.
-        var spawn_position: Vector3 = RPState.player_position
-        spawn_position.y = maxf(spawn_position.y, 1.0)
-        if absf(spawn_position.x) > 90.0 or spawn_position.z < -140.0 or spawn_position.z > 190.0:
-            spawn_position = Vector3(0.0, 1.0, 0.0)
-        saved_player.global_position = spawn_position
-        saved_player.velocity = Vector3.ZERO
-    _make_environment()
-    _make_ground()
-    _make_regional_world()
-    _make_streets()
-    _make_neighborhood()
-    _make_nova_aurora()
-    _make_crosswalks()
-    _make_pedestrians()
-    _make_traffic()
-    _make_traffic_lights()
-    _make_street_parking()
-    _make_player_parking_spots()
-    _make_residential_homes()
-    _make_shop_interior()
-    _make_house_interior()
-    var owner_sign := Label3D.new()
-    owner_sign.name = "HomeOwnerSign"
-    owner_sign.position = Vector3(-82, 3.2, 62.8)
-    owner_sign.text = "PROPRIETÁRIO: " + RPNetwork.home_owner_name if not RPNetwork.home_owner_name.is_empty() else "CASA À VENDA"
-    owner_sign.font_size = 24
-    owner_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-    add_child(owner_sign)
-    _make_parked_car()
-    _make_delivery_marker()
-    _make_bank_atm()
-    _make_garage()
-    _make_territory_war_marker()
-    RPNetwork.territory_war_changed.connect(_update_territory_war_marker)
-    _update_territory_war_marker(RPNetwork.get_territory_war_state())
-
-func _make_environment() -> void:
-    sun_light = DirectionalLight3D.new()
-    sun_light.rotation_degrees = Vector3(-48, -32, 0)
-    sun_light.light_color = Color(1.0, 0.94, 0.84)
-    sun_light.light_energy = 1.25
-    sun_light.shadow_enabled = true
-    sun_light.shadow_bias = 0.035
-    sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-    sun_light.directional_shadow_max_distance = 900.0
-    add_child(sun_light)
-
-    world_environment = WorldEnvironment.new()
-    var env := Environment.new()
-    env.background_mode = Environment.BG_SKY
-    var sky := Sky.new()
-    var sky_material := ProceduralSkyMaterial.new()
-    sky_material.sky_top_color = Color(0.12, 0.29, 0.52)
-    sky_material.sky_horizon_color = Color(0.62, 0.76, 0.88)
-    sky_material.ground_bottom_color = Color(0.16, 0.20, 0.18)
-    sky_material.ground_horizon_color = Color(0.58, 0.66, 0.68)
-    sky_material.sun_angle_max = 18.0
-    sky_material.use_debanding = true
-    sky.sky_material = sky_material
-    sky.radiance_size = Sky.RADIANCE_SIZE_256
-    env.sky = sky
-    env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    env.ambient_light_energy = 0.72
-    env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-    env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-    env.tonemap_exposure = 1.05
-    env.tonemap_white = 5.0
-    env.fog_enabled = true
-    env.fog_light_color = Color(0.62, 0.72, 0.80)
-    env.fog_density = 0.000018
-    env.fog_sun_scatter = 0.12
-    world_environment.environment = env
-    add_child(world_environment)
-
-func _make_ground_shader() -> ShaderMaterial:
-    var shader := Shader.new()
-    shader.code = """
-shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
-uniform vec3 grass_a : source_color = vec3(0.12, 0.25, 0.11);
-uniform vec3 grass_b : source_color = vec3(0.25, 0.34, 0.16);
-uniform float detail_scale = 0.0018;
-void fragment() {
-    vec2 p = UV * 10000.0 * detail_scale;
-    float n = fract(sin(dot(floor(p * 13.0), vec2(127.1, 311.7))) * 43758.5453);
-    float broad = sin(p.x * 1.7) * cos(p.y * 1.3) * 0.5 + 0.5;
-    float blend = clamp(0.48 + (n - 0.5) * 0.24 + (broad - 0.5) * 0.18, 0.0, 1.0);
-    ALBEDO = mix(grass_a, grass_b, blend);
-    ROUGHNESS = 1.0;
-}
-"""
-    var material := ShaderMaterial.new()
-    material.shader = shader
+func _load_pbr_material(asset_id: String, repeat_scale: Vector3, fallback_color: Color) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = fallback_color
+    material.roughness = 0.96
+    material.uv1_scale = repeat_scale
+    var texture_prefix := "res://assets/materials/" + asset_id + "/" + asset_id + "_1K-JPG_"
+    var color_texture := load(texture_prefix + "Color.jpg") as Texture2D
+    if color_texture != null:
+        material.albedo_texture = color_texture
+    var normal_texture := load(texture_prefix + "NormalGL.jpg") as Texture2D
+    if normal_texture != null:
+        material.normal_enabled = true
+        material.normal_texture = normal_texture
+    var roughness_texture := load(texture_prefix + "Roughness.jpg") as Texture2D
+    if roughness_texture != null:
+        material.roughness_texture = roughness_texture
+    var ao_texture := load(texture_prefix + "AmbientOcclusion.jpg") as Texture2D
+    if ao_texture != null:
+        material.ao_enabled = true
+        material.ao_texture = ao_texture
     return material
 
-func _make_asphalt_material() -> ShaderMaterial:
-    var shader := Shader.new()
-    shader.code = """
-shader_type spatial;
-render_mode diffuse_burley, specular_disabled;
-void fragment() {
-    vec2 p = UV * vec2(180.0, 90.0);
-    float grain = fract(sin(dot(floor(p * 17.0), vec2(127.1, 311.7))) * 43758.5453);
-    float variation = (grain - 0.5) * 0.075;
-    ALBEDO = vec3(0.105, 0.112, 0.12) + vec3(variation);
-    ROUGHNESS = 0.96;
-}
-"""
-    var material := ShaderMaterial.new()
-    material.shader = shader
-    return material
+func _make_ground_shader() -> StandardMaterial3D:
+    if _grass_material_cache == null:
+        _grass_material_cache = _load_pbr_material("Grass001", Vector3(1600.0, 1600.0, 1.0), Color(0.18, 0.30, 0.13))
+    return _grass_material_cache
+
+func _make_dirt_material() -> StandardMaterial3D:
+    if _dirt_material_cache == null:
+        _dirt_material_cache = _load_pbr_material("Ground003", Vector3(32.0, 32.0, 1.0), Color(0.34, 0.27, 0.17))
+    return _dirt_material_cache
+
+func _make_asphalt_material() -> StandardMaterial3D:
+    if _asphalt_material_cache == null:
+        _asphalt_material_cache = _load_pbr_material("Asphalt001", Vector3(18.0, 4.0, 1.0), Color(0.12, 0.13, 0.14))
+    return _asphalt_material_cache
+
+func _make_highway_material() -> StandardMaterial3D:
+    if _highway_material_cache == null:
+        _highway_material_cache = _load_pbr_material("Road015A", Vector3(220.0, 2.0, 1.0), Color(0.10, 0.11, 0.12))
+    return _highway_material_cache
 
 func _make_sidewalk_material() -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
@@ -145,7 +65,8 @@ func _make_ground() -> void:
     var ground_body := StaticBody3D.new()
     ground_body.position = Vector3(0, -0.2, 40)
     add_child(ground_body)
-    _box(ground_body, Vector3.ZERO, Vector3(190, 0.4, 300), Color(0.22, 0.39, 0.20))
+    var local_ground := _box(ground_body, Vector3.ZERO, Vector3(190, 0.4, 300), Color(0.22, 0.39, 0.20))
+    local_ground.material_override = _make_dirt_material()
     var ground_collision := CollisionShape3D.new()
     var ground_shape := BoxShape3D.new()
     ground_shape.size = Vector3(190, 0.4, 300)
@@ -1576,6 +1497,7 @@ var regional_asset_cache: Dictionary = {}
 func _make_regional_world() -> void:
     # Terreno modular para evitar uma única malha colossal e permitir expansão por regiões.
     var tile_size := 10000.0
+    var regional_ground_material := _make_ground_shader()
     for tile_x in range(-3, 4):
         for tile_z in range(-3, 4):
             var tile := StaticBody3D.new()
@@ -1583,7 +1505,7 @@ func _make_regional_world() -> void:
             tile.position = Vector3(float(tile_x) * tile_size, -0.45, float(tile_z) * tile_size)
             add_child(tile)
             var terrain_mesh := _box(tile, Vector3.ZERO, Vector3(tile_size, 0.8, tile_size), Color(0.20, 0.34, 0.18))
-            terrain_mesh.material_override = _make_ground_shader()
+            terrain_mesh.material_override = regional_ground_material
             var collision := CollisionShape3D.new()
             var shape := BoxShape3D.new()
             shape.size = Vector3(tile_size, 0.8, tile_size)
@@ -1840,8 +1762,7 @@ func _make_regional_highways(city_centers: Array[Vector3]) -> void:
         var material := StandardMaterial3D.new()
         material.albedo_color = Color(0.075, 0.08, 0.085)
         material.roughness = 1.0
-        var asphalt := _make_asphalt_material()
-        road.material_override = asphalt
+        road.material_override = _make_highway_material()
         add_child(road)
         for side in [-1.0, 1.0]:
             var barrier := MeshInstance3D.new()
