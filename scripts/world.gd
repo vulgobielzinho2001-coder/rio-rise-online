@@ -240,7 +240,7 @@ func _update_traffic(delta: float) -> void:
 
 func _make_traffic_lights() -> void:
     # Semáforos decorativos e funcionais no cruzamento central.
-    for corner in [Vector3(-8.0, 0, -8.0), Vector3(8.0, 0, -8.0), Vector3(-8.0, 0, 8.0), Vector3(8.0, 0, 8.0)]:
+    for corner in [Vector3(-8.0, 0, -8.0), Vector3(8.0, 0, -8.0), Vector3(-8.0, 0, 8.0), Vector3(8.0, 0, 8.0), Vector3(-8.0, 0, 30.0), Vector3(8.0, 0, 30.0), Vector3(-8.0, 0, 46.0), Vector3(8.0, 0, 46.0)]:
         _box(self, corner + Vector3(0, 2.0, 0), Vector3(0.16, 4.0, 0.16), Color(0.16, 0.17, 0.18))
         var housing := _box(self, corner + Vector3(0, 4.0, 0), Vector3(0.72, 1.85, 0.42), Color(0.08, 0.09, 0.10))
         var mats: Dictionary = {}
@@ -271,7 +271,7 @@ func _update_traffic_lights(delta: float) -> void:
 func _refresh_traffic_signal_visuals() -> void:
     for signal_index in range(traffic_signal_materials.size()):
         var mats: Dictionary = traffic_signal_materials[signal_index]
-        var horizontal_signal := signal_index < 2
+        var horizontal_signal := signal_index % 4 < 2
         var green_now := traffic_horizontal_green if horizontal_signal else not traffic_horizontal_green
         var colors := [Color(0.9, 0.06, 0.04), Color(0.95, 0.58, 0.04), Color(0.05, 0.85, 0.18)]
         var active_index := 2 if green_now else 0
@@ -284,7 +284,7 @@ func _refresh_traffic_signal_visuals() -> void:
 func _traffic_vehicle_must_stop(traffic: Dictionary, position: Vector3) -> bool:
     var route_index := int(traffic.get("route_index", -1))
     # Os quatro primeiros fluxos são horizontais; os dois últimos atravessam o cruzamento.
-    if route_index >= 0 and route_index <= 5:
+    if route_index >= 0 and route_index <= 3:
         if traffic_horizontal_green:
             return false
         var moving_east := route_index % 2 == 0
@@ -296,9 +296,9 @@ func _traffic_vehicle_must_stop(traffic: Dictionary, position: Vector3) -> bool:
         if not traffic_horizontal_green:
             return false
         var moving_positive_z := route_index == 6
-        if moving_positive_z and position.z < -7.0 and position.z > -12.0:
+        if moving_positive_z and ((position.z < -7.0 and position.z > -12.0) or (position.z < 31.0 and position.z > 26.0)):
             return true
-        if not moving_positive_z and position.z > 7.0 and position.z < 12.0:
+        if not moving_positive_z and ((position.z > 7.0 and position.z < 12.0) or (position.z > 45.0 and position.z < 50.0)):
             return true
     return false
 
