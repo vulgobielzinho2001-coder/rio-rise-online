@@ -20,6 +20,7 @@ var vehicle_headlights: Array[SpotLight3D] = []
 var vehicle_fuel: float = 100.0
 var vehicle_health: float = 100.0
 var collision_damage_cooldown := 0.0
+var vehicle_broken_notified := false
 var fuel_save_timer := 0.0
 var fuel_empty_notified := false
 
@@ -114,7 +115,7 @@ func _physics_process(delta: float) -> void:
             rotate_y(-input_dir.x * 1.8 * delta)
         var throttle := -input_dir.y
         var forward := -global_transform.basis.z
-        if absf(throttle) > 0.08 and vehicle_fuel > 0.0:
+        if absf(throttle) > 0.08 and vehicle_fuel > 0.0 and vehicle_health > 0.0:
             vehicle_fuel = maxf(0.0, vehicle_fuel - absf(throttle) * delta * 0.42)
             RPState.vehicle_fuel = vehicle_fuel
             fuel_save_timer += delta
@@ -126,9 +127,14 @@ func _physics_process(delta: float) -> void:
             RPState.notification.emit("Combustível acabou. Vá ao posto de Nova Aurora.")
         if vehicle_fuel > 0.0:
             fuel_empty_notified = false
-        var target_speed := throttle * 14.0 if vehicle_fuel > 0.0 else 0.0
-        velocity.x = move_toward(velocity.x, forward.x * target_speed, 22.0 * delta)
-        velocity.z = move_toward(velocity.z, forward.z * target_speed, 22.0 * delta)
+        if vehicle_health <= 0.0 and absf(throttle) > 0.08 and not vehicle_broken_notified:
+            vehicle_broken_notified = true
+            RPState.notification.emit("Motor danificado! Leve o carro à oficina para reparar.")
+        var condition_factor := 0.35 + 0.65 * (vehicle_health / 100.0)
+        var target_speed := throttle * 14.0 * condition_factor if vehicle_fuel > 0.0 and vehicle_health > 0.0 else 0.0
+        var acceleration := 22.0 * condition_factor
+        velocity.x = move_toward(velocity.x, forward.x * target_speed, acceleration * delta)
+        velocity.z = move_toward(velocity.z, forward.z * target_speed, acceleration * delta)
         velocity.y = 0.0
     else:
         var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
@@ -195,6 +201,7 @@ func honk_vehicle() -> void:
 
 func repair_vehicle() -> void:
     vehicle_health = 100.0
+    vehicle_broken_notified = false
     RPState.vehicle_health = vehicle_health
     RPState.save_game()
 
