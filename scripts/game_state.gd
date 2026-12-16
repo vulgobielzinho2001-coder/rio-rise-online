@@ -33,6 +33,15 @@ func add_money(amount: int) -> void:
     money_changed.emit(money)
     save_game()
 
+func spend_money(amount: int) -> bool:
+    if amount <= 0 or money < amount:
+        notification.emit("Saldo insuficiente.")
+        return false
+    money -= amount
+    money_changed.emit(money)
+    save_game()
+    return true
+
 func get_delivery_reward() -> int:
     if deliveries_completed >= 30:
         return 1350
