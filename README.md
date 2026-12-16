@@ -20,7 +20,7 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 
 ## Ainda em desenvolvimento
 
-- Celular do personagem com menu de aplicativos desbloqueado após comprar o celular básico: atalhos para mapa, carreira, banco e loja de eletrônicos.\n- Aplicativo GPS no celular com destino da entrega, distância e direção geral atualizados em tempo real; o minimapa desenha a linha direta até o destino ativo.
+- Celular do personagem com menu de aplicativos desbloqueado após comprar o celular básico: atalhos para mapa, carreira, banco e loja de eletrônicos.\n- Aplicativo GPS no celular com destino da entrega, distância e direção geral atualizados em tempo real; o minimapa desenha a linha direta até o destino ativo.\n- GPS do celular com destinos rápidos selecionáveis: loja de eletrônicos, casa do jogador, banco e praça de Nova Aurora; exibe distância/direção e desenha rota personalizada no minimapa, com opção de limpar o destino.
 
 - Expansão da cidade detalhada, novos bairros, variedade de casas e interiores acessíveis. Nova Aurora já possui primeira área externa explorável; interiores e atividades próprias do distrito continuam pendentes.
 - Melhorias de arquitetura e decoração dos interiores, portas físicas e sistema de propriedade das casas.
