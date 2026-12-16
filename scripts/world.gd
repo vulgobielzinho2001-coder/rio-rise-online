@@ -13,6 +13,7 @@ func _ready() -> void:
     _make_neighborhood()
     _make_shop_interior()
     _make_house_interior()
+    _make_parked_car()
 
 func _make_environment() -> void:
     var sun := DirectionalLight3D.new()
@@ -286,3 +287,40 @@ func _make_house_interior() -> void:
     _label(self, center + Vector3(4.7, 2.3, -6.2), "COZINHA", 18, Color(0.25, 0.20, 0.16))
     _label(self, center + Vector3(4.8, 2.3, 4.8), "QUARTO", 18, Color(0.25, 0.20, 0.16))
     _label(self, center + Vector3(-5.2, 2.3, 6.8), "BANHEIRO", 18, Color(0.25, 0.20, 0.16))
+
+
+var car_position := Vector3(0, 0.0, 14)
+var car_in_use := false
+
+func _make_parked_car() -> void:
+    var car := Node3D.new()
+    car.name = "ParkedCar"
+    car.position = car_position
+    add_child(car)
+    _box(car, Vector3(0, 0.75, 0), Vector3(2.0, 0.75, 4.0), Color(0.12, 0.30, 0.62))
+    _box(car, Vector3(0, 1.35, -0.25), Vector3(1.55, 0.75, 2.0), Color(0.28, 0.48, 0.61))
+    for side in [-1.0, 1.0]:
+        for z in [-1.25, 1.25]:
+            _cylinder(car, Vector3(side * 1.02, 0.48, z), 0.42, 0.22, Color(0.07, 0.07, 0.08))
+    _label(car, Vector3(0, 2.0, 0), "CARRO", 18, Color(1, 1, 1))
+
+func toggle_car(player: CharacterBody3D) -> void:
+    var parked_car := get_node_or_null("ParkedCar")
+    if car_in_use:
+        player.vehicle_mode = false
+        player.global_position = car_position + Vector3(3.0, 1.0, 0.0)
+        player.velocity = Vector3.ZERO
+        car_in_use = false
+        if parked_car: parked_car.visible = true
+        RPState.notification.emit("Você saiu do carro.")
+        return
+    var flat_player := Vector2(player.global_position.x, player.global_position.z)
+    if flat_player.distance_to(Vector2(car_position.x, car_position.z)) > 5.5:
+        RPState.notification.emit("Chegue perto do carro para entrar.")
+        return
+    player.global_position = car_position + Vector3(0, 1.0, 0)
+    player.velocity = Vector3.ZERO
+    player.vehicle_mode = true
+    car_in_use = true
+    if parked_car: parked_car.visible = false
+    RPState.notification.emit("Você entrou no carro. Use o direcional para dirigir.")
