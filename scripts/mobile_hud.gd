@@ -291,7 +291,7 @@ func _update_career() -> void:
         next_goal = 5
     var progress_text := "Classificação: " + rank
     if completed < 30:
-        progress_text += "\\nPróximo nível: " + next_rank + " (" + str(completed) + "/" + str(next_goal) + ")"
+        progress_text += "\nPróximo nível: " + next_rank + " (" + str(completed) + "/" + str(next_goal) + ")"
     else:
-        progress_text += "\\nVocê alcançou o nível máximo!"
-    career_stats_label.text = "Profissão: Entregador\\n" + progress_text + "\\nEntregas concluídas: " + str(completed) + "\\nGanhos com entregas: R$ " + str(RPState.delivery_earnings) + "\\nSaldo atual: R$ " + str(RPState.money)
+        progress_text += "\nVocê alcançou o nível máximo!"
+    career_stats_label.text = "Profissão: Entregador\n" + progress_text + "\nEntregas concluídas: " + str(completed) + "\nGanhos com entregas: R$ " + str(RPState.delivery_earnings) + "\nSaldo atual: R$ " + str(RPState.money)
