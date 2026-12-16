@@ -219,4 +219,5 @@ func _build_minimap(root: Control) -> void:
     minimap.position = Vector2(-194, 18)
     minimap.custom_minimum_size = Vector2(176, 176)
     minimap.set("player", player)
+    minimap.set("world", world)
     root.add_child(minimap)
