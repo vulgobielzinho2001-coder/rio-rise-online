@@ -30,6 +30,7 @@ func _ready() -> void:
         saved_player.velocity = Vector3.ZERO
     _make_environment()
     _make_ground()
+    _make_regional_world()
     _make_streets()
     _make_neighborhood()
     _make_nova_aurora()
@@ -1494,3 +1495,203 @@ func _make_model_matte(root: Node) -> void:
                     mesh_instance.set_surface_override_material(surface_index, matte_material)
     for child in root.get_children():
         _make_model_matte(child)
+
+
+# Mundo regional: escala de 70 km x 70 km, com cinco centros urbanos.
+const REGIONAL_MAP_HALF_SIZE := 35000.0
+const REGIONAL_CITY_SPACING := 14000.0
+var regional_asset_cache: Dictionary = {}
+
+func _make_regional_world() -> void:
+    # Terreno modular para evitar uma única malha colossal e permitir expansão por regiões.
+    var tile_size := 10000.0
+    for tile_x in range(-3, 4):
+        for tile_z in range(-3, 4):
+            var tile := StaticBody3D.new()
+            tile.name = "Terrain_%d_%d" % [tile_x, tile_z]
+            tile.position = Vector3(float(tile_x) * tile_size, -0.45, float(tile_z) * tile_size)
+            add_child(tile)
+            _box(tile, Vector3.ZERO, Vector3(tile_size, 0.8, tile_size), Color(0.20, 0.34, 0.18))
+            var collision := CollisionShape3D.new()
+            var shape := BoxShape3D.new()
+            shape.size = Vector3(tile_size, 0.8, tile_size)
+            collision.shape = shape
+            tile.add_child(collision)
+
+    # Cinco cidades em posições distintas, conectadas por rodovias regionais.
+    var city_centers: Array[Vector3] = [
+        Vector3(0, 0, 0),
+        Vector3(REGIONAL_CITY_SPACING, 0, 0),
+        Vector3(-REGIONAL_CITY_SPACING, 0, 0),
+        Vector3(0, 0, REGIONAL_CITY_SPACING),
+        Vector3(0, 0, -REGIONAL_CITY_SPACING)
+    ]
+    var city_names: Array[String] = [
+        "RIO RISE — CAPITAL",
+        "SANTA LUZIA",
+        "VALE VERDE",
+        "PORTO DOURADO",
+        "SERRA AZUL"
+    ]
+
+    for index in range(city_centers.size()):
+        if index == 0:
+            _expand_capital_district(city_centers[index])
+        else:
+            _make_regional_city(city_centers[index], city_names[index], index)
+
+    _make_regional_highways(city_centers)
+
+func _expand_capital_district(center: Vector3) -> void:
+    # Expande a cidade inicial com quadras maiores e edifícios de vários pavimentos.
+    var colors: Array[Color] = [
+        Color(0.50, 0.55, 0.60), Color(0.62, 0.58, 0.50),
+        Color(0.43, 0.50, 0.56), Color(0.68, 0.65, 0.58)
+    ]
+    for block_x in range(-3, 4):
+        for block_z in range(-3, 4):
+            if abs(block_x) < 2 and abs(block_z) < 2:
+                continue
+            var p := center + Vector3(float(block_x) * 420.0, 0, float(block_z) * 420.0)
+            var floors := 5 + ((abs(block_x * 3 + block_z * 5) % 8))
+            var height := float(floors) * 3.2
+            _regional_building(p, Vector3(90, height, 72), colors[abs(block_x + block_z) % colors.size()], floors)
+
+func _make_regional_city(center: Vector3, city_name: String, city_index: int) -> void:
+    var city_root := Node3D.new()
+    city_root.name = "RegionalCity_%d_%s" % [city_index + 1, city_name.replace(" ", "_")]
+    city_root.position = center
+    add_child(city_root)
+
+    # Centro com avenida principal, praça, comércio e edifícios altos.
+    _box(city_root, Vector3(0, 0.06, 0), Vector3(1800, 0.16, 34), ROAD_DARK)
+    _box(city_root, Vector3(0, 0.06, 0), Vector3(34, 0.16, 1800), ROAD_DARK)
+    _box(city_root, Vector3(0, 0.14, 22), Vector3(1800, 0.22, 3.0), SIDEWALK)
+    _box(city_root, Vector3(22, 0.14, 0), Vector3(3.0, 0.22, 1800), SIDEWALK)
+
+    var colors: Array[Color] = [
+        Color(0.55, 0.60, 0.64), Color(0.70, 0.66, 0.58),
+        Color(0.48, 0.54, 0.59), Color(0.65, 0.61, 0.55)
+    ]
+    var building_index := 0
+    for district_x in range(-2, 3):
+        for district_z in range(-2, 3):
+            var district := Vector3(float(district_x) * 520.0, 0, float(district_z) * 520.0)
+            if abs(district_x) <= 1 and abs(district_z) <= 1:
+                # Torres comerciais de 8 a 18 andares.
+                var floors := 8 + ((building_index * 3 + city_index) % 11)
+                var tower_height := float(floors) * 3.4
+                _regional_building(city_root, district + Vector3(125, 0, 120), Vector3(82, tower_height, 74), colors[building_index % colors.size()], floors)
+                _regional_building(city_root, district + Vector3(-135, 0, -115), Vector3(76, tower_height * 0.78, 70), colors[(building_index + 1) % colors.size()], maxi(5, floors - 3))
+            else:
+                # Bairros de apartamentos e comércio local, com quadras amplas.
+                _regional_building(city_root, district + Vector3(0, 0, 0), Vector3(110, 18 + float((building_index % 4) * 3), 86), colors[building_index % colors.size()], 6 + building_index % 4)
+                _regional_building(city_root, district + Vector3(150, 0, 120), Vector3(70, 12, 62), Color(0.62, 0.55, 0.46), 4)
+            building_index += 1
+
+    # Equipamentos urbanos distribuídos no entorno do centro.
+    var public_assets: Array[String] = [
+        "res://assets/3d/city_kit/publicos/hospital.glb",
+        "res://assets/3d/city_kit/publicos/policia.glb",
+        "res://assets/3d/city_kit/publicos/escola.glb",
+        "res://assets/3d/city_kit/publicos/bombeiros.glb"
+    ]
+    for i in range(public_assets.size()):
+        _regional_asset(city_root, public_assets[i], Vector3(-850.0 + float(i) * 560.0, 0, 1150.0), 4.0, Vector3(90, 42, 78))
+
+    var commercial_assets: Array[String] = [
+        "res://assets/3d/city_kit/comercial/banco.glb",
+        "res://assets/3d/city_kit/comercial/mercado.glb",
+        "res://assets/3d/city_kit/comercial/restaurante.glb",
+        "res://assets/3d/city_kit/comercial/loja_esquina.glb"
+    ]
+    for i in range(commercial_assets.size()):
+        _regional_asset(city_root, commercial_assets[i], Vector3(-900.0 + float(i) * 580.0, 0, -1150.0), 4.5, Vector3(82, 38, 74))
+
+    var sign := Label3D.new()
+    sign.name = "CityName"
+    sign.position = Vector3(0, 95, -1450)
+    sign.text = city_name
+    sign.font_size = 64
+    sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    city_root.add_child(sign)
+
+func _regional_building(parent: Node3D, pos: Vector3, size: Vector3, color: Color, floors: int) -> void:
+    var body := StaticBody3D.new()
+    body.position = pos + Vector3(0, size.y * 0.5, 0)
+    parent.add_child(body)
+    _box(body, Vector3.ZERO, size, color)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = size
+    collision.shape = shape
+    body.add_child(collision)
+
+    # Fileiras de janelas visíveis nas fachadas para dar escala de edifício urbano.
+    var window_color := Color(0.12, 0.25, 0.34)
+    var window_rows := mini(floors, 18)
+    for floor_index in range(window_rows):
+        var y := -size.y * 0.5 + 2.2 + float(floor_index) * 3.1
+        if y > size.y * 0.5 - 1.0:
+            break
+        for window_index in range(5):
+            var x := -size.x * 0.5 + 9.0 + float(window_index) * ((size.x - 18.0) / 4.0)
+            _box(body, Vector3(x, y, -size.z * 0.5 - 0.06), Vector3(7.0, 1.7, 0.12), window_color)
+
+func _regional_asset(parent: Node3D, scene_path: String, pos: Vector3, model_scale: float, collision_size: Vector3) -> void:
+    var packed: PackedScene = regional_asset_cache.get(scene_path)
+    if packed == null:
+        packed = load(scene_path) as PackedScene
+        if packed == null:
+            push_warning("Asset regional ausente: " + scene_path)
+            return
+        regional_asset_cache[scene_path] = packed
+    var body := StaticBody3D.new()
+    body.position = pos
+    parent.add_child(body)
+    var model := packed.instantiate() as Node3D
+    if model == null:
+        body.queue_free()
+        return
+    model.scale = Vector3.ONE * model_scale
+    body.add_child(model)
+    _make_model_matte(model)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = collision_size
+    collision.shape = shape
+    collision.position.y = collision_size.y * 0.5
+    body.add_child(collision)
+
+func _make_regional_highways(city_centers: Array[Vector3]) -> void:
+    # Rodovias largas ligam os cinco centros. A malha de asfalto é segmentada para renderização.
+    var links: Array[Array] = [
+        [0, 1], [0, 2], [0, 3], [0, 4]
+    ]
+    for link in links:
+        var a: Vector3 = city_centers[int(link[0])]
+        var b: Vector3 = city_centers[int(link[1])]
+        var midpoint := (a + b) * 0.5
+        var delta := b - a
+        var road := MeshInstance3D.new()
+        var mesh := BoxMesh.new()
+        mesh.size = Vector3(34, 0.18, delta.length())
+        road.mesh = mesh
+        road.position = midpoint + Vector3(0, 0.08, 0)
+        road.rotation.y = atan2(-delta.x, -delta.z)
+        var material := StandardMaterial3D.new()
+        material.albedo_color = Color(0.075, 0.08, 0.085)
+        material.roughness = 1.0
+        road.material_override = material
+        add_child(road)
+        for side in [-1.0, 1.0]:
+            var barrier := MeshInstance3D.new()
+            var barrier_mesh := BoxMesh.new()
+            barrier_mesh.size = Vector3(0.7, 1.2, delta.length())
+            barrier.mesh = barrier_mesh
+            barrier.position = midpoint + Vector3(side * 18.0, 0.65, 0)
+            barrier.rotation.y = road.rotation.y
+            var barrier_material := StandardMaterial3D.new()
+            barrier_material.albedo_color = Color(0.48, 0.49, 0.47)
+            barrier.material_override = barrier_material
+            add_child(barrier)
