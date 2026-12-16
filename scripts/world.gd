@@ -215,6 +215,7 @@ func _create_traffic_vehicle(route: Array, paint: Color, speed: float, index: in
         "route": route,
         "target": 1,
         "speed": speed,
+        "current_speed": speed,
         "route_index": index
     })
 
@@ -228,16 +229,20 @@ func _update_traffic(delta: float) -> void:
         var target: Vector3 = route[target_index]
         var direction := target - car.position
         direction.y = 0.0
-        if _traffic_vehicle_must_stop(traffic, car.position):
-            continue
+        var desired_speed := 0.0 if _traffic_vehicle_must_stop(traffic, car.position) else float(traffic["speed"])
+        var current_speed := float(traffic.get("current_speed", traffic["speed"]))
+        # Frenagem e retomada graduais para evitar paradas bruscas nos semáforos.
+        current_speed = move_toward(current_speed, desired_speed, 4.5 * delta)
+        traffic["current_speed"] = current_speed
         if direction.length() <= 1.2:
             target_index = 0 if target_index == 1 else 1
             traffic["target"] = target_index
             target = route[target_index]
             direction = target - car.position
             direction.y = 0.0
-        if direction.length() > 0.01:
-            car.position += direction.normalized() * float(traffic["speed"]) * delta
+        if direction.length() > 0.01 and current_speed > 0.01:
+            var travel := minf(current_speed * delta, direction.length())
+            car.position += direction.normalized() * travel
             car.rotation.y = atan2(-direction.x, -direction.z)
 
 
