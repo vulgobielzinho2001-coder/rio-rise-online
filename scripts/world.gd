@@ -588,10 +588,35 @@ func _update_pedestrians(delta: float) -> void:
         if bool(pedestrian.get("crossing", false)):
             var starting_point: Vector3 = route[0 if target_index == 1 else 1]
             if person.position.distance_to(starting_point) <= 0.4 and not _pedestrian_crossing_is_safe(person, direction):
+                _face_traffic_while_waiting(person, direction)
                 continue
         if direction.length() > 0.01:
             person.position += direction.normalized() * float(pedestrian["speed"]) * delta
             person.rotation.y = atan2(-direction.x, -direction.z)
+
+
+func _face_traffic_while_waiting(person: Node3D, crossing_direction: Vector3) -> void:
+    # Enquanto aguarda na calçada, o pedestre olha para o fluxo de trânsito.
+    var nearest_car: Node3D
+    var nearest_distance := 12.0
+    for traffic in traffic_vehicles:
+        var car: Node3D = traffic["node"]
+        if not is_instance_valid(car):
+            continue
+        var distance := Vector2(person.global_position.x - car.global_position.x, person.global_position.z - car.global_position.z).length()
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest_car = car
+    var look_direction := Vector3.ZERO
+    if is_instance_valid(nearest_car):
+        look_direction = nearest_car.global_position - person.global_position
+    elif absf(crossing_direction.x) > absf(crossing_direction.z):
+        look_direction = Vector3(0, 0, 1 if person.position.z < crossing_direction.z else -1)
+    else:
+        look_direction = Vector3(1 if person.position.x < crossing_direction.x else -1, 0, 0)
+    look_direction.y = 0.0
+    if look_direction.length() > 0.01:
+        person.rotation.y = atan2(-look_direction.x, -look_direction.z)
 
 
 func _pedestrian_crossing_is_safe(person: Node3D, direction: Vector3) -> bool:
