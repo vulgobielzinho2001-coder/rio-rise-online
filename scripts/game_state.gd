@@ -3,6 +3,7 @@ extends Node
 signal money_changed(amount: int)
 signal inventory_changed(items: Dictionary)
 signal bank_changed(balance: int, transactions: Array)
+signal family_changed(name: String, treasury: int)
 signal notification(message: String)
 
 const SAVE_PATH := "user://rp_save.json"
@@ -26,6 +27,7 @@ var vehicle_health: float = 100.0
 var garage_car_stored := false
 var owns_home := false
 var family_name := ""
+var family_treasury := 0
 
 func _ready() -> void:
     load_game()
@@ -124,9 +126,11 @@ func apply_network_profile(profile: Dictionary, message: String = "") -> void:
     delivery_earnings = maxi(0, int(profile.get("delivery_earnings", delivery_earnings)))
     owns_home = bool(profile.get("owns_home", owns_home))
     family_name = str(profile.get("family_name", family_name))
+    family_treasury = maxi(0, int(profile.get("family_treasury", family_treasury)))
     money_changed.emit(money)
     inventory_changed.emit(inventory.duplicate(true))
     bank_changed.emit(bank_balance, bank_transactions.duplicate(true))
+    family_changed.emit(family_name, family_treasury)
     if not message.is_empty():
         notification.emit(message)
     save_game()
@@ -138,7 +142,7 @@ func get_inventory_count() -> int:
     return total
 
 func save_game() -> void:
-    var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings, "bank_balance": bank_balance, "bank_transactions": bank_transactions, "parked_car_position": [parked_car_position.x, parked_car_position.y, parked_car_position.z], "player_position": [player_position.x, player_position.y, player_position.z], "vehicle_fuel": vehicle_fuel, "vehicle_health": vehicle_health, "garage_car_stored": garage_car_stored, "owns_home": owns_home, "family_name": family_name}
+    var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings, "bank_balance": bank_balance, "bank_transactions": bank_transactions, "parked_car_position": [parked_car_position.x, parked_car_position.y, parked_car_position.z], "player_position": [player_position.x, player_position.y, player_position.z], "vehicle_fuel": vehicle_fuel, "vehicle_health": vehicle_health, "garage_car_stored": garage_car_stored, "owns_home": owns_home, "family_name": family_name, "family_treasury": family_treasury}
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
         push_warning("Não foi possível salvar o progresso.")
@@ -153,7 +157,8 @@ func save_game() -> void:
             "deliveries_completed": deliveries_completed,
             "delivery_earnings": delivery_earnings,
             "owns_home": owns_home,
-            "family_name": family_name
+            "family_name": family_name,
+            "family_treasury": family_treasury
         })
 
 func load_game() -> void:
@@ -172,6 +177,7 @@ func load_game() -> void:
     garage_car_stored = bool(parsed.get("garage_car_stored", false))
     owns_home = bool(parsed.get("owns_home", false))
     family_name = str(parsed.get("family_name", ""))
+    family_treasury = maxi(0, int(parsed.get("family_treasury", 0)))
     deliveries_completed = maxi(0, int(parsed.get("deliveries_completed", 0)))
     delivery_earnings = maxi(0, int(parsed.get("delivery_earnings", 0)))
     bank_balance = maxi(0, int(parsed.get("bank_balance", 0)))
