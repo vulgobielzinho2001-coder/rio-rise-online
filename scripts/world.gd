@@ -7,6 +7,9 @@ const TRUNK := Color(0.30, 0.19, 0.11)
 const LEAF := Color(0.16, 0.38, 0.19)
 
 var progress_save_timer := 0.0
+var game_minutes := 480.0
+var sun_light: DirectionalLight3D
+var world_environment: WorldEnvironment
 
 func _ready() -> void:
     var saved_player := get_node_or_null("Player") as CharacterBody3D
@@ -26,12 +29,12 @@ func _ready() -> void:
     _make_bank_atm()
 
 func _make_environment() -> void:
-    var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-52, -28, 0)
-    sun.light_energy = 1.15
-    sun.shadow_enabled = true
-    add_child(sun)
-    var environment_node := WorldEnvironment.new()
+    sun_light = DirectionalLight3D.new()
+    sun_light.rotation_degrees = Vector3(-52, -28, 0)
+    sun_light.light_energy = 1.15
+    sun_light.shadow_enabled = true
+    add_child(sun_light)
+    world_environment = WorldEnvironment.new()
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
     env.sky = Sky.new()
@@ -39,8 +42,8 @@ func _make_environment() -> void:
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     env.ambient_light_color = Color(0.62, 0.68, 0.76)
     env.ambient_light_energy = 0.55
-    environment_node.environment = env
-    add_child(environment_node)
+    world_environment.environment = env
+    add_child(world_environment)
 
 func _make_ground() -> void:
     var ground_body := StaticBody3D.new()
@@ -456,6 +459,7 @@ func _delivery_destination_name(index: int) -> String:
             return "destino desconhecido"
 
 func _process(delta: float) -> void:
+    _update_day_night(delta)
     progress_save_timer += delta
     if progress_save_timer >= 5.0:
         progress_save_timer = 0.0
@@ -550,3 +554,26 @@ func bank_withdraw(player: CharacterBody3D) -> void:
         RPState.withdraw_money(500)
     else:
         RPState.notification.emit("Vá até o caixa eletrônico de Nova Aurora.")
+
+func _update_day_night(delta: float) -> void:
+    game_minutes = fposmod(game_minutes + delta, 1440.0)
+    var day_angle := (game_minutes / 1440.0) * TAU
+    var daylight := clampf(sin(day_angle), 0.0, 1.0)
+    if is_instance_valid(sun_light):
+        sun_light.rotation_degrees.x = (game_minutes / 1440.0) * 360.0 - 90.0
+        sun_light.rotation_degrees.y = -28.0
+        sun_light.light_energy = lerpf(0.06, 1.25, daylight)
+    if is_instance_valid(world_environment) and world_environment.environment != null:
+        var env := world_environment.environment
+        env.ambient_light_energy = lerpf(0.16, 0.65, daylight)
+        env.ambient_light_color = Color(0.12, 0.16, 0.28).lerp(Color(0.62, 0.68, 0.76), daylight)
+        var sky_material := env.sky.sky_material as ProceduralSkyMaterial
+        if sky_material != null:
+            sky_material.sky_top_color = Color(0.015, 0.025, 0.09).lerp(Color(0.18, 0.42, 0.72), daylight)
+            sky_material.sky_horizon_color = Color(0.08, 0.09, 0.19).lerp(Color(0.68, 0.78, 0.88), daylight)
+
+func get_clock_text() -> String:
+    var total_minutes := int(game_minutes)
+    var hours := total_minutes / 60
+    var minutes := total_minutes % 60
+    return "%02d:%02d" % [hours, minutes]
