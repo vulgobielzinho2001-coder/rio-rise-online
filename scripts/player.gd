@@ -10,9 +10,13 @@ var touch_jump := false
 var vehicle_mode := false
 var vehicle_visual: Node3D
 var character_visual: Node3D
+var drone_mode := false
+var active_drone: Node3D
+var player_camera: Camera3D
 
 func _ready() -> void:
     character_visual = get_node_or_null("Visual")
+    player_camera = get_node_or_null("CameraPivot/Camera3D")
     _build_vehicle_visual()
 
 func _build_vehicle_visual() -> void:
@@ -49,6 +53,9 @@ func _vehicle_box(pos: Vector3, size: Vector3, color: Color) -> void:
     vehicle_visual.add_child(part)
 
 func _physics_process(delta: float) -> void:
+    if drone_mode:
+        _process_drone(delta)
+        return
     if is_instance_valid(vehicle_visual):
         vehicle_visual.visible = vehicle_mode
     if is_instance_valid(character_visual):
@@ -89,3 +96,80 @@ func _physics_process(delta: float) -> void:
 
     touch_jump = false
     move_and_slide()
+
+func toggle_drone() -> void:
+    if drone_mode:
+        drone_mode = false
+        if is_instance_valid(active_drone):
+            active_drone.queue_free()
+        active_drone = null
+        if is_instance_valid(player_camera):
+            player_camera.current = true
+        RPState.notification.emit("Visão do drone encerrada.")
+        return
+    if int(RPState.inventory.get("drone_recon", 0)) <= 0:
+        RPState.notification.emit("Você precisa comprar um drone na loja de eletrônicos.")
+        return
+    active_drone = Node3D.new()
+    active_drone.name = "ReconDrone"
+    get_tree().current_scene.add_child(active_drone)
+    active_drone.global_position = global_position + Vector3(0, 2.5, 0)
+    _build_drone_model(active_drone)
+    var drone_camera := Camera3D.new()
+    drone_camera.name = "DroneCamera"
+    drone_camera.position = Vector3(0, 0.25, -0.15)
+    drone_camera.rotation_degrees = Vector3(-8, 0, 0)
+    drone_camera.current = true
+    drone_camera.fov = 78.0
+    active_drone.add_child(drone_camera)
+    drone_mode = true
+    RPState.notification.emit("Drone de reconhecimento ativo. Use o direcional para pilotar.")
+
+func _process_drone(delta: float) -> void:
+    if not is_instance_valid(active_drone):
+        drone_mode = false
+        if is_instance_valid(player_camera):
+            player_camera.current = true
+        return
+    active_drone.rotate_y(-touch_direction.x * 1.4 * delta)
+    var forward := -active_drone.global_transform.basis.z
+    active_drone.global_position += forward * (-touch_direction.y) * 8.0 * delta
+    active_drone.global_position.y = clampf(active_drone.global_position.y, 1.5, 35.0)
+    velocity = Vector3.ZERO
+
+func _build_drone_model(parent: Node3D) -> void:
+    _drone_box(parent, Vector3.ZERO, Vector3(0.55, 0.18, 0.55), Color(0.12, 0.14, 0.16))
+    for side_x in [-1.0, 1.0]:
+        for side_z in [-1.0, 1.0]:
+            var arm := MeshInstance3D.new()
+            var arm_mesh := BoxMesh.new()
+            arm_mesh.size = Vector3(0.75, 0.07, 0.08)
+            arm.mesh = arm_mesh
+            arm.position = Vector3(side_x * 0.42, 0.02, side_z * 0.42)
+            arm.rotation.y = deg_to_rad(45.0 * side_x * side_z)
+            var arm_mat := StandardMaterial3D.new()
+            arm_mat.albedo_color = Color(0.22, 0.24, 0.26)
+            arm.material_override = arm_mat
+            parent.add_child(arm)
+            var rotor := MeshInstance3D.new()
+            var rotor_mesh := CylinderMesh.new()
+            rotor_mesh.top_radius = 0.22
+            rotor_mesh.bottom_radius = 0.22
+            rotor_mesh.height = 0.035
+            rotor.mesh = rotor_mesh
+            rotor.position = Vector3(side_x * 0.72, 0.08, side_z * 0.72)
+            var rotor_mat := StandardMaterial3D.new()
+            rotor_mat.albedo_color = Color(0.06, 0.07, 0.08)
+            rotor.material_override = rotor_mat
+            parent.add_child(rotor)
+
+func _drone_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
+    var part := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    part.mesh = mesh
+    part.position = pos
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    part.material_override = material
+    parent.add_child(part)
