@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, assets-3d-gratuitos, feature/rp-completo-sistemas]
+    branches: [main, assets-3d-gratuitos, feature/rp-completo-sistemas, feature/70km-five-cities-neighborhoods]
     paths:
       - "project.godot"
       - "export_presets.cfg"
