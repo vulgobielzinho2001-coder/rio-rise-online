@@ -636,6 +636,23 @@ func refuel_vehicle(player: CharacterBody3D) -> void:
         player.refill_vehicle_fuel()
         RPState.notification.emit("Tanque abastecido! " + str(roundi(missing_fuel)) + "% adicionados por R$ " + str(price) + ".")
 
+func repair_vehicle(player: CharacterBody3D) -> void:
+    var player_flat := Vector2(player.global_position.x, player.global_position.z)
+    if player_flat.distance_to(Vector2(GARAGE_POSITION.x, GARAGE_POSITION.z)) > 13.0:
+        RPState.notification.emit("A oficina fica junto à garagem de Nova Aurora.")
+        return
+    if player.vehicle_mode or car_in_use:
+        RPState.notification.emit("Saia do carro para realizar o reparo.")
+        return
+    if RPState.vehicle_health >= 99.5:
+        RPState.notification.emit("Seu carro já está em ótimo estado.")
+        return
+    var missing_health := 100.0 - RPState.vehicle_health
+    var price := maxi(1, ceili(missing_health * 12.0))
+    if RPState.spend_money(price):
+        player.repair_vehicle()
+        RPState.notification.emit("Carro reparado! Condição restaurada para 100% por R$ " + str(price) + ".")
+
 func is_near_bank(player: CharacterBody3D) -> bool:
     var player_flat := Vector2(player.global_position.x, player.global_position.z)
     return player_flat.distance_to(Vector2(43.0, 112.6)) <= 5.0
