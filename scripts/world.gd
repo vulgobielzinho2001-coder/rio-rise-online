@@ -26,6 +26,7 @@ func _ready() -> void:
     _make_neighborhood()
     _make_nova_aurora()
     _make_pedestrians()
+    _make_traffic()
     _make_residential_homes()
     _make_shop_interior()
     _make_house_interior()
@@ -141,6 +142,7 @@ func _make_nova_aurora() -> void:
         _streetlight(Vector3(lamp_x, 0, 159))
 
 
+var traffic_vehicles: Array[Dictionary] = []
 var pedestrians: Array[Dictionary] = []
 var pedestrian_chat_counts: Dictionary = {}
 var npc_job_active := false
@@ -148,6 +150,86 @@ var npc_job_target := Vector3.ZERO
 var npc_job_name := ""
 var npc_job_reward := 600
 var npc_job_marker: MeshInstance3D
+
+func _make_traffic() -> void:
+    # Veículos decorativos circulam em faixas próprias, sem interferir na física do jogador.
+    var routes: Array = [
+        [Vector3(-68, 0, -2.4), Vector3(68, 0, -2.4)],
+        [Vector3(68, 0, 2.4), Vector3(-68, 0, 2.4)],
+        [Vector3(-68, 0, 35.6), Vector3(68, 0, 35.6)],
+        [Vector3(68, 0, 40.4), Vector3(-68, 0, 40.4)],
+        [Vector3(-68, 0, 148.6), Vector3(68, 0, 148.6)],
+        [Vector3(68, 0, 153.4), Vector3(-68, 0, 153.4)],
+        [Vector3(-2.4, 0, -62), Vector3(-2.4, 0, 68)],
+        [Vector3(2.4, 0, 68), Vector3(2.4, 0, -62)]
+    ]
+    var colors := [
+        Color(0.72, 0.12, 0.10), Color(0.12, 0.28, 0.72),
+        Color(0.82, 0.78, 0.66), Color(0.12, 0.48, 0.30),
+        Color(0.68, 0.68, 0.70), Color(0.78, 0.48, 0.12),
+        Color(0.18, 0.18, 0.20), Color(0.48, 0.22, 0.56)
+    ]
+    for index in range(routes.size()):
+        _create_traffic_vehicle(routes[index], colors[index], 5.0 + float(index % 3) * 1.1, index)
+
+func _create_traffic_vehicle(route: Array, paint: Color, speed: float, index: int) -> void:
+    var car := Node3D.new()
+    car.name = "TrafficVehicle_" + str(index + 1)
+    car.position = route[0]
+    add_child(car)
+    _box(car, Vector3(0, 0.62, 0), Vector3(1.75, 0.62, 3.5), paint)
+    _box(car, Vector3(0, 1.12, 0.18), Vector3(1.38, 0.55, 1.65), Color(0.16, 0.25, 0.30))
+    for side in [-1.0, 1.0]:
+        for z in [-1.05, 1.05]:
+            var wheel := MeshInstance3D.new()
+            var wheel_mesh := CylinderMesh.new()
+            wheel_mesh.top_radius = 0.31
+            wheel_mesh.bottom_radius = 0.31
+            wheel_mesh.height = 0.18
+            wheel.mesh = wheel_mesh
+            wheel.position = Vector3(side * 0.9, 0.34, z)
+            wheel.rotation_degrees.z = 90
+            var wheel_material := StandardMaterial3D.new()
+            wheel_material.albedo_color = Color(0.045, 0.045, 0.05)
+            wheel.material_override = wheel_material
+            car.add_child(wheel)
+    _box(car, Vector3(-0.52, 0.68, -1.78), Vector3(0.32, 0.18, 0.06), Color(1.0, 0.88, 0.58))
+    _box(car, Vector3(0.52, 0.68, -1.78), Vector3(0.32, 0.18, 0.06), Color(1.0, 0.88, 0.58))
+    _box(car, Vector3(-0.52, 0.68, 1.78), Vector3(0.32, 0.18, 0.06), Color(0.72, 0.08, 0.06))
+    _box(car, Vector3(0.52, 0.68, 1.78), Vector3(0.32, 0.18, 0.06), Color(0.72, 0.08, 0.06))
+    var route_direction: Vector3 = route[1] - route[0]
+    car.rotation.y = atan2(-route_direction.x, -route_direction.z)
+    # Distribui os carros ao longo das rotas para evitar que apareçam todos juntos.
+    var offset := float(index % 4) * 17.0
+    var route_length := route_direction.length()
+    car.position = route[0] + route_direction.normalized() * offset
+    traffic_vehicles.append({
+        "node": car,
+        "route": route,
+        "target": 1,
+        "speed": speed
+    })
+
+func _update_traffic(delta: float) -> void:
+    for traffic in traffic_vehicles:
+        var car: Node3D = traffic["node"]
+        if not is_instance_valid(car):
+            continue
+        var route: Array = traffic["route"]
+        var target_index: int = int(traffic["target"])
+        var target: Vector3 = route[target_index]
+        var direction := target - car.position
+        direction.y = 0.0
+        if direction.length() <= 1.2:
+            target_index = 0 if target_index == 1 else 1
+            traffic["target"] = target_index
+            target = route[target_index]
+            direction = target - car.position
+            direction.y = 0.0
+        if direction.length() > 0.01:
+            car.position += direction.normalized() * float(traffic["speed"]) * delta
+            car.rotation.y = atan2(-direction.x, -direction.z)
+
 
 func _make_pedestrians() -> void:
     var routes: Array = [
@@ -769,6 +851,7 @@ func _delivery_destination_name(index: int) -> String:
 func _process(delta: float) -> void:
     _update_day_night(delta)
     _update_pedestrians(delta)
+    _update_traffic(delta)
     var current_player := get_node_or_null("Player")
     if current_player != null and current_player.has_method("set_vehicle_headlight_strength"):
         var daylight := clampf(sin((game_minutes / 1440.0) * TAU - PI * 0.5), 0.0, 1.0)
