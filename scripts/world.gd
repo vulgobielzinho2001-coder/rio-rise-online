@@ -31,6 +31,7 @@ func _ready() -> void:
     _make_parked_car()
     _make_delivery_marker()
     _make_bank_atm()
+    _make_garage()
 
 func _make_environment() -> void:
     sun_light = DirectionalLight3D.new()
@@ -368,11 +369,23 @@ func _make_house_interior() -> void:
 
 var car_position: Vector3 = RPState.parked_car_position
 var car_in_use := false
+const GARAGE_POSITION := Vector3(75, 0, 112)
+
+func _make_garage() -> void:
+    _box(self, GARAGE_POSITION + Vector3(0, 0.06, 0), Vector3(18, 0.12, 22), Color(0.34, 0.35, 0.36))
+    _box(self, GARAGE_POSITION + Vector3(0, 3.0, -7.0), Vector3(13, 0.35, 0.5), Color(0.16, 0.20, 0.24))
+    _box(self, GARAGE_POSITION + Vector3(-6.2, 2.0, 0), Vector3(0.45, 4.0, 14), Color(0.62, 0.64, 0.65))
+    _box(self, GARAGE_POSITION + Vector3(6.2, 2.0, 0), Vector3(0.45, 4.0, 14), Color(0.62, 0.64, 0.65))
+    _box(self, GARAGE_POSITION + Vector3(0, 4.0, 0), Vector3(13, 0.35, 14), Color(0.22, 0.25, 0.28))
+    _box(self, GARAGE_POSITION + Vector3(0, 1.45, -6.7), Vector3(10, 2.9, 0.18), Color(0.20, 0.32, 0.40))
+    _label(self, GARAGE_POSITION + Vector3(0, 4.6, -7.2), "GARAGEM RP", 26, Color(1.0, 0.86, 0.48))
+
 
 func _make_parked_car() -> void:
     var car := Node3D.new()
     car.name = "ParkedCar"
     car.position = car_position
+    car.visible = not RPState.garage_car_stored
     add_child(car)
     _box(car, Vector3(0, 0.75, 0), Vector3(2.0, 0.75, 4.0), Color(0.12, 0.30, 0.62))
     _box(car, Vector3(0, 1.35, -0.25), Vector3(1.55, 0.75, 2.0), Color(0.28, 0.48, 0.61))
@@ -380,6 +393,31 @@ func _make_parked_car() -> void:
         for z in [-1.25, 1.25]:
             _cylinder(car, Vector3(side * 1.02, 0.48, z), 0.42, 0.22, Color(0.07, 0.07, 0.08))
     _label(car, Vector3(0, 2.0, 0), "CARRO", 18, Color(1, 1, 1))
+
+func toggle_garage(player: CharacterBody3D) -> void:
+    if car_in_use or player.vehicle_mode:
+        RPState.notification.emit("Estacione e saia do carro antes de usar a garagem.")
+        return
+    var player_flat := Vector2(player.global_position.x, player.global_position.z)
+    if player_flat.distance_to(Vector2(GARAGE_POSITION.x, GARAGE_POSITION.z)) > 13.0:
+        RPState.notification.emit("A garagem fica em Nova Aurora. Aproxime-se da entrada.")
+        return
+    var parked_car := get_node_or_null("ParkedCar") as Node3D
+    if RPState.garage_car_stored:
+        car_position = GARAGE_POSITION + Vector3(0, 0, 8.0)
+        RPState.parked_car_position = car_position
+        if is_instance_valid(parked_car):
+            parked_car.position = car_position
+            parked_car.visible = true
+        RPState.garage_car_stored = false
+        RPState.save_game()
+        RPState.notification.emit("Carro retirado da garagem. Ele está estacionado na saída.")
+    else:
+        if is_instance_valid(parked_car):
+            parked_car.visible = false
+        RPState.garage_car_stored = true
+        RPState.save_game()
+        RPState.notification.emit("Carro guardado na garagem. Use GARAGEM novamente para retirar.")
 
 func toggle_car(player: CharacterBody3D) -> void:
     var parked_car := get_node_or_null("ParkedCar")
