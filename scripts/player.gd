@@ -346,16 +346,25 @@ func apply_camera_drag(delta: Vector2) -> void:
         camera_pivot.rotation.x = camera_pitch
 
 func _make_model_matte(root: Node) -> void:
+    # GLB pode trazer brilho excessivo por mapas metallic/roughness ou emissão.
+    # Mantém a textura de cor original, mas neutraliza reflexos artificiais.
     if root is MeshInstance3D:
         var mesh_instance := root as MeshInstance3D
         if mesh_instance.mesh != null:
             for surface_index in range(mesh_instance.mesh.get_surface_count()):
                 var source_material := mesh_instance.get_active_material(surface_index)
-                if source_material is StandardMaterial3D:
-                    var matte_material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
-                    matte_material.roughness = 0.9
+                if source_material is BaseMaterial3D:
+                    var matte_material := (source_material as BaseMaterial3D).duplicate() as BaseMaterial3D
                     matte_material.metallic = 0.0
-                    matte_material.specular = 0.25
+                    matte_material.roughness = 0.94
+                    matte_material.specular = 0.12
+                    matte_material.emission_enabled = false
+                    matte_material.clearcoat = 0.0
+                    matte_material.anisotropy = 0.0
+                    if matte_material is StandardMaterial3D:
+                        var standard := matte_material as StandardMaterial3D
+                        standard.metallic_texture = null
+                        standard.roughness_texture = null
                     mesh_instance.set_surface_override_material(surface_index, matte_material)
     for child in root.get_children():
         _make_model_matte(child)
