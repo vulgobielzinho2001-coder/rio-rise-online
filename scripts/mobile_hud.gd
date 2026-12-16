@@ -205,7 +205,10 @@ func _build_ui() -> void:
     actions_button.custom_minimum_size = Vector2(120, 50)
     actions_button.size = Vector2(120, 50)
     actions_button.focus_mode = Control.FOCUS_NONE
-    actions_button.z_index = 100\n    actions_button.mouse_filter = Control.MOUSE_FILTER_STOP\n    actions_button.focus_mode = Control.FOCUS_NONE\n    actions_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+    actions_button.z_index = 100
+    actions_button.mouse_filter = Control.MOUSE_FILTER_STOP
+    actions_button.focus_mode = Control.FOCUS_NONE
+    actions_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
     actions_button.pressed.connect(func(): action_menu_panel.visible = not action_menu_panel.visible)
     root.add_child(actions_button)
 
