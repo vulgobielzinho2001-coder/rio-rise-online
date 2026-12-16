@@ -14,6 +14,8 @@ var minimap: Control
 var career_panel: PanelContainer
 var career_stats_label: Label
 var bank_panel: PanelContainer
+var bank_balance_label: Label
+var bank_history_label: Label
 
 func _ready() -> void:
     world = get_parent() as Node3D
@@ -22,6 +24,7 @@ func _ready() -> void:
     _build_ui()
     RPState.money_changed.connect(_update_money)
     RPState.inventory_changed.connect(_update_inventory)
+    RPState.bank_changed.connect(_update_bank_display)
     RPState.notification.connect(_show_message)
     _update_money(RPState.money)
     _update_inventory(RPState.inventory)
@@ -315,10 +318,15 @@ func _build_bank(root: Control) -> void:
     heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     heading.add_theme_font_size_override("font_size", 20)
     layout.add_child(heading)
-    var balance := Label.new()
-    balance.text = "Saldo bancário: R$ " + str(RPState.bank_balance)
-    balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    layout.add_child(balance)
+    bank_balance_label = Label.new()
+    bank_balance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    layout.add_child(bank_balance_label)
+    bank_history_label = Label.new()
+    bank_history_label.text = "Movimentações recentes: nenhuma"
+    bank_history_label.add_theme_font_size_override("font_size", 14)
+    bank_history_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    layout.add_child(bank_history_label)
+    _update_bank_display(RPState.bank_balance, RPState.bank_transactions)
     var deposit := Button.new()
     deposit.text = "DEPOSITAR R$ 500"
     deposit.pressed.connect(_bank_deposit)
@@ -351,6 +359,17 @@ func _bank_withdraw() -> void:
 func _refresh_bank_balance() -> void:
     if not is_instance_valid(bank_panel):
         return
-    var layout := bank_panel.get_child(0) as VBoxContainer
-    var balance := layout.get_child(1) as Label
-    balance.text = "Saldo bancário: R$ " + str(RPState.bank_balance)
+    _update_bank_display(RPState.bank_balance, RPState.bank_transactions)
+
+func _update_bank_display(balance: int, transactions: Array) -> void:
+    if is_instance_valid(bank_balance_label):
+        bank_balance_label.text = "Saldo bancário: R$ " + str(balance)
+    if not is_instance_valid(bank_history_label):
+        return
+    if transactions.is_empty():
+        bank_history_label.text = "Movimentações recentes: nenhuma"
+        return
+    var rows: PackedStringArray = ["ÚLTIMAS MOVIMENTAÇÕES"]
+    for transaction in transactions:
+        rows.append(str(transaction.get("type", "Operação")) + ": R$ " + str(transaction.get("amount", 0)) + " | saldo: R$ " + str(transaction.get("balance", 0)))
+    bank_history_label.text = "\n".join(rows)
