@@ -119,3 +119,13 @@ O APK ainda não foi gerado nem validado. A compilação será feita depois que 
 - O servidor debita e credita os dois perfis, registra a movimentação no histórico bancário de ambos e persiste as alterações no arquivo de contas do anfitrião.
 - A interface do banco recebeu campos para usuário destinatário e valor da transferência.
 - Esta é uma primeira expansão da economia entre jogadores. Ainda faltam empresas administradas por jogadores, salários, impostos, aluguel, mercado de itens, cofres de família e auditoria/limites contra abuso em escala pública.
+
+
+### Sistema de famílias — primeira etapa da economia compartilhada
+
+- Jogadores online podem criar uma família ou entrar em uma família existente pelo painel do banco.
+- Cada família tem nome, líder, lista de membros e cofre compartilhado persistido no arquivo de dados do servidor anfitrião.
+- Membros podem contribuir com R$ 500 do saldo bancário para o cofre.
+- Nesta primeira versão, somente o líder pode retirar R$ 500 do cofre; todas as operações são validadas pelo servidor.
+- A filiação e o saldo do cofre são carregados no perfil do jogador e exibidos no painel.
+- Limitação desta etapa: ainda não há convites/aprovação, cargos, saída/expulsão, histórico completo do cofre, empresas ou guerras por território. O cofre ainda é um recurso básico e não deve ser considerado o sistema completo de famílias.
