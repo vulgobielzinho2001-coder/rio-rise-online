@@ -55,13 +55,13 @@ func _build_ui() -> void:
     _add_action_button(root, "CORRER", Vector2(-190, -120), "run")
     _add_action_button(root, "PULAR", Vector2(-105, -205), "jump")
     _add_action_button(root, "LOJA", Vector2(-105, -105), "shop")
-    _add_action_button(root, "ENTRAR / SAIR", Vector2(-220, -205), "enter")
+    _add_action_button(root, "ENTRAR / SAIR", Vector2(-250, -205), "enter")
     _build_shop(root)
 
 func _add_action_button(root: Control, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
     button.text = caption
-    button.custom_minimum_size = Vector2(88, 64)
+    button.custom_minimum_size = Vector2(140, 64) if action == "enter" else Vector2(88, 64)
     button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
     button.position = offset
     button.add_theme_font_size_override("font_size", 16)
