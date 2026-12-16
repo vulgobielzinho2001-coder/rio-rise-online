@@ -382,6 +382,19 @@ func _start_delivery_for_peer(peer_id: int) -> void:
         delivery_indices[peer_id] = 0
     active_deliveries[peer_id] = true
 
+func request_delivery_cancel() -> void:
+    if multiplayer.multiplayer_peer == null:
+        return
+    if multiplayer.is_server():
+        active_deliveries[1] = false
+    else:
+        rpc_id(1, "submit_delivery_cancel")
+
+@rpc("any_peer", "call_remote", "reliable")
+func submit_delivery_cancel() -> void:
+    if multiplayer.is_server():
+        active_deliveries[multiplayer.get_remote_sender_id()] = false
+
 func request_delivery_claim() -> void:
     if multiplayer.multiplayer_peer == null:
         return
