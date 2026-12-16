@@ -346,31 +346,31 @@ func apply_camera_drag(delta: Vector2) -> void:
         camera_pivot.rotation.x = camera_pitch
 
 func _make_model_matte(root: Node) -> void:
-    # GLB pode trazer brilho excessivo por mapas metallic/roughness ou emissão.
-    # Mantém a textura de cor original, mas neutraliza reflexos artificiais.
+    # Recria o material visual como fosco e sem especular, preservando a textura de cor.
     if root is MeshInstance3D:
         var mesh_instance := root as MeshInstance3D
         if mesh_instance.mesh != null:
             for surface_index in range(mesh_instance.mesh.get_surface_count()):
                 var source_material := mesh_instance.get_active_material(surface_index)
                 if source_material is BaseMaterial3D:
-                    var matte_material := (source_material as BaseMaterial3D).duplicate() as BaseMaterial3D
-                    matte_material.metallic = 0.0
-                    matte_material.roughness = 1.0
-                    matte_material.specular = 0.0
-                    matte_material.emission_enabled = false
-                    matte_material.emission = Color.BLACK
-                    matte_material.clearcoat = 0.0
-                    matte_material.clearcoat_roughness = 1.0
-                    matte_material.anisotropy = 0.0
-                    if matte_material is StandardMaterial3D:
-                        var standard := matte_material as StandardMaterial3D
-                        standard.metallic_texture = null
-                        standard.roughness_texture = null
-                        standard.metallic_specular = 0.0
-                        standard.refraction_enabled = false
-                        standard.rim_enabled = false
-                        standard.clearcoat_enabled = false
-                    mesh_instance.set_surface_override_material(surface_index, matte_material)
+                    var source := source_material as BaseMaterial3D
+                    var matte := StandardMaterial3D.new()
+                    matte.albedo_color = source.albedo_color
+                    matte.albedo_texture = source.albedo_texture
+                    matte.transparency = source.transparency
+                    matte.cull_mode = source.cull_mode
+                    matte.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+                    matte.metallic = 0.0
+                    matte.roughness = 1.0
+                    matte.specular = 0.0
+                    matte.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+                    matte.emission_enabled = false
+                    matte.clearcoat_enabled = false
+                    matte.rim_enabled = false
+                    matte.refraction_enabled = false
+                    matte.normal_enabled = false
+                    matte.ao_enabled = false
+                    matte.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+                    mesh_instance.set_surface_override_material(surface_index, matte)
     for child in root.get_children():
         _make_model_matte(child)
