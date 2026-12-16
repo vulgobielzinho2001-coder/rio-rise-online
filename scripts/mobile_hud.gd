@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 var player: CharacterBody3D
-var world: Node3D
+var world: Node
 var money_label: Label
 var inventory_label: Label
 var message_label: Label
@@ -176,7 +176,7 @@ func _show_shop() -> void:
 
 func _toggle_shop_entry() -> void:
     if is_instance_valid(player):
-        if is_instance_valid(world): world.toggle_nearby_building(player)
+        if is_instance_valid(world): world.call("toggle_nearby_building", player)
 
 func _buy_product(item_id: String) -> void:
     RPState.purchase_item(item_id)
@@ -195,7 +195,7 @@ func _show_message(message: String) -> void:
 
 func _toggle_car() -> void:
     if is_instance_valid(player):
-        if is_instance_valid(world): world.toggle_car(player)
+        if is_instance_valid(world): world.call("toggle_car", player)
 
 func _toggle_drone() -> void:
     if is_instance_valid(player):
@@ -209,7 +209,7 @@ func _start_mission() -> void:
     if not is_instance_valid(world):
         RPState.notification.emit("O mundo ainda não está disponível.")
         return
-    world.start_delivery()
+    world.call("start_delivery")
 
 func _build_minimap(root: Control) -> void:
     minimap = Control.new()
