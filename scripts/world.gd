@@ -686,13 +686,20 @@ func start_pedestrian_job(player: CharacterBody3D) -> void:
         return
     var npc_id := int(nearest["id"])
     var npc_name := str(nearest["name"])
+    # Trabalhos variados da cidade. Os destinos usam pontos já existentes no mapa.
     var jobs := [
         {"name": "Levar documentos ao Centro", "target": Vector3(70, 0, 30), "reward": 600},
         {"name": "Entregar uma encomenda no Bairro Sul", "target": Vector3(-65, 0, -28), "reward": 650},
         {"name": "Levar uma peça à Zona Comercial", "target": Vector3(38, 0, 48), "reward": 700},
         {"name": "Entregar suprimentos no Bairro Norte", "target": Vector3(-38, 0, 48), "reward": 650},
         {"name": "Levar uma caixa ao Distrito Oeste", "target": Vector3(-60, 0, 151), "reward": 800},
-        {"name": "Entregar um pacote no Distrito Leste", "target": Vector3(60, 0, 174), "reward": 850}
+        {"name": "Entregar um pacote no Distrito Leste", "target": Vector3(60, 0, 174), "reward": 850},
+        {"name": "Fazer entrega expressa de comida no Centro", "target": Vector3(70, 0, 30), "reward": 720},
+        {"name": "Levar medicamentos ao posto do Bairro Sul", "target": Vector3(-65, 0, -28), "reward": 900},
+        {"name": "Transportar ferramentas para a oficina", "target": Vector3(38, 0, 48), "reward": 880},
+        {"name": "Entregar material escolar no Bairro Norte", "target": Vector3(-38, 0, 48), "reward": 760},
+        {"name": "Levar móveis ao Distrito Oeste", "target": Vector3(-60, 0, 151), "reward": 1050},
+        {"name": "Serviço urgente no Distrito Leste", "target": Vector3(60, 0, 174), "reward": 1100}
     ]
     var job: Dictionary = jobs[npc_id % jobs.size()]
     npc_job_active = true
