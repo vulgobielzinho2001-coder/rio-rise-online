@@ -11,6 +11,9 @@ var game_minutes := 480.0
 var sun_light: DirectionalLight3D
 var world_environment: WorldEnvironment
 var street_lamps: Array[OmniLight3D] = []
+var navigation_active := false
+var navigation_target := Vector3.ZERO
+var navigation_target_name := ""
 
 func _ready() -> void:
     var saved_player := get_node_or_null("Player") as CharacterBody3D
@@ -446,6 +449,18 @@ func start_delivery() -> void:
     if is_instance_valid(delivery_marker):
         delivery_marker.visible = true
     RPState.notification.emit("Entrega para " + _delivery_destination_name(delivery_index) + " aceita! Siga o marcador verde. Recompensa: R$ " + str(RPState.get_delivery_reward()) + ".")
+
+
+func set_navigation_target(target_name: String, target_position: Vector3) -> void:
+    navigation_target_name = target_name
+    navigation_target = target_position
+    navigation_active = true
+    RPState.notification.emit("GPS definido para: " + target_name + ".")
+
+func clear_navigation_target() -> void:
+    navigation_active = false
+    navigation_target_name = ""
+    RPState.notification.emit("Destino personalizado do GPS removido.")
 
 func get_delivery_destination_name() -> String:
     return _delivery_destination_name(delivery_index)
