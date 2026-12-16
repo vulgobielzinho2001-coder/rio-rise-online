@@ -351,21 +351,23 @@ func _make_crosswalks() -> void:
     ]
     var stripe_color := Color(0.92, 0.92, 0.86)
     for intersection in intersections:
+        # Travessias da avenida horizontal: faixas atravessam a largura da pista.
         for side in [-1.0, 1.0]:
-            var horizontal_z := intersection.z + side * 5.15
-            for stripe_index in range(9):
-                var stripe_x := intersection.x - 4.0 + float(stripe_index) * 1.0
-                _box(self, Vector3(stripe_x, 0.105, horizontal_z), Vector3(0.58, 0.025, 0.72), stripe_color)
-            var vertical_x := intersection.x + side * 5.15
+            var cross_x := intersection.x + side * 5.15
             for stripe_index in range(9):
                 var stripe_z := intersection.z - 4.0 + float(stripe_index) * 1.0
-                _box(self, Vector3(vertical_x, 0.11, stripe_z), Vector3(0.72, 0.025, 0.58), stripe_color)
-    # Linhas de retenção antes das faixas, alinhadas aos semáforos.
-    for intersection in intersections:
-        _box(self, Vector3(intersection.x, 0.105, intersection.z - 6.0), Vector3(9.0, 0.025, 0.12), Color(0.94, 0.92, 0.84))
-        _box(self, Vector3(intersection.x, 0.105, intersection.z + 6.0), Vector3(9.0, 0.025, 0.12), Color(0.94, 0.92, 0.84))
-        _box(self, Vector3(intersection.x - 6.0, 0.105, intersection.z), Vector3(0.12, 0.025, 9.0), Color(0.94, 0.92, 0.84))
-        _box(self, Vector3(intersection.x + 6.0, 0.105, intersection.z), Vector3(0.12, 0.025, 9.0), Color(0.94, 0.92, 0.84))
+                _box(self, Vector3(cross_x, 0.105, stripe_z), Vector3(0.58, 0.025, 0.72), stripe_color)
+        # Travessias da avenida vertical.
+        for side in [-1.0, 1.0]:
+            var cross_z := intersection.z + side * 5.15
+            for stripe_index in range(9):
+                var stripe_x := intersection.x - 4.0 + float(stripe_index) * 1.0
+                _box(self, Vector3(stripe_x, 0.11, cross_z), Vector3(0.72, 0.025, 0.58), stripe_color)
+        # Linhas de retenção antes das travessias.
+        for side in [-1.0, 1.0]:
+            _box(self, Vector3(intersection.x + side * 6.0, 0.105, intersection.z), Vector3(0.12, 0.025, 9.0), Color(0.94, 0.92, 0.84))
+            _box(self, Vector3(intersection.x, 0.105, intersection.z + side * 6.0), Vector3(9.0, 0.025, 0.12), Color(0.94, 0.92, 0.84))
+
 
 
 func _make_traffic_lights() -> void:
