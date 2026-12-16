@@ -168,6 +168,16 @@ func _build_ui() -> void:
     action_menu_panel.size = Vector2(292, 410)
     action_menu_panel.visible = false
     action_menu_panel.z_index = 20
+    var action_panel_style := StyleBoxFlat.new()
+    action_panel_style.bg_color = Color(0.025, 0.045, 0.065, 0.96)
+    action_panel_style.border_color = Color(0.20, 0.48, 0.56, 0.95)
+    action_panel_style.set_border_width_all(2)
+    action_panel_style.set_corner_radius_all(16)
+    action_panel_style.content_margin_left = 10.0
+    action_panel_style.content_margin_right = 10.0
+    action_panel_style.content_margin_top = 10.0
+    action_panel_style.content_margin_bottom = 10.0
+    action_menu_panel.add_theme_stylebox_override("panel", action_panel_style)
     root.add_child(action_menu_panel)
 
     var action_layout := VBoxContainer.new()
@@ -267,6 +277,10 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
         action_grid.add_child(button)
     else:
         root.add_child(button)
+    button.pressed.connect(func():
+        if is_instance_valid(action_menu_panel):
+            action_menu_panel.visible = false
+    )
     match action:
         "run":
             button.button_down.connect(_start_run)
