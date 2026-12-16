@@ -328,6 +328,7 @@ func _create_street_parked_car(slot: Vector3, paint: Color, index: int) -> void:
         if sedan != null:
             sedan.scale = Vector3(1.15, 1.15, 1.15)
             car.add_child(sedan)
+            _make_model_matte(sedan)
             return
     _box(car, Vector3(0, 0.62, 0), Vector3(1.8, 0.62, 3.5), paint)
     _box(car, Vector3(0, 1.12, 0.12), Vector3(1.42, 0.55, 1.65), Color(0.16, 0.25, 0.30))
@@ -1306,6 +1307,7 @@ func _make_residential_home(pos: Vector3, wall_color: Color, variant: int) -> vo
             imported_house.position = Vector3.ZERO
             imported_house.scale = Vector3(2.5, 2.5, 2.5)
             home.add_child(imported_house)
+            _make_model_matte(imported_house)
             var imported_collision := CollisionShape3D.new()
             var imported_shape := BoxShape3D.new()
             imported_shape.size = Vector3(12.0, 5.2, 10.0)
