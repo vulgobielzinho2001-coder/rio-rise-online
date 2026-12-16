@@ -6,7 +6,13 @@ const WINDOW := Color(0.20, 0.42, 0.58)
 const TRUNK := Color(0.30, 0.19, 0.11)
 const LEAF := Color(0.16, 0.38, 0.19)
 
+var progress_save_timer := 0.0
+
 func _ready() -> void:
+    var saved_player := get_node_or_null("Player") as CharacterBody3D
+    if saved_player != null:
+        saved_player.global_position = RPState.player_position
+        saved_player.velocity = Vector3.ZERO
     _make_environment()
     _make_ground()
     _make_streets()
@@ -449,7 +455,11 @@ func _delivery_destination_name(index: int) -> String:
         _:
             return "destino desconhecido"
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+    progress_save_timer += delta
+    if progress_save_timer >= 5.0:
+        progress_save_timer = 0.0
+        _save_player_checkpoint()
     if not delivery_active:
         return
     var player := get_node_or_null("Player") as CharacterBody3D
@@ -465,6 +475,16 @@ func _process(_delta: float) -> void:
         var reward: int = RPState.complete_delivery()
         delivery_index = (delivery_index + 1) % delivery_targets.size()
         RPState.notification.emit("Entrega em " + completed_destination + " concluída! Você recebeu R$ " + str(reward) + ".")
+
+
+func _save_player_checkpoint() -> void:
+    var player := get_node_or_null("Player") as CharacterBody3D
+    if player == null or player.drone_mode or player.vehicle_mode:
+        return
+    if active_building != "" or player_is_inside_shop:
+        return
+    RPState.player_position = player.global_position
+    RPState.save_game()
 
 func _make_residential_homes() -> void:
     var lots := [
