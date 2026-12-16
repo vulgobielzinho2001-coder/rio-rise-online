@@ -334,7 +334,7 @@ func _make_house_interior() -> void:
     _label(self, center + Vector3(-5.2, 2.3, 6.8), "BANHEIRO", 18, Color(0.25, 0.20, 0.16))
 
 
-var car_position := Vector3(0, 0.0, 4)
+var car_position: Vector3 = RPState.parked_car_position
 var car_in_use := false
 
 func _make_parked_car() -> void:
@@ -353,6 +353,8 @@ func toggle_car(player: CharacterBody3D) -> void:
     var parked_car := get_node_or_null("ParkedCar")
     if car_in_use:
         car_position = player.global_position
+        RPState.parked_car_position = car_position
+        RPState.save_game()
         if parked_car:
             parked_car.position = car_position
             parked_car.visible = true
