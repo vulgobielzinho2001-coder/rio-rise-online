@@ -14,6 +14,8 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 - Primeira expansão visual do bairro: ruas, cruzamento, calçadas, fachadas com janelas e portas, telhados, árvores e postes de iluminação.
 - Colisão física do terreno para manter o personagem apoiado no chão.
 - Direcional virtual redesenhado por script próprio.
+- Primeira loja física interna: piso, paredes, teto, balcão de atendimento, prateleiras, vitrines e identificação visual.
+- Botão móvel para entrar e sair do interior, preservando a posição externa do personagem.
 
 ## Ainda em desenvolvimento
 
