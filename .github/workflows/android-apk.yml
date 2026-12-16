@@ -76,6 +76,20 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
+      - name: Download CC0 PBR materials (ambientCG 1K JPG)
+        run: |
+          set -euo pipefail
+          mkdir -p assets/materials
+          for asset in Road015A Asphalt001 Grass001 Ground003; do
+            archive="${asset}_1K-JPG.zip"
+            echo "Baixando material CC0: ${archive}"
+            curl -fL --retry 5 --retry-delay 3 --retry-all-errors "https://ambientcg.com/get?file=${archive}" -o "/tmp/${archive}"
+            mkdir -p "assets/materials/${asset}"
+            unzip -oq "/tmp/${archive}" -d "assets/materials/${asset}"
+            test -n "$(find "assets/materials/${asset}" -type f -name "${asset}_1K-JPG_Color.jpg" -print -quit)"
+          done
+          echo "Materiais PBR baixados e conferidos."
+
       - name: Import Godot project
         shell: bash
         run: |
