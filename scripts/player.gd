@@ -30,7 +30,25 @@ func _ready() -> void:
     camera_pivot = get_node_or_null("CameraPivot")
     vehicle_fuel = RPState.vehicle_fuel
     vehicle_health = RPState.vehicle_health
+    _load_imported_character()
     _build_vehicle_visual()
+
+func _load_imported_character() -> void:
+    var character_scene := load("res://assets/3d/characters/player-base.glb") as PackedScene
+    if character_scene == null:
+        push_warning("Modelo 3D do personagem não foi encontrado; usando o modelo reserva.")
+        return
+    var imported_character := character_scene.instantiate() as Node3D
+    if imported_character == null:
+        push_warning("Não foi possível instanciar o personagem 3D; usando o modelo reserva.")
+        return
+    imported_character.name = "ImportedCharacter"
+    imported_character.position = Vector3.ZERO
+    imported_character.scale = Vector3.ONE
+    add_child(imported_character)
+    if is_instance_valid(character_visual):
+        character_visual.visible = false
+    character_visual = imported_character
 
 func _build_vehicle_visual() -> void:
     vehicle_visual = Node3D.new()
