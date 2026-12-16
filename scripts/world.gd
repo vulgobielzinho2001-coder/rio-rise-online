@@ -25,6 +25,7 @@ func _ready() -> void:
     _make_streets()
     _make_neighborhood()
     _make_nova_aurora()
+    _make_crosswalks()
     _make_pedestrians()
     _make_traffic()
     _make_traffic_lights()
@@ -339,6 +340,32 @@ func _create_street_parked_car(slot: Vector3, paint: Color, index: int) -> void:
     _box(car, Vector3(0.52, 0.67, -1.78), Vector3(0.32, 0.18, 0.06), Color(1.0, 0.88, 0.58))
     _box(car, Vector3(-0.52, 0.67, 1.78), Vector3(0.32, 0.18, 0.06), Color(0.72, 0.08, 0.06))
     _box(car, Vector3(0.52, 0.67, 1.78), Vector3(0.32, 0.18, 0.06), Color(0.72, 0.08, 0.06))
+
+
+func _make_crosswalks() -> void:
+    # Faixas de pedestres nos três cruzamentos sinalizados.
+    var intersections: Array[Vector3] = [
+        Vector3(0, 0, 0),
+        Vector3(0, 0, 38),
+        Vector3(0, 0, 151)
+    ]
+    var stripe_color := Color(0.92, 0.92, 0.86)
+    for intersection in intersections:
+        for side in [-1.0, 1.0]:
+            var horizontal_z := intersection.z + side * 5.15
+            for stripe_index in range(9):
+                var stripe_x := intersection.x - 4.0 + float(stripe_index) * 1.0
+                _box(self, Vector3(stripe_x, 0.105, horizontal_z), Vector3(0.58, 0.025, 0.72), stripe_color)
+            var vertical_x := intersection.x + side * 5.15
+            for stripe_index in range(9):
+                var stripe_z := intersection.z - 4.0 + float(stripe_index) * 1.0
+                _box(self, Vector3(vertical_x, 0.11, stripe_z), Vector3(0.72, 0.025, 0.58), stripe_color)
+    # Linhas de retenção antes das faixas, alinhadas aos semáforos.
+    for intersection in intersections:
+        _box(self, Vector3(intersection.x, 0.105, intersection.z - 6.0), Vector3(9.0, 0.025, 0.12), Color(0.94, 0.92, 0.84))
+        _box(self, Vector3(intersection.x, 0.105, intersection.z + 6.0), Vector3(9.0, 0.025, 0.12), Color(0.94, 0.92, 0.84))
+        _box(self, Vector3(intersection.x - 6.0, 0.105, intersection.z), Vector3(0.12, 0.025, 9.0), Color(0.94, 0.92, 0.84))
+        _box(self, Vector3(intersection.x + 6.0, 0.105, intersection.z), Vector3(0.12, 0.025, 9.0), Color(0.94, 0.92, 0.84))
 
 
 func _make_traffic_lights() -> void:
