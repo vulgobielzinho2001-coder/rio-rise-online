@@ -71,3 +71,12 @@ O APK ainda não foi gerado nem validado. A compilação será feita depois que 
 - O servidor mantém um espelho separado por ID de conexão, sanitizando os campos e limitando quantidades/valores recebidos.
 - Ao desconectar, o perfil temporário da sessão é removido do servidor; o progresso local continua salvo no aparelho.
 - **Limitação atual:** isso é replicação de perfil para a sessão, não economia autoritativa nem persistência central entre sessões. O servidor ainda precisa passar a validar compras, pagamentos, depósitos/saques e recompensas antes de liberar partidas públicas.
+
+
+### Operações econômicas verificadas pelo servidor (primeira etapa)
+
+- Compras na loja de eletrônicos são solicitadas ao servidor, que confere o catálogo, o saldo registrado e a proximidade do estabelecimento antes de debitar e adicionar o item.
+- Depósitos e saques de R$ 500 passam pelo servidor, que verifica saldo, limite da operação e proximidade do caixa eletrônico.
+- O servidor devolve o perfil atualizado; o cliente aplica a resposta e atualiza carteira, inventário e histórico bancário.
+- Perfis já registrados não podem ser sobrescritos por novos snapshots enviados pelo cliente durante a sessão.
+- **Limitações que permanecem:** o primeiro perfil da sessão ainda é inicializado com dados locais do aparelho; recompensas de trabalho/entrega e outras despesas ainda não foram migradas para validação integral no servidor; não existe persistência central de contas entre sessões. Portanto, esta etapa melhora a validação das compras e do banco, mas ainda não representa uma economia online totalmente protegida contra trapaças.
