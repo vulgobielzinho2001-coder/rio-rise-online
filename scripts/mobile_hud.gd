@@ -187,7 +187,7 @@ func _update_money(amount: int) -> void:
 
 func _update_inventory(_items: Dictionary) -> void:
     if is_instance_valid(inventory_label):
-        inventory_label.text = "Itens na mochila: " + str(RPState.get_inventory_count())
+        inventory_label.text = "Mochila: " + str(RPState.get_inventory_count()) + " | Entregas: " + str(RPState.deliveries_completed)
 
 func _show_message(message: String) -> void:
     if is_instance_valid(message_label): message_label.text = message
