@@ -22,7 +22,7 @@ func _draw() -> void:
     draw_rect(Rect2(Vector2(0, center.y - 5.0 * scale_factor), Vector2(size.x, 10.0 * scale_factor)), Color(0.34, 0.36, 0.38))
     draw_rect(Rect2(Vector2(center.x - 4.5 * scale_factor, 0), Vector2(9.0 * scale_factor, size.y)), Color(0.34, 0.36, 0.38))
     for road_z in [-38.0, 38.0]:
-        var y := center.y + road_z * scale_factor
+        var y: float = center.y + float(road_z) * scale_factor
         draw_rect(Rect2(Vector2(0, y - 4.5 * scale_factor), Vector2(size.x, 9.0 * scale_factor)), Color(0.29, 0.31, 0.33))
     # Acesso rodoviário e avenida de Nova Aurora.
     draw_rect(Rect2(Vector2(center.x - 5.0 * scale_factor, center.y + 75.0 * scale_factor), Vector2(10.0 * scale_factor, 76.0 * scale_factor)), Color(0.34, 0.36, 0.38))
