@@ -1,20 +1,27 @@
 # RP — Rio Rise Online
 
-Projeto de jogo 3D desenvolvido com Godot 4.
+Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 
-## Estado atual
+## Implementado nesta etapa
 
-- Projeto inicial em fase de protótipo.
-- Construções e cenário ainda são provisórios.
-- O APK ainda não foi gerado nem validado.
+- Estado global do jogo registrado como autoload.
+- Dinheiro inicial e carteira persistidos em arquivo local do jogo.
+- Inventário com contagem de itens e sinais de atualização.
+- Catálogo inicial da loja de eletrônicos: celular básico, caixa de som, paredão e drone de reconhecimento.
+- Compra com validação de saldo e gravação automática do progresso.
+- HUD móvel inicial com direcional virtual, correr, pular e acesso à loja.
+- Interface da loja com preços e compra dos produtos.
 
-## Próximos passos
+## Ainda em desenvolvimento
 
-1. Enviar os arquivos do projeto Godot.
-2. Validar a abertura e execução do projeto.
-3. Configurar e testar a compilação Android.
+- Cidade detalhada, bairros, casas e interiores.
+- Personagens, veículos e trânsito.
+- Mochila visual e uso de itens.
+- Missões, profissões, polícia e atividades.
+- Celular do jogador, mapa e navegação.
+- Drones controláveis com câmera de jogo.
+- Testes no Godot e otimização Android.
 
+## Estado do APK
 
-## Compilação Android
-
-O repositório contém um preset Android e um workflow do GitHub Actions para gerar um APK de depuração. O APK só será considerado pronto após uma execução concluída com sucesso.
+O APK ainda não foi gerado nem validado. A compilação será feita depois que o jogo estiver desenvolvido e testado; o protótipo atual não é considerado o jogo completo.
