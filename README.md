@@ -20,7 +20,7 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 
 ## Funcionalidades adicionadas
 
-- Sistema de combustível do carro: consumo durante a condução, tanque salvo no progresso, aviso quando acaba, posto de gasolina em Nova Aurora, marcador no minimapa e abastecimento completo por R$ 300 pelo botão ABASTECER.
+- Sistema de combustível do carro: consumo durante a condução, tanque salvo no progresso, aviso quando acaba, posto de gasolina em Nova Aurora, marcador no minimapa e abastecimento sob demanda pelo botão ABASTECER, cobrado proporcionalmente a R$ 3 por ponto percentual de combustível (tanque cheio: R$ 300).
 
 ## Ainda em desenvolvimento
 
