@@ -102,10 +102,6 @@ func _make_environment() -> void:
     world_environment.environment = env
     add_child(world_environment)
 
-var _grass_material_cache: StandardMaterial3D
-var _dirt_material_cache: StandardMaterial3D
-var _asphalt_material_cache: StandardMaterial3D
-var _highway_material_cache: StandardMaterial3D
 
 func _load_pbr_material(asset_id: String, repeat_scale: Vector3, fallback_color: Color) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
