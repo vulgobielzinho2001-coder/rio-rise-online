@@ -20,6 +20,9 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 
 ## Funcionalidades adicionadas
 
+- Buzina do carro com som gerado pelo próprio jogo, audível no ambiente próximo; botão BUZINA no HUD e uso restrito enquanto o personagem está dirigindo.
+
+
 - Sistema de combustível do carro: consumo durante a condução, tanque salvo no progresso, aviso quando acaba, posto de gasolina em Nova Aurora, marcador no minimapa e abastecimento sob demanda pelo botão ABASTECER, cobrado proporcionalmente a R$ 3 por ponto percentual de combustível (tanque cheio: R$ 300).
 
 ## Ainda em desenvolvimento
