@@ -28,6 +28,8 @@ var navigation_panel: PanelContainer
 var navigation_status_label: Label
 var territory_war_label: Label
 var action_button_index := 0
+var action_menu_panel: PanelContainer
+var action_grid: GridContainer
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(mission_status_label) or not is_instance_valid(world) or not is_instance_valid(player):
@@ -158,7 +160,46 @@ func _build_ui() -> void:
     camera_look_area.gui_input.connect(_on_camera_look_input)
     root.add_child(camera_look_area)
 
-    _add_action_button(root, "CORRER", Vector2(-190, -120), "run")
+    action_menu_panel = PanelContainer.new()
+    action_menu_panel.name = "ActionMenu"
+    action_menu_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+    action_menu_panel.position = Vector2(-310, -470)
+    action_menu_panel.custom_minimum_size = Vector2(292, 410)
+    action_menu_panel.size = Vector2(292, 410)
+    action_menu_panel.visible = false
+    action_menu_panel.z_index = 20
+    root.add_child(action_menu_panel)
+
+    var action_layout := VBoxContainer.new()
+    action_layout.add_theme_constant_override("separation", 8)
+    action_menu_panel.add_child(action_layout)
+    var action_heading := Label.new()
+    action_heading.text = "AÇÕES DO PERSONAGEM"
+    action_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    action_heading.add_theme_font_size_override("font_size", 18)
+    action_layout.add_child(action_heading)
+    var action_scroll := ScrollContainer.new()
+    action_scroll.custom_minimum_size = Vector2(276, 350)
+    action_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    action_layout.add_child(action_scroll)
+    action_grid = GridContainer.new()
+    action_grid.columns = 2
+    action_grid.add_theme_constant_override("h_separation", 7)
+    action_grid.add_theme_constant_override("v_separation", 7)
+    action_scroll.add_child(action_grid)
+
+    var actions_button := Button.new()
+    actions_button.text = "AÇÕES  ☰"
+    actions_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+    actions_button.position = Vector2(-122, -62)
+    actions_button.custom_minimum_size = Vector2(108, 46)
+    actions_button.size = Vector2(108, 46)
+    actions_button.focus_mode = Control.FOCUS_NONE
+    actions_button.z_index = 21
+    actions_button.pressed.connect(func(): action_menu_panel.visible = not action_menu_panel.visible)
+    root.add_child(actions_button)
+
+    _add_action_button(root, "CORRER", Vector2.ZERO, "run")
     _add_action_button(root, "PULAR", Vector2(-105, -205), "jump")
     _add_action_button(root, "LOJA", Vector2(-105, -105), "shop")
     _add_action_button(root, "ENTRAR / SAIR", Vector2(-250, -205), "enter")
@@ -194,17 +235,12 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
     elif action == "home":
         short_caption = "CASA"
     button.text = short_caption
-    button.custom_minimum_size = Vector2(92, 48)
-    button.size = Vector2(92, 48)
-    button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+    button.custom_minimum_size = Vector2(128, 42)
+    button.size = Vector2(128, 42)
+    button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     button.focus_mode = Control.FOCUS_NONE
     button.mouse_filter = Control.MOUSE_FILTER_STOP
     button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
-    var grid_column := action_button_index % 3
-    var grid_row := int(action_button_index / 3)
-    # Offset inclui a largura/altura do botão; o código antigo posicionava
-    # o canto superior esquerdo no limite da tela e deixava quase tudo fora dela.
-    button.position = Vector2(-102.0 - float(grid_column) * 98.0, -58.0 - float(grid_row) * 54.0)
     action_button_index += 1
     button.add_theme_font_size_override("font_size", 12)
     button.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
@@ -227,7 +263,10 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
     button.add_theme_stylebox_override("hover", hover_style)
     button.add_theme_stylebox_override("pressed", pressed_style)
     button.add_theme_stylebox_override("focus", normal_style)
-    root.add_child(button)
+    if is_instance_valid(action_grid):
+        action_grid.add_child(button)
+    else:
+        root.add_child(button)
     match action:
         "run":
             button.button_down.connect(_start_run)
