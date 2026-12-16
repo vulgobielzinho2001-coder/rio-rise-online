@@ -65,6 +65,8 @@ func _make_neighborhood() -> void:
     _building(Vector3(-22, 5, 55), Vector3(18, 10, 14), Color(0.72, 0.74, 0.76), -1.0)
     _building(Vector3(4, 4, 55), Vector3(18, 8, 14), Color(0.76, 0.65, 0.52), -1.0)
     _building(Vector3(31, 6, 55), Vector3(20, 12, 14), Color(0.65, 0.70, 0.73), -1.0)
+    _building(Vector3(82, 3, 55), Vector3(18, 6, 14), Color(0.72, 0.61, 0.47), 1.0)
+    _building(Vector3(-82, 3, 55), Vector3(18, 6, 14), Color(0.76, 0.70, 0.59), 1.0)
     for x in [-60.0, -42.0, -24.0, 24.0, 42.0, 60.0]:
         _tree(Vector3(x, 0, -9.5))
         _tree(Vector3(x, 0, 9.5))
@@ -236,13 +238,13 @@ func toggle_nearby_building(player: CharacterBody3D) -> void:
     var shop_door := Vector3(82, 0, 68)
     var house_door := Vector3(-82, 0, 68)
     var player_flat := Vector2(player.global_position.x, player.global_position.z)
-    if player_flat.distance_to(Vector2(shop_door.x, shop_door.z)) <= 5.0:
+    if player_flat.distance_to(Vector2(shop_door.x, shop_door.z)) <= 7.0:
         player_building_return = player.global_position
         player.global_position = Vector3(82, 1.0, 68)
         active_building = "a loja de eletrônicos"
         player.velocity = Vector3.ZERO
         RPState.notification.emit("Bem-vindo à loja de eletrônicos.")
-    elif player_flat.distance_to(Vector2(house_door.x, house_door.z)) <= 5.0:
+    elif player_flat.distance_to(Vector2(house_door.x, house_door.z)) <= 7.0:
         player_building_return = player.global_position
         player.global_position = Vector3(-82, 1.0, 68)
         active_building = "a casa"
