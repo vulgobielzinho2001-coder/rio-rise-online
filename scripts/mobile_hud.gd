@@ -137,6 +137,7 @@ func _build_ui() -> void:
     _add_action_button(root, "CELULAR", Vector2(-250, -505), "phone")
     _add_action_button(root, "ABASTECER", Vector2(-105, -505), "refuel")
     _add_action_button(root, "BUZINA", Vector2(-105, -580), "horn")
+    _add_action_button(root, "ESTACIONAR", Vector2(-105, -805), "park")
     _add_action_button(root, "GARAGEM", Vector2(-250, -580), "garage")
     _add_action_button(root, "REPARAR", Vector2(-250, -655), "repair")
     _add_action_button(root, "COMPRAR CASA", Vector2(-105, -655), "home")
@@ -187,6 +188,8 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
             button.pressed.connect(_refuel_vehicle)
         "horn":
             button.pressed.connect(_honk_vehicle)
+        "park":
+            button.pressed.connect(_park_vehicle)
         "garage":
             button.pressed.connect(_toggle_garage)
         "repair":
@@ -320,6 +323,10 @@ func _repair_vehicle() -> void:
 func _honk_vehicle() -> void:
     if is_instance_valid(player):
         player.honk_vehicle()
+
+func _park_vehicle() -> void:
+    if is_instance_valid(player) and is_instance_valid(world):
+        world.call("park_player_vehicle", player)
 
 func _refuel_vehicle() -> void:
     if is_instance_valid(player) and is_instance_valid(world):
