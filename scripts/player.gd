@@ -13,11 +13,14 @@ var character_visual: Node3D
 var drone_mode := false
 var active_drone: Node3D
 var player_camera: Camera3D
+var camera_pivot: Node3D
+var camera_pitch := -0.25
 var touch_drone_vertical := 0.0
 
 func _ready() -> void:
     character_visual = get_node_or_null("Visual")
     player_camera = get_node_or_null("CameraPivot/Camera3D")
+    camera_pivot = get_node_or_null("CameraPivot")
     _build_vehicle_visual()
 
 func _build_vehicle_visual() -> void:
@@ -184,3 +187,15 @@ func _drone_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> vo
 
 func set_drone_vertical(value: float) -> void:
     touch_drone_vertical = clampf(value, -1.0, 1.0)
+
+func apply_camera_drag(delta: Vector2) -> void:
+    if drone_mode and is_instance_valid(active_drone):
+        active_drone.rotate_y(-delta.x * 0.006)
+        var drone_camera := active_drone.get_node_or_null("DroneCamera") as Camera3D
+        if is_instance_valid(drone_camera):
+            drone_camera.rotation.x = clampf(drone_camera.rotation.x - delta.y * 0.004, deg_to_rad(-65.0), deg_to_rad(35.0))
+        return
+    rotate_y(-delta.x * 0.006)
+    if is_instance_valid(camera_pivot):
+        camera_pitch = clampf(camera_pitch - delta.y * 0.004, deg_to_rad(-65.0), deg_to_rad(25.0))
+        camera_pivot.rotation.x = camera_pitch
