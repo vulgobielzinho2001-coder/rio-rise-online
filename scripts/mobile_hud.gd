@@ -152,7 +152,8 @@ func _build_ui() -> void:
     camera_look_area.anchor_top = 0.0
     camera_look_area.anchor_right = 1.0
     camera_look_area.anchor_bottom = 1.0
-    camera_look_area.mouse_filter = Control.MOUSE_FILTER_STOP
+    # A área de câmera só observa arrastos; não pode bloquear joystick nem controles.
+    camera_look_area.mouse_filter = Control.MOUSE_FILTER_PASS
     camera_look_area.gui_input.connect(_on_camera_look_input)
     root.add_child(camera_look_area)
 
@@ -193,10 +194,16 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
         short_caption = "CASA"
     button.text = short_caption
     button.custom_minimum_size = Vector2(92, 48)
+    button.size = Vector2(92, 48)
     button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+    button.focus_mode = Control.FOCUS_NONE
+    button.mouse_filter = Control.MOUSE_FILTER_STOP
+    button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
     var grid_column := action_button_index % 3
     var grid_row := int(action_button_index / 3)
-    button.position = Vector2(-10.0 - float(grid_column) * 98.0, -10.0 - float(grid_row) * 54.0)
+    # Offset inclui a largura/altura do botão; o código antigo posicionava
+    # o canto superior esquerdo no limite da tela e deixava quase tudo fora dela.
+    button.position = Vector2(-102.0 - float(grid_column) * 98.0, -58.0 - float(grid_row) * 54.0)
     action_button_index += 1
     button.add_theme_font_size_override("font_size", 12)
     button.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
