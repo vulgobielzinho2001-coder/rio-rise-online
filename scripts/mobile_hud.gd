@@ -52,6 +52,8 @@ func _process(_delta: float) -> void:
         if player.vehicle_mode:
             var speed_kmh := roundi(Vector2(player.velocity.x, player.velocity.z).length() * 3.6)
             vehicle_status_label.text = "VEÍCULO: " + str(speed_kmh) + " km/h | COMB.: " + str(roundi(player.vehicle_fuel)) + "% | ESTADO: " + str(roundi(player.vehicle_health)) + "%"
+        elif player.flight_mode:
+            vehicle_status_label.text = "VOANDO: altitude " + str(roundi(player.global_position.y)) + " m"
         elif player.drone_mode and is_instance_valid(player.active_drone):
             vehicle_status_label.text = "DRONE: altitude " + str(roundi(player.active_drone.global_position.y)) + " m"
         else:
@@ -218,6 +220,7 @@ func _build_ui() -> void:
     _add_action_button(root, "ENTRAR / SAIR", Vector2(-250, -205), "enter")
     _add_action_button(root, "CARRO", Vector2(-250, -280), "car")
     _add_action_button(root, "DRONE", Vector2(-250, -355), "drone")
+    _add_action_button(root, "VOAR", Vector2.ZERO, "flight")
     _add_action_button(root, "SUBIR", Vector2(-105, -280), "drone_up")
     _add_action_button(root, "DESCER", Vector2(-105, -355), "drone_down")
     _add_action_button(root, "MISSÃO / CANCELAR", Vector2(-105, -430), "mission")
@@ -313,6 +316,8 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
             button.pressed.connect(_toggle_car)
         "drone":
             button.pressed.connect(_toggle_drone)
+        "flight":
+            button.pressed.connect(_toggle_flight)
         "drone_up":
             button.button_down.connect(func(): _set_drone_vertical(1.0))
             button.button_up.connect(func(): _set_drone_vertical(0.0))
