@@ -58,6 +58,8 @@ func _build_ui() -> void:
     _add_action_button(root, "ENTRAR / SAIR", Vector2(-250, -205), "enter")
     _add_action_button(root, "CARRO", Vector2(-250, -280), "car")
     _add_action_button(root, "DRONE", Vector2(-250, -355), "drone")
+    _add_action_button(root, "SUBIR", Vector2(-105, -280), "drone_up")
+    _add_action_button(root, "DESCER", Vector2(-105, -355), "drone_down")
     _build_shop(root)
 
 func _add_action_button(root: Control, caption: String, offset: Vector2, action: String) -> void:
@@ -82,6 +84,12 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
             button.pressed.connect(_toggle_car)
         "drone":
             button.pressed.connect(_toggle_drone)
+        "drone_up":
+            button.button_down.connect(func(): _set_drone_vertical(1.0))
+            button.button_up.connect(func(): _set_drone_vertical(0.0))
+        "drone_down":
+            button.button_down.connect(func(): _set_drone_vertical(-1.0))
+            button.button_up.connect(func(): _set_drone_vertical(0.0))
 
 func _build_shop(root: Control) -> void:
     shop_panel = PanelContainer.new()
@@ -181,3 +189,7 @@ func _toggle_car() -> void:
 func _toggle_drone() -> void:
     if is_instance_valid(player):
         player.toggle_drone()
+
+func _set_drone_vertical(value: float) -> void:
+    if is_instance_valid(player):
+        player.set_drone_vertical(value)
