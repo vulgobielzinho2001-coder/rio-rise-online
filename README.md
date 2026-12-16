@@ -4,6 +4,7 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 
 ## Implementado nesta etapa
 
+- Mapa regional de 70 km × 70 km, organizado em 7 × 7 setores de terreno de 10 km, com cinco cidades posicionadas e ligadas por rodovias: Rio Rise (capital), Santa Luzia, Vale Verde, Porto Dourado e Serra Azul. As quatro cidades regionais receberam malha de ruas coletoras, calçadas, quatro bairros identificados e pequenas praças arborizadas; a capital recebeu uma malha viária local e zonas urbanas sinalizadas. A expansão é procedural e ainda precisa de revisão visual e otimização no Android.
 - Ciclo dinâmico de dia e noite com relógio no HUD, mudança de iluminação e acionamento automático dos postes durante a noite.\n- Estado global do jogo registrado como autoload.
 - Dinheiro inicial e carteira persistidos em arquivo local do jogo.
 - Inventário com contagem de itens e sinais de atualização.
