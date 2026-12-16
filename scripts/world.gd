@@ -29,6 +29,7 @@ func _ready() -> void:
     _make_traffic()
     _make_traffic_lights()
     _make_street_parking()
+    _make_player_parking_spots()
     _make_residential_homes()
     _make_shop_interior()
     _make_house_interior()
@@ -270,6 +271,47 @@ func _make_street_parking() -> void:
             _box(self, slot + Vector3(2.8, 0, 0), Vector3(0.09, 0.025, 2.35), Color(0.92, 0.88, 0.68))
             _create_street_parked_car(slot, paints[car_index % paints.size()], car_index)
             car_index += 1
+
+
+var player_parking_spots: Array[Vector3] = []
+
+func _make_player_parking_spots() -> void:
+    player_parking_spots.clear()
+    for z in [-5.0, 43.0, 146.0, 156.0]:
+        for x in [-60.0, -20.0, 20.0, 60.0]:
+            var spot := Vector3(x, 0.04, z)
+            player_parking_spots.append(spot)
+            var marking := Color(0.95, 0.88, 0.62)
+            _box(self, spot + Vector3(-2.55, 0, 0), Vector3(0.07, 0.025, 2.15), marking)
+            _box(self, spot + Vector3(2.55, 0, 0), Vector3(0.07, 0.025, 2.15), marking)
+            _box(self, spot + Vector3(0, 0, -1.08), Vector3(5.1, 0.025, 0.07), marking)
+
+func park_player_vehicle(player: CharacterBody3D) -> void:
+    if not car_in_use or not player.vehicle_mode:
+        RPState.notification.emit("Entre no seu carro antes de estacionar.")
+        return
+    var speed := Vector2(player.velocity.x, player.velocity.z).length()
+    if speed > 1.6:
+        RPState.notification.emit("Reduza a velocidade e pare completamente para estacionar.")
+        return
+    var nearest_spot := Vector3.ZERO
+    var nearest_distance := INF
+    for spot in player_parking_spots:
+        var distance := Vector2(player.global_position.x - spot.x, player.global_position.z - spot.z).length()
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest_spot = spot
+    if nearest_distance > 5.5:
+        RPState.notification.emit("Aproxime o carro de uma vaga demarcada para estacionar.")
+        return
+    player.global_position = Vector3(nearest_spot.x, player.global_position.y, nearest_spot.z)
+    player.rotation.y = PI * 0.5
+    player.velocity = Vector3.ZERO
+    car_position = Vector3(nearest_spot.x, 0.0, nearest_spot.z)
+    RPState.parked_car_position = car_position
+    RPState.save_game()
+    RPState.notification.emit("Carro estacionado na vaga. A posição foi salva.")
+
 
 func _create_street_parked_car(slot: Vector3, paint: Color, index: int) -> void:
     var car := Node3D.new()
