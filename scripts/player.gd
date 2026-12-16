@@ -147,7 +147,14 @@ func _physics_process(delta: float) -> void:
     touch_jump = false
     var impact_speed := Vector2(velocity.x, velocity.z).length()
     move_and_slide()
-    if vehicle_mode and get_slide_collision_count() > 0 and impact_speed >= 5.0 and collision_damage_cooldown <= 0.0:
+    var hit_wall := false
+    if vehicle_mode:
+        for collision_index in range(get_slide_collision_count()):
+            var collision := get_slide_collision(collision_index)
+            if absf(collision.get_normal().y) < 0.65:
+                hit_wall = true
+                break
+    if vehicle_mode and hit_wall and impact_speed >= 5.0 and collision_damage_cooldown <= 0.0:
         var damage := clampf((impact_speed - 4.0) * 1.8, 5.0, 28.0)
         vehicle_health = maxf(0.0, vehicle_health - damage)
         RPState.vehicle_health = vehicle_health
