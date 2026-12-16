@@ -20,6 +20,7 @@ var bank_balance_label: Label
 var bank_history_label: Label
 var camera_look_touch := -1
 var clock_label: Label
+var phone_panel: PanelContainer
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(mission_status_label) or not is_instance_valid(world) or not is_instance_valid(player):
@@ -126,10 +127,12 @@ func _build_ui() -> void:
     _add_action_button(root, "DESCER", Vector2(-105, -355), "drone_down")
     _add_action_button(root, "MISSÃO / CANCELAR", Vector2(-105, -430), "mission")
     _add_action_button(root, "BANCO", Vector2(-250, -430), "bank")
+    _add_action_button(root, "CELULAR", Vector2(-250, -505), "phone")
     _build_minimap(root)
     _build_shop(root)
     _build_career(root)
     _build_bank(root)
+    _build_phone(root)
 
 func _add_action_button(root: Control, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
@@ -163,6 +166,8 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
             button.pressed.connect(_start_mission)
         "bank":
             button.pressed.connect(_open_bank)
+        "phone":
+            button.pressed.connect(_toggle_phone)
 
 func _build_shop(root: Control) -> void:
     shop_panel = PanelContainer.new()
@@ -427,6 +432,73 @@ func _update_bank_display(balance: int, transactions: Array) -> void:
     for transaction in transactions:
         rows.append(str(transaction.get("type", "Operação")) + ": R$ " + str(transaction.get("amount", 0)) + " | saldo: R$ " + str(transaction.get("balance", 0)))
     bank_history_label.text = "\n".join(rows)
+
+
+func _build_phone(root: Control) -> void:
+    phone_panel = PanelContainer.new()
+    phone_panel.name = "PhoneApps"
+    phone_panel.set_anchors_preset(Control.PRESET_CENTER)
+    phone_panel.position = Vector2(-155, -190)
+    phone_panel.custom_minimum_size = Vector2(310, 380)
+    phone_panel.visible = false
+    root.add_child(phone_panel)
+
+    var layout := VBoxContainer.new()
+    phone_panel.add_child(layout)
+    var heading := Label.new()
+    heading.text = "CELULAR"
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 24)
+    layout.add_child(heading)
+
+    var description := Label.new()
+    description.text = "Aplicativos disponíveis"
+    description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    layout.add_child(description)
+
+    _add_phone_app(layout, "MAPA", _phone_open_map)
+    _add_phone_app(layout, "MINHA CARREIRA", _phone_open_career)
+    _add_phone_app(layout, "BANCO", _phone_open_bank)
+    _add_phone_app(layout, "LOJA DE ELETRÔNICOS", _phone_open_shop)
+
+    var close_button := Button.new()
+    close_button.text = "FECHAR"
+    close_button.pressed.connect(func(): phone_panel.visible = false)
+    layout.add_child(close_button)
+
+func _add_phone_app(parent: VBoxContainer, caption: String, callback: Callable) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.custom_minimum_size.y = 48
+    button.pressed.connect(callback)
+    parent.add_child(button)
+
+func _toggle_phone() -> void:
+    if not RPState.inventory.has("celular_basico") or int(RPState.inventory.get("celular_basico", 0)) <= 0:
+        RPState.notification.emit("Compre um celular na loja de eletrônicos para usar os aplicativos.")
+        return
+    phone_panel.visible = not phone_panel.visible
+
+func _phone_close() -> void:
+    if is_instance_valid(phone_panel):
+        phone_panel.visible = false
+
+func _phone_open_map() -> void:
+    _phone_close()
+    if is_instance_valid(minimap):
+        minimap.visible = not minimap.visible
+
+func _phone_open_career() -> void:
+    _phone_close()
+    _toggle_career()
+
+func _phone_open_bank() -> void:
+    _phone_close()
+    _open_bank()
+
+func _phone_open_shop() -> void:
+    _phone_close()
+    _show_shop()
 
 func _on_camera_look_input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
