@@ -131,7 +131,7 @@ func _set_joystick(local_position: Vector2) -> void:
     if is_instance_valid(player):
         player.touch_direction = Vector2(delta.x, delta.y).limit_length(joystick_radius) / joystick_radius
     if is_instance_valid(joystick_control):
-        joystick_control.direction = player.touch_direction if is_instance_valid(player) else Vector2.ZERO
+        joystick_control.set("direction", player.touch_direction if is_instance_valid(player) else Vector2.ZERO)
         joystick_control.queue_redraw()
 
 func _start_run() -> void:
