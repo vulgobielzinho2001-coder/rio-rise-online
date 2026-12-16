@@ -129,3 +129,14 @@ O APK ainda não foi gerado nem validado. A compilação será feita depois que 
 - Nesta primeira versão, somente o líder pode retirar R$ 500 do cofre; todas as operações são validadas pelo servidor.
 - A filiação e o saldo do cofre são carregados no perfil do jogador e exibidos no painel.
 - Limitação desta etapa: ainda não há convites/aprovação, cargos, saída/expulsão, histórico completo do cofre, empresas ou guerras por território. O cofre ainda é um recurso básico e não deve ser considerado o sistema completo de famílias.
+
+
+### Guerras de famílias — primeira etapa implementada
+
+- Agenda diária de sete guerras de território às 10h, 12h, 14h, 16h, 18h, 20h e 22h, usando o relógio local do servidor anfitrião.
+- Aviso automático no chat cinco minutos antes e anúncios de início e encerramento.
+- Sete áreas de disputa em pontos diferentes do mapa.
+- Área de 22 metros marcada por círculo vermelho pulsante no mundo e no minimapa.
+- Pontuação por presença de membros de família na zona: um ponto por membro a cada cinco segundos, validado pelo servidor a partir das posições sincronizadas.
+- Placar de famílias sincronizado aos clientes e exibido no HUD.
+- Esta primeira etapa ainda não implementa eliminações, premiação automática, carregamento de contêineres, caixas ou veículos de família. O horário depende do relógio local do anfitrião; servidor dedicado com fuso configurado será necessário para horário global consistente.
