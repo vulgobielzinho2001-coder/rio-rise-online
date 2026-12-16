@@ -14,6 +14,8 @@ var street_lamps: Array[OmniLight3D] = []
 var navigation_active := false
 var navigation_target := Vector3.ZERO
 var navigation_target_name := ""
+var territory_war_marker: Node3D
+var territory_war_blink := 0.0
 
 func _ready() -> void:
     var saved_player := get_node_or_null("Player") as CharacterBody3D
@@ -45,6 +47,9 @@ func _ready() -> void:
     _make_delivery_marker()
     _make_bank_atm()
     _make_garage()
+    _make_territory_war_marker()
+    RPNetwork.territory_war_changed.connect(_update_territory_war_marker)
+    _update_territory_war_marker(RPNetwork.get_territory_war_state())
 
 func _make_environment() -> void:
     sun_light = DirectionalLight3D.new()
@@ -1175,7 +1180,48 @@ func _delivery_destination_name(index: int) -> String:
         _:
             return "destino desconhecido"
 
+func _make_territory_war_marker() -> void:
+    territory_war_marker = Node3D.new()
+    territory_war_marker.name = "TerritoryWarMarker"
+    territory_war_marker.visible = false
+    add_child(territory_war_marker)
+    var ring := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 22.0
+    mesh.bottom_radius = 22.0
+    mesh.height = 0.12
+    ring.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(1.0, 0.12, 0.12, 0.28)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.emission_enabled = true
+    material.emission = Color(1.0, 0.04, 0.04)
+    ring.material_override = material
+    territory_war_marker.add_child(ring)
+    var label := Label3D.new()
+    label.name = "WarLabel"
+    label.position = Vector3(0, 3.0, 0)
+    label.text = "GUERRA DE FAMÍLIAS"
+    label.font_size = 32
+    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    territory_war_marker.add_child(label)
+
+func _update_territory_war_marker(data: Dictionary) -> void:
+    if not is_instance_valid(territory_war_marker):
+        return
+    territory_war_marker.visible = bool(data.get("active", false))
+    if territory_war_marker.visible:
+        var p: Vector3 = data.get("position", Vector3.ZERO)
+        territory_war_marker.position = p + Vector3(0, 0.10, 0)
+        var label := territory_war_marker.get_node_or_null("WarLabel") as Label3D
+        if label != null:
+            label.text = "GUERRA: " + str(data.get("name", "TERRITÓRIO")) + "\nÁREA DE DISPUTA"
+
 func _process(delta: float) -> void:
+    territory_war_blink += delta
+    if is_instance_valid(territory_war_marker) and territory_war_marker.visible:
+        var pulse := 0.55 + 0.45 * absf(sin(territory_war_blink * 3.0))
+        territory_war_marker.scale = Vector3.ONE * pulse
     _update_day_night(delta)
     _update_pedestrians(delta)
     _update_traffic_lights(delta)
