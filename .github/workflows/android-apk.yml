@@ -89,7 +89,7 @@ jobs:
             # Flatten the maps because the runtime loads them from this exact folder.
             for map in Color NormalGL Roughness AmbientOcclusion; do
               source="$(find "assets/materials/${asset}" -type f -name "${asset}_1K-JPG_${map}.jpg" -print -quit)"
-              if [ -n "$source" ]; then cp "$source" "assets/materials/${asset}/"; fi
+              if [ -n "$source" ] && [ "$source" != "assets/materials/${asset}/${asset}_1K-JPG_${map}.jpg" ]; then cp "$source" "assets/materials/${asset}/"; fi
             done
             test -s "assets/materials/${asset}/${asset}_1K-JPG_Color.jpg"
           done
