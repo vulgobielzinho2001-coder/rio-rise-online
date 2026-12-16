@@ -150,6 +150,7 @@ var traffic_vehicles: Array[Dictionary] = []
 var traffic_light_timer: float = 0.0
 var traffic_horizontal_green: bool = true
 var traffic_signal_materials: Array[Dictionary] = []
+var pedestrian_signal_materials: Array[Dictionary] = []
 var pedestrians: Array[Dictionary] = []
 var pedestrian_chat_counts: Dictionary = {}
 var npc_job_active := false
@@ -391,6 +392,25 @@ func _make_traffic_lights() -> void:
             add_child(lamp)
             mats[str(lamp_index)] = mat
         traffic_signal_materials.append(mats)
+
+        # Pequeno semáforo de pedestres com pictogramas luminosos vermelho/verde.
+        var pedestrian_housing := _box(self, corner + Vector3(0.72, 2.65, 0.0), Vector3(0.48, 0.82, 0.28), Color(0.07, 0.08, 0.09))
+        var pedestrian_mats: Dictionary = {}
+        for pedestrian_lamp_index in range(2):
+            var pedestrian_lamp := MeshInstance3D.new()
+            var pedestrian_mesh := SphereMesh.new()
+            pedestrian_mesh.radius = 0.13
+            pedestrian_mesh.height = 0.26
+            pedestrian_lamp.mesh = pedestrian_mesh
+            pedestrian_lamp.position = corner + Vector3(0.72, 2.88 - float(pedestrian_lamp_index) * 0.43, 0.17)
+            var pedestrian_material := StandardMaterial3D.new()
+            pedestrian_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+            pedestrian_material.emission_enabled = true
+            pedestrian_material.emission_energy_multiplier = 1.8
+            pedestrian_lamp.material_override = pedestrian_material
+            add_child(pedestrian_lamp)
+            pedestrian_mats[str(pedestrian_lamp_index)] = pedestrian_material
+        pedestrian_signal_materials.append(pedestrian_mats)
     _refresh_traffic_signal_visuals()
 
 func _update_traffic_lights(delta: float) -> void:
@@ -412,6 +432,17 @@ func _refresh_traffic_signal_visuals() -> void:
             var active := lamp_index == active_index
             mat.albedo_color = colors[lamp_index] if active else colors[lamp_index] * 0.16
             mat.emission = colors[lamp_index] if active else colors[lamp_index] * 0.08
+
+    for signal_index in range(pedestrian_signal_materials.size()):
+        var pedestrian_mats: Dictionary = pedestrian_signal_materials[signal_index]
+        var horizontal_crossing := signal_index % 4 < 2
+        var walk_now := (not traffic_horizontal_green) if horizontal_crossing else traffic_horizontal_green
+        var pedestrian_colors := [Color(0.92, 0.08, 0.05), Color(0.08, 0.9, 0.22)]
+        for lamp_index in range(2):
+            var pedestrian_mat: StandardMaterial3D = pedestrian_mats[str(lamp_index)]
+            var active := lamp_index == (1 if walk_now else 0)
+            pedestrian_mat.albedo_color = pedestrian_colors[lamp_index] if active else pedestrian_colors[lamp_index] * 0.14
+            pedestrian_mat.emission = pedestrian_colors[lamp_index] if active else pedestrian_colors[lamp_index] * 0.06
 
 func _traffic_vehicle_must_stop(traffic: Dictionary, position: Vector3) -> bool:
     var route_index := int(traffic.get("route_index", -1))
