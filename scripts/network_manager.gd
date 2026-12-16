@@ -14,6 +14,9 @@ var server_profiles: Dictionary = {}
 var active_deliveries: Dictionary = {}
 var delivery_indices: Dictionary = {}
 var active_jobs: Dictionary = {}
+var account_names: Dictionary = {}
+var account_database: Dictionary = {}
+const ACCOUNT_SAVE_PATH := "user://rp_accounts.json"
 var send_timer := 0.0
 var network_status := "Desconectado"
 
@@ -37,6 +40,7 @@ func host_game(name: String, port: int = DEFAULT_PORT) -> Error:
     if host_player != null:
         peer_positions[1] = {"position": host_player.global_position, "yaw": host_player.rotation.y}
     server_profiles[1] = _local_profile_snapshot()
+    _load_account_database()
     _set_status("Servidor iniciado na porta " + str(port) + ". Aguardando jogadores.")
     return OK
 
@@ -61,6 +65,7 @@ func disconnect_game() -> void:
     peer_names.clear()
     peer_positions.clear()
     server_profiles.clear()
+    account_names.clear()
     active_deliveries.clear()
     delivery_indices.clear()
     active_jobs.clear()
@@ -122,6 +127,9 @@ func _on_peer_connected(peer_id: int) -> void:
 
 func _on_peer_disconnected(peer_id: int) -> void:
     peer_names.erase(peer_id)
+    if account_names.has(peer_id):
+        _persist_peer_profile(peer_id)
+        account_names.erase(peer_id)
     peer_positions.erase(peer_id)
     server_profiles.erase(peer_id)
     active_deliveries.erase(peer_id)
@@ -132,8 +140,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 
 func _on_connected_to_server() -> void:
     _set_status("Conectado ao servidor. Seu ID: " + str(multiplayer.get_unique_id()))
-    rpc_id(1, "register_player", player_name)
-    publish_profile_snapshot(_local_profile_snapshot())
+    _set_status("Conectado. Entre na sua conta ou crie uma nova.")
 
 func _on_connection_failed() -> void:
     _set_status("Falha na conexão. Confira o IP, a porta e o servidor.")
@@ -142,6 +149,93 @@ func _on_connection_failed() -> void:
 func _on_server_disconnected() -> void:
     disconnect_game()
     _set_status("O servidor encerrou a conexão.")
+
+func _load_account_database() -> void:
+    account_database.clear()
+    if not FileAccess.file_exists(ACCOUNT_SAVE_PATH):
+        return
+    var file := FileAccess.open(ACCOUNT_SAVE_PATH, FileAccess.READ)
+    if file == null:
+        return
+    var parsed: Variant = JSON.parse_string(file.get_as_text())
+    file.close()
+    if typeof(parsed) == TYPE_DICTIONARY:
+        account_database = parsed
+
+func _save_account_database() -> void:
+    var file := FileAccess.open(ACCOUNT_SAVE_PATH, FileAccess.WRITE)
+    if file == null:
+        push_error("Não foi possível salvar as contas: " + error_string(FileAccess.get_open_error()))
+        return
+    file.store_string(JSON.stringify(account_database))
+    file.close()
+
+func _valid_account_name(value: String) -> bool:
+    if value.length() < 3 or value.length() > 18:
+        return false
+    for character in value:
+        var code := character.unicode_at(0)
+        if not ((code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or code == 95):
+            return false
+    return true
+
+func request_account_auth(mode: String, username: String, password: String) -> void:
+    if multiplayer.multiplayer_peer == null or multiplayer.is_server():
+        _set_status("Conecte-se a um servidor para entrar ou criar conta.")
+        return
+    rpc_id(1, "submit_account_auth", mode, username.strip_edges().to_lower(), password)
+
+@rpc("any_peer", "call_remote", "reliable")
+func submit_account_auth(mode: String, username: String, password: String) -> void:
+    if not multiplayer.is_server():
+        return
+    var sender := multiplayer.get_remote_sender_id()
+    if username.length() < 3 or username.length() > 18 or not _valid_account_name(username) or password.length() < 6 or password.length() > 64 or (mode != "login" and mode != "register"):
+        rpc_id(sender, "account_auth_result", false, "Usuário/senha inválidos. Use usuário de 3-18 caracteres e senha de 6-64.")
+        return
+    if mode == "register":
+        if account_database.has(username):
+            rpc_id(sender, "account_auth_result", false, "Esse usuário já existe.")
+            return
+        var salt := Crypto.new().generate_random_bytes(16).hex_encode()
+        var profile := {"money": 5000, "bank_balance": 0, "inventory": {}, "deliveries_completed": 0, "delivery_earnings": 0, "bank_transactions": []}
+        account_database[username] = {"salt": salt, "password_hash": (salt + password).sha256_text(), "profile": profile}
+        _save_account_database()
+    elif not account_database.has(username):
+        rpc_id(sender, "account_auth_result", false, "Conta não encontrada.")
+        return
+    var record: Dictionary = account_database[username]
+    if str(record.get("password_hash", "")) != (str(record.get("salt", "")) + password).sha256_text():
+        rpc_id(sender, "account_auth_result", false, "Senha incorreta.")
+        return
+    if account_names.values().has(username):
+        rpc_id(sender, "account_auth_result", false, "Essa conta já está conectada.")
+        return
+    account_names[sender] = username
+    peer_names[sender] = username
+    server_profiles[sender] = _sanitize_profile(record.get("profile", {}))
+    rpc_id(sender, "account_auth_result", true, "Bem-vindo, " + username + "!")
+    rpc("update_remote_player_name", sender, username)
+    rpc_id(sender, "receive_player_roster", _build_roster())
+    var saved: Dictionary = peer_positions.get(sender, {"position": Vector3.ZERO, "yaw": 0.0})
+    rpc("spawn_remote_player", sender, username, saved["position"], float(saved["yaw"]))
+    _set_status("Jogadores autenticados: " + str(account_names.size()))
+
+@rpc("authority", "call_remote", "reliable")
+func account_auth_result(success: bool, message: String) -> void:
+    _set_status(message)
+    if success:
+        var local_player := _get_local_player()
+        if local_player != null:
+            rpc_id(1, "submit_player_position", local_player.global_position, local_player.rotation.y)
+
+func _persist_peer_profile(peer_id: int) -> void:
+    if not multiplayer.is_server() or not account_names.has(peer_id) or not account_database.has(account_names[peer_id]) or not server_profiles.has(peer_id):
+        return
+    var record: Dictionary = account_database[account_names[peer_id]]
+    record["profile"] = server_profiles[peer_id].duplicate(true)
+    account_database[account_names[peer_id]] = record
+    _save_account_database()
 
 @rpc("any_peer", "call_remote", "reliable")
 func register_player(name: String) -> void:
@@ -353,6 +447,7 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
         profile["inventory"] = items
         profile["bank_transactions"] = transactions
         server_profiles[peer_id] = profile
+    _persist_peer_profile(peer_id)
     if peer_id == 1:
         RPState.apply_network_profile(profile, message)
     else:
@@ -424,6 +519,7 @@ func _claim_delivery_for_peer(peer_id: int) -> void:
     profile["deliveries_completed"] = completed + 1
     profile["delivery_earnings"] = mini(2000000000, int(profile.get("delivery_earnings", 0)) + reward)
     server_profiles[peer_id] = profile
+    _persist_peer_profile(peer_id)
     active_deliveries[peer_id] = false
     delivery_indices[peer_id] = (index + 1) % targets.size()
     _deliver_economy_result(peer_id, profile, "Entrega concluída! Você recebeu R$ " + str(reward) + ".")
@@ -472,6 +568,7 @@ func _claim_job_for_peer(peer_id: int, job_index: int) -> void:
     var reward := rewards[job_index]
     profile["money"] = mini(2000000000, int(profile.get("money", 0)) + reward)
     server_profiles[peer_id] = profile
+    _persist_peer_profile(peer_id)
     active_jobs.erase(peer_id)
     _deliver_economy_result(peer_id, profile, "Trabalho concluído! Você recebeu R$ " + str(reward) + ".")
 
