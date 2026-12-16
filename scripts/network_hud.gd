@@ -98,16 +98,11 @@ func _build_character_form() -> void:
     var existing: Dictionary = accounts.get(current_username, {}).get("character", {})
     character_name_input.text = str(existing.get("name", ""))
     layout.add_child(character_name_input)
-    style_option = OptionButton.new()
-    style_option.custom_minimum_size.y = 46
-    style_option.add_item("Estilo urbano")
-    style_option.add_item("Estilo casual")
-    style_option.add_item("Estilo social")
-    var saved_style := str(existing.get("style", "Estilo casual"))
-    for i in range(style_option.item_count):
-        if style_option.get_item_text(i) == saved_style:
-            style_option.select(i)
-    layout.add_child(style_option)
+    var appearance_note := Label.new()
+    appearance_note.text = "Modelo visual: personagem padrão desta versão"
+    appearance_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    appearance_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    layout.add_child(appearance_note)
     _add_button("SALVAR PERSONAGEM", _save_character)
     _add_button("VOLTAR", _show_character_screen)
     _add_status("O nome será usado para identificar seu personagem.")
@@ -159,8 +154,7 @@ func _save_character() -> void:
     if not accounts.has(current_username):
         _set_status("Conta não encontrada. Entre novamente.")
         return
-    var style_name := style_option.get_item_text(style_option.selected)
-    accounts[current_username]["character"] = {"name": character_name, "style": style_name}
+    accounts[current_username]["character"] = {"name": character_name, "style": "Modelo padrão"}
     if not _save_accounts():
         _set_status("Não foi possível salvar o personagem.")
         return
