@@ -49,24 +49,43 @@ func _vehicle_box(pos: Vector3, size: Vector3, color: Color) -> void:
     vehicle_visual.add_child(part)
 
 func _physics_process(delta: float) -> void:
-    if is_instance_valid(vehicle_visual): vehicle_visual.visible = vehicle_mode
-    if is_instance_valid(character_visual): character_visual.visible = not vehicle_mode
+    if is_instance_valid(vehicle_visual):
+        vehicle_visual.visible = vehicle_mode
+    if is_instance_valid(character_visual):
+        character_visual.visible = not vehicle_mode
+
     if not is_on_floor():
         velocity.y -= gravity * delta
+
     var input_dir := Vector2(
         Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left"),
         Input.get_action_strength("ui_down") - Input.get_action_strength("ui_up")
     ) + touch_direction
     input_dir = input_dir.limit_length()
-    var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-    var speed := 16.0 if vehicle_mode else (run_speed if (Input.is_action_pressed("ui_accept") or touch_run) else move_speed)
-    if direction:
-        velocity.x = direction.x * speed
-        velocity.z = direction.z * speed
+
+    if vehicle_mode:
+        # No carro, o eixo vertical acelera/freia e o horizontal esterça.
+        if abs(input_dir.x) > 0.08:
+            rotate_y(-input_dir.x * 1.8 * delta)
+        var throttle := -input_dir.y
+        var forward := -global_transform.basis.z
+        var target_speed := throttle * 14.0
+        velocity.x = move_toward(velocity.x, forward.x * target_speed, 22.0 * delta)
+        velocity.z = move_toward(velocity.z, forward.z * target_speed, 22.0 * delta)
+        velocity.y = 0.0
     else:
-        velocity.x = move_toward(velocity.x, 0, speed)
-        velocity.z = move_toward(velocity.z, 0, speed)
-    if (Input.is_action_just_pressed("ui_select") or touch_jump) and is_on_floor():
-        velocity.y = jump_velocity
+        var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+        var speed := run_speed if (Input.is_action_pressed("ui_accept") or touch_run) else move_speed
+        if direction:
+            velocity.x = direction.x * speed
+            velocity.z = direction.z * speed
+            if direction.length() > 0.1:
+                rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), 10.0 * delta)
+        else:
+            velocity.x = move_toward(velocity.x, 0, speed)
+            velocity.z = move_toward(velocity.z, 0, speed)
+        if (Input.is_action_just_pressed("ui_select") or touch_jump) and is_on_floor():
+            velocity.y = jump_velocity
+
     touch_jump = false
     move_and_slide()
