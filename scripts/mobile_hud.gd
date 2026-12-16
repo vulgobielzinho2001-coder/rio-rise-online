@@ -132,6 +132,7 @@ func _build_ui() -> void:
     _add_action_button(root, "BANCO", Vector2(-250, -430), "bank")
     _add_action_button(root, "CELULAR", Vector2(-250, -505), "phone")
     _add_action_button(root, "ABASTECER", Vector2(-105, -505), "refuel")
+    _add_action_button(root, "BUZINA", Vector2(-105, -580), "horn")
     _build_minimap(root)
     _build_shop(root)
     _build_career(root)
@@ -175,6 +176,8 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
             button.pressed.connect(_toggle_phone)
         "refuel":
             button.pressed.connect(_refuel_vehicle)
+        "horn":
+            button.pressed.connect(_honk_vehicle)
 
 func _build_shop(root: Control) -> void:
     shop_panel = PanelContainer.new()
@@ -274,6 +277,10 @@ func _show_message(message: String) -> void:
 func _toggle_car() -> void:
     if is_instance_valid(player):
         if is_instance_valid(world): world.call("toggle_car", player)
+
+func _honk_vehicle() -> void:
+    if is_instance_valid(player):
+        player.honk_vehicle()
 
 func _refuel_vehicle() -> void:
     if is_instance_valid(player) and is_instance_valid(world):
