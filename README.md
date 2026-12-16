@@ -25,7 +25,7 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 - Primeiro carro dirigível com modelo visual, aceleração e ré pelo eixo vertical do direcional, esterçamento pelo eixo horizontal e entrada/saída por proximidade. O carro fica estacionado no local onde o jogador desce.
 - Personagens, variedade de veículos e trânsito.
 - Mochila visual e uso de itens.
-- Missões, profissões, polícia e atividades.
+- Primeira missão funcional de entrega: botão no HUD, marcador de destino, conclusão por proximidade e recompensa de R$ 750. Outras missões, profissões, polícia e atividades ainda estão pendentes.
 - Celular do jogador, mapa e navegação.
 - Primeiro drone de reconhecimento controlável: exige possuir o item comprado na loja, alterna para uma câmera em primeira pessoa no drone e usa o direcional para avançar, recuar e girar, com botões de segurar para subir e descer. A pilotagem ainda precisa de teste no Godot.
 - Testes no Godot, teste dos controles do drone e otimização Android.
