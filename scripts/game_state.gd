@@ -72,10 +72,10 @@ func deposit_money(amount: int) -> bool:
     if amount <= 0 or money < amount:
         notification.emit("Saldo insuficiente para depósito.")
         return false
-    money -= amount
     if bank_balance > MAX_CURRENCY - amount:
         notification.emit("O saldo bancário atingiu o limite permitido.")
         return false
+    money -= amount
     bank_balance += amount
     _record_bank_transaction("Depósito", amount)
     money_changed.emit(money)
@@ -88,10 +88,10 @@ func withdraw_money(amount: int) -> bool:
     if amount <= 0 or bank_balance < amount:
         notification.emit("Saldo bancário insuficiente.")
         return false
-    bank_balance -= amount
     if money > MAX_CURRENCY - amount:
         notification.emit("A carteira atingiu o limite permitido.")
         return false
+    bank_balance -= amount
     money += amount
     _record_bank_transaction("Saque", amount)
     money_changed.emit(money)
