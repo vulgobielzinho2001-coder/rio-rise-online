@@ -809,7 +809,10 @@ func submit_job_start(job_index: int) -> void:
             _start_job_for_peer(sender, job_index)
 
 func _start_job_for_peer(peer_id: int, job_index: int) -> void:
-    if not server_profiles.has(peer_id) or job_index < 0 or job_index >= 6:
+    if not server_profiles.has(peer_id) or job_index < 0 or job_index >= 12:
+        return
+    # Um jogador só pode manter um trabalho de pedestre ativo por vez.
+    if active_jobs.has(peer_id):
         return
     active_jobs[peer_id] = job_index
 
@@ -831,8 +834,13 @@ func submit_job_claim(job_index: int) -> void:
 func _claim_job_for_peer(peer_id: int, job_index: int) -> void:
     if not server_profiles.has(peer_id) or int(active_jobs.get(peer_id, -1)) != job_index:
         return
-    var targets: Array[Vector3] = [Vector3(70, 0, 30), Vector3(-65, 0, -28), Vector3(38, 0, 48), Vector3(-38, 0, 48), Vector3(-60, 0, 151), Vector3(60, 0, 174)]
-    var rewards: Array[int] = [600, 650, 700, 650, 800, 850]
+    var targets: Array[Vector3] = [
+        Vector3(70, 0, 30), Vector3(-65, 0, -28), Vector3(38, 0, 48),
+        Vector3(-38, 0, 48), Vector3(-60, 0, 151), Vector3(60, 0, 174),
+        Vector3(70, 0, 30), Vector3(-65, 0, -28), Vector3(38, 0, 48),
+        Vector3(-38, 0, 48), Vector3(-60, 0, 151), Vector3(60, 0, 174)
+    ]
+    var rewards: Array[int] = [600, 650, 700, 650, 800, 850, 720, 900, 880, 760, 1050, 1100]
     var position_data: Dictionary = peer_positions.get(peer_id, {})
     var player_position: Vector3 = position_data.get("position", Vector3(9999, 0, 9999))
     if Vector2(player_position.x, player_position.z).distance_to(Vector2(targets[job_index].x, targets[job_index].z)) > 7.0:
