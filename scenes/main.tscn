@@ -3,6 +3,14 @@
 [ext_resource type="Script" path="res://scripts/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="2"]
 
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_player"]
+radius = 0.35
+height = 1.8
+
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
 
@@ -24,11 +32,3 @@ position = Vector3(0, 1.5, 0)
 position = Vector3(0, 2.5, 6)
 rotation = Vector3(-0.25, 0, 0)
 current = true
-
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
-radius = 0.35
-height = 1.8
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_player"]
-radius = 0.35
-height = 1.8
