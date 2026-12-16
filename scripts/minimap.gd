@@ -1,6 +1,7 @@
 extends Control
 
 var player: Node3D
+var world: Node
 var map_size := Vector2(176, 176)
 var world_half := 95.0
 
@@ -32,6 +33,21 @@ func _draw() -> void:
     _dot(center + Vector2(82.0, 78.0) * scale_factor, Color(1.0, 0.72, 0.18))
     _dot(center + Vector2(-82.0, 78.0) * scale_factor, Color(0.35, 0.85, 0.45))
     _dot(center + Vector2(70.0, 30.0) * scale_factor, Color(0.25, 0.95, 0.35))
+    # Residências disponíveis no bairro.
+    var homes := [
+        Vector2(-68, -68), Vector2(-45, -68), Vector2(0, -68),
+        Vector2(45, -68), Vector2(68, -68), Vector2(-45, 68),
+        Vector2(45, 68), Vector2(-55, -84), Vector2(-30, -84),
+        Vector2(0, -84), Vector2(30, -84), Vector2(55, -84),
+        Vector2(-55, 84), Vector2(-30, 84), Vector2(0, 84),
+        Vector2(30, 84), Vector2(55, 84)
+    ]
+    for home_pos in homes:
+        _dot(center + home_pos * scale_factor, Color(0.45, 0.72, 1.0))
+    # Durante uma entrega, mostra o destino atual em vez de fixar a primeira rota.
+    if is_instance_valid(world) and bool(world.get("delivery_active")):
+        var target: Vector3 = world.get("delivery_target")
+        _dot(center + Vector2(target.x, target.z) * scale_factor, Color(0.25, 1.0, 0.35))
 
 func _dot(point: Vector2, color: Color) -> void:
     draw_circle(point, 3.5, color)
