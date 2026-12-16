@@ -315,7 +315,7 @@ func submit_account_auth(mode: String, username: String, password: String) -> vo
         if account_database.has(username):
             rpc_id(sender, "account_auth_result", false, "Esse usuário já existe.")
             return
-        var salt := Crypto.generate_random_bytes(16).hex_encode()
+        var salt := Crypto.new().generate_random_bytes(16).hex_encode()
         var profile := {"money": 5000, "bank_balance": 0, "inventory": {}, "deliveries_completed": 0, "delivery_earnings": 0, "bank_transactions": [], "owns_home": false, "family_name": ""}
         account_database[username] = {"salt": salt, "password_hash": (salt + password).sha256_text(), "profile": profile}
         _save_account_database()
