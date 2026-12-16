@@ -356,16 +356,16 @@ func _persist_peer_profile(peer_id: int) -> void:
     _save_account_database()
 
 @rpc("any_peer", "call_remote", "reliable")
-func register_player(name: String) -> void:
+func register_player(_requested_name: String) -> void:
     if not multiplayer.is_server():
         return
     var sender := multiplayer.get_remote_sender_id()
-    if not account_names.has(sender):
+    if not account_names.has(sender) or not peer_names.has(sender):
         return
-    peer_names[sender] = account_names[sender]
-    rpc("update_remote_player_name", sender, str(peer_names[sender]))
+    # O nome exibido vem do perfil validado pelo backend, nunca do UID nem
+    # de um nome arbitrário enviado pelo cliente após a autenticação.
     rpc_id(sender, "receive_player_roster", _build_roster())
-    _set_status("Jogadores conectados: " + str(peer_names.size()))
+    _set_status("Jogadores autenticados: " + str(account_names.size()))
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func submit_player_position(position: Vector3, yaw: float) -> void:
