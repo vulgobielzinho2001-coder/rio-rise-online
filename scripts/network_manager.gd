@@ -347,13 +347,18 @@ func account_auth_result(success: bool, message: String) -> void:
         if local_player != null:
             rpc_id(1, "submit_player_position", local_player.global_position, local_player.rotation.y)
 
-func _persist_peer_profile(peer_id: int) -> void:
+func _persist_peer_profile(peer_id: int) -> bool:
     if not multiplayer.is_server() or not account_names.has(peer_id) or not account_database.has(account_names[peer_id]) or not server_profiles.has(peer_id):
-        return
-    var record: Dictionary = account_database[account_names[peer_id]]
+        return false
+    var uid := str(account_names[peer_id])
+    var previous_record: Dictionary = account_database.get(uid, {}).duplicate(true)
+    var record: Dictionary = previous_record.duplicate(true)
     record["profile"] = server_profiles[peer_id].duplicate(true)
-    account_database[account_names[peer_id]] = record
-    _save_account_database()
+    account_database[uid] = record
+    if not _save_account_database():
+        account_database[uid] = previous_record
+        return false
+    return true
 
 @rpc("any_peer", "call_remote", "reliable")
 func register_player(_requested_name: String) -> void:
@@ -819,8 +824,12 @@ func _claim_delivery_for_peer(peer_id: int) -> void:
     profile["money"] = mini(2000000000, int(profile.get("money", 0)) + reward)
     profile["deliveries_completed"] = completed + 1
     profile["delivery_earnings"] = mini(2000000000, int(profile.get("delivery_earnings", 0)) + reward)
+    var previous_profile: Dictionary = server_profiles[peer_id].duplicate(true)
     server_profiles[peer_id] = profile
-    _persist_peer_profile(peer_id)
+    if not _persist_peer_profile(peer_id):
+        server_profiles[peer_id] = previous_profile
+        _set_status("Entrega não salva: recompensa não foi confirmada. Tente novamente.")
+        return
     active_deliveries[peer_id] = false
     delivery_indices[peer_id] = (index + 1) % targets.size()
     _deliver_economy_result(peer_id, profile, "Entrega concluída! Você recebeu R$ " + str(reward) + ".")
@@ -886,8 +895,12 @@ func _claim_job_for_peer(peer_id: int, job_index: int) -> void:
     var career_rank := "Lenda do Trabalho" if completed_jobs >= 60 else "Especialista" if completed_jobs >= 30 else "Profissional" if completed_jobs >= 15 else "Trabalhador" if completed_jobs >= 5 else "Novato"
     var next_goal := 60 if completed_jobs >= 30 else 30 if completed_jobs >= 15 else 15 if completed_jobs >= 5 else 5
     var career_progress := "Nível máximo" if completed_jobs >= 60 else str(completed_jobs) + "/" + str(next_goal) + " serviços para o próximo nível"
+    var previous_profile: Dictionary = server_profiles[peer_id].duplicate(true)
     server_profiles[peer_id] = profile
-    _persist_peer_profile(peer_id)
+    if not _persist_peer_profile(peer_id):
+        server_profiles[peer_id] = previous_profile
+        _set_status("Trabalho não salvo: recompensa não foi confirmada. Tente novamente.")
+        return
     active_jobs.erase(peer_id)
     _deliver_economy_result(peer_id, profile, "Trabalho concluído! Você recebeu R$ " + str(reward) + ". Carreira: " + career_rank + " — " + career_progress + ".")
 
