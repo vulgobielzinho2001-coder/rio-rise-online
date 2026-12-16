@@ -102,14 +102,16 @@ func _make_neighborhood() -> void:
     var palette := [Color(0.78, 0.68, 0.54), Color(0.67, 0.72, 0.73), Color(0.78, 0.75, 0.65), Color(0.68, 0.58, 0.49), Color(0.73, 0.70, 0.72), Color(0.82, 0.77, 0.65)]
     var index := 0
     for x in [-48.0, -30.0, -12.0, 12.0, 30.0, 48.0]:
-        _building(Vector3(x, 3.0, -17.0), Vector3(13, 6, 10), palette[index % palette.size()], 1.0)
-        _building(Vector3(x, 3.0, 17.0), Vector3(13, 6, 10), palette[(index + 2) % palette.size()], -1.0)
+        var north_path := "res://assets/3d/city_kit/residencial/predio_apartamentos.glb" if index % 2 == 0 else "res://assets/3d/city_kit/comercial/loja_esquina.glb"
+        var south_path := "res://assets/3d/city_kit/comercial/mercado.glb" if index % 2 == 0 else "res://assets/3d/city_kit/comercial/restaurante.glb"
+        _city_asset(north_path, Vector3(x, 0, -17.0), 6.0, Vector3(13, 12, 11), 1.0)
+        _city_asset(south_path, Vector3(x, 0, 17.0), 6.0, Vector3(13, 10, 11), -1.0)
         index += 1
-    _building(Vector3(-22, 5, 55), Vector3(18, 10, 14), Color(0.72, 0.74, 0.76), -1.0)
-    _building(Vector3(4, 4, 55), Vector3(18, 8, 14), Color(0.76, 0.65, 0.52), -1.0)
-    _building(Vector3(31, 6, 55), Vector3(20, 12, 14), Color(0.65, 0.70, 0.73), -1.0)
-    _building(Vector3(82, 3, 55), Vector3(18, 6, 14), Color(0.72, 0.61, 0.47), 1.0)
-    _building(Vector3(-82, 3, 55), Vector3(18, 6, 14), Color(0.76, 0.70, 0.59), 1.0)
+    _city_asset("res://assets/3d/city_kit/comercial/banco.glb", Vector3(-22, 0, 55), 6.0, Vector3(14, 10, 12), -1.0)
+    _city_asset("res://assets/3d/city_kit/comercial/loja_esquina.glb", Vector3(4, 0, 55), 6.0, Vector3(14, 10, 12), -1.0)
+    _city_asset("res://assets/3d/city_kit/comercial/restaurante.glb", Vector3(31, 0, 55), 6.0, Vector3(14, 10, 12), -1.0)
+    _city_asset("res://assets/3d/city_kit/residencial/predio_apartamentos.glb", Vector3(82, 0, 55), 6.0, Vector3(14, 12, 12), 1.0)
+    _city_asset("res://assets/3d/city_kit/residencial/casas_comunidade.glb", Vector3(-82, 0, 55), 5.0, Vector3(14, 9, 12), 1.0)
     for x in [-60.0, -42.0, -24.0, 24.0, 42.0, 60.0]:
         _tree(Vector3(x, 0, -9.5))
         _tree(Vector3(x, 0, 9.5))
@@ -128,12 +130,13 @@ func _make_nova_aurora() -> void:
     _box(self, Vector3(0, 0.025, 151), Vector3(150, 0.09, 10), ROAD_DARK)
     _box(self, Vector3(0, 0.12, 143), Vector3(150, 0.22, 2.0), SIDEWALK)
     _box(self, Vector3(0, 0.12, 159), Vector3(150, 0.22, 2.0), SIDEWALK)
-    _building(Vector3(-28, 5, 130), Vector3(18, 10, 14), Color(0.68, 0.73, 0.78), 1.0)
-    _building(Vector3(0, 7, 130), Vector3(20, 14, 14), Color(0.78, 0.72, 0.59), 1.0)
-    _building(Vector3(29, 6, 130), Vector3(18, 12, 14), Color(0.64, 0.70, 0.73), 1.0)
-    _building(Vector3(-30, 4, 174), Vector3(18, 8, 14), Color(0.77, 0.68, 0.57), -1.0)
-    _building(Vector3(0, 5, 174), Vector3(22, 10, 14), Color(0.70, 0.74, 0.68), -1.0)
-    _building(Vector3(30, 4, 174), Vector3(18, 8, 14), Color(0.75, 0.71, 0.63), -1.0)
+    _city_asset("res://assets/3d/city_kit/comercial/banco.glb", Vector3(-28, 0, 130), 6.0, Vector3(14, 10, 14), 1.0)
+    _city_asset("res://assets/3d/city_kit/comercial/mercado.glb", Vector3(0, 0, 130), 6.0, Vector3(14, 9, 14), 1.0)
+    _city_asset("res://assets/3d/city_kit/comercial/restaurante.glb", Vector3(29, 0, 130), 6.0, Vector3(14, 9, 14), 1.0)
+    _city_asset("res://assets/3d/city_kit/publicos/escola.glb", Vector3(-30, 0, 174), 3.2, Vector3(16, 10, 16), -1.0)
+    _city_asset("res://assets/3d/city_kit/publicos/hospital.glb", Vector3(0, 0, 174), 3.2, Vector3(16, 10, 16), -1.0)
+    _city_asset("res://assets/3d/city_kit/publicos/policia.glb", Vector3(30, 0, 174), 6.0, Vector3(14, 10, 14), -1.0)
+    _city_asset("res://assets/3d/city_kit/publicos/bombeiros.glb", Vector3(-78, 0, 130), 6.0, Vector3(14, 10, 14), 1.0)
 
     # Posto de combustível de Nova Aurora.
     _box(self, Vector3(-49, 0.035, 116), Vector3(24, 0.12, 22), Color(0.42, 0.43, 0.41))
@@ -745,6 +748,30 @@ func _update_pedestrian_job(player: CharacterBody3D) -> void:
             RPState.notification.emit("Trabalho concluído: " + npc_job_name + "! Você recebeu R$ " + str(npc_job_reward) + ". Carreira: " + career_status + ".")
         if navigation_active and navigation_target_name == npc_job_name:
             clear_navigation_target()
+
+func _city_asset(scene_path: String, pos: Vector3, model_scale: float, collision_size: Vector3, front_sign: float = 1.0) -> void:
+    var asset_scene := load(scene_path) as PackedScene
+    if asset_scene == null:
+        push_warning("Asset de cidade ausente: " + scene_path)
+        return
+    var building := StaticBody3D.new()
+    building.position = pos
+    add_child(building)
+    var model := asset_scene.instantiate() as Node3D
+    if model == null:
+        building.queue_free()
+        return
+    model.scale = Vector3.ONE * model_scale
+    if front_sign < 0.0:
+        model.rotation.y = PI
+    building.add_child(model)
+    _make_model_matte(model)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = collision_size
+    collision.shape = shape
+    collision.position.y = collision_size.y * 0.5
+    building.add_child(collision)
 
 func _building(pos: Vector3, size: Vector3, color: Color, front_sign: float) -> void:
     var body := StaticBody3D.new()
