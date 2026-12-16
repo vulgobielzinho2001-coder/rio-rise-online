@@ -397,7 +397,7 @@ func _process(_delta: float) -> void:
         delivery_active = false
         if is_instance_valid(delivery_marker):
             delivery_marker.visible = false
-        RPState.add_money(750)
+        RPState.complete_delivery(750)
         delivery_index = (delivery_index + 1) % delivery_targets.size()
         RPState.notification.emit("Entrega concluída! Você recebeu R$ 750. Nova rota disponível.")
 
