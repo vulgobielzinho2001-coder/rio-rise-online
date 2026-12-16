@@ -18,6 +18,8 @@ var camera_pitch := -0.25
 var touch_drone_vertical := 0.0
 var vehicle_headlights: Array[SpotLight3D] = []
 var vehicle_fuel: float = 100.0
+var vehicle_health: float = 100.0
+var collision_damage_cooldown := 0.0
 var fuel_save_timer := 0.0
 var fuel_empty_notified := false
 
@@ -26,6 +28,7 @@ func _ready() -> void:
     player_camera = get_node_or_null("CameraPivot/Camera3D")
     camera_pivot = get_node_or_null("CameraPivot")
     vehicle_fuel = RPState.vehicle_fuel
+    vehicle_health = RPState.vehicle_health
     _build_vehicle_visual()
 
 func _build_vehicle_visual() -> void:
@@ -87,6 +90,7 @@ func _vehicle_box(pos: Vector3, size: Vector3, color: Color) -> void:
     vehicle_visual.add_child(part)
 
 func _physics_process(delta: float) -> void:
+    collision_damage_cooldown = maxf(0.0, collision_damage_cooldown - delta)
     if drone_mode:
         _process_drone(delta)
         return
@@ -141,7 +145,15 @@ func _physics_process(delta: float) -> void:
             velocity.y = jump_velocity
 
     touch_jump = false
+    var impact_speed := Vector2(velocity.x, velocity.z).length()
     move_and_slide()
+    if vehicle_mode and get_slide_collision_count() > 0 and impact_speed >= 5.0 and collision_damage_cooldown <= 0.0:
+        var damage := clampf((impact_speed - 4.0) * 1.8, 5.0, 28.0)
+        vehicle_health = maxf(0.0, vehicle_health - damage)
+        RPState.vehicle_health = vehicle_health
+        RPState.save_game()
+        collision_damage_cooldown = 1.2
+        RPState.notification.emit("Impacto! Estado do carro: " + str(roundi(vehicle_health)) + "%.")
 
 
 
@@ -173,6 +185,11 @@ func honk_vehicle() -> void:
     add_child(horn_player)
     horn_player.finished.connect(horn_player.queue_free)
     horn_player.play()
+
+func repair_vehicle() -> void:
+    vehicle_health = 100.0
+    RPState.vehicle_health = vehicle_health
+    RPState.save_game()
 
 func refill_vehicle_fuel() -> void:
     vehicle_fuel = 100.0
