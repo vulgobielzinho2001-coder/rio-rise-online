@@ -151,7 +151,7 @@ func _show_shop() -> void:
 
 func _toggle_shop_entry() -> void:
     if is_instance_valid(player):
-        get_parent().toggle_shop(player)
+        get_parent().toggle_nearby_building(player)
 
 func _buy_product(item_id: String) -> void:
     RPState.purchase_item(item_id)
