@@ -61,3 +61,5 @@ O APK ainda não foi gerado nem validado. A compilação será feita depois que 
 - Adicionado chat de texto compartilhado entre os participantes da sessão.
 - Esta etapa é a fundação de conexão, presença e chat. Carteira, inventário, veículos, casas e profissões ainda não estão sincronizados pelo servidor. Para partidas pela internet, o servidor precisa estar hospedado em uma máquina acessível e a porta UDP 2456 liberada; 127.0.0.1 serve apenas para testes na mesma máquina.
 - A sincronização atual é uma primeira implementação e ainda precisa de testes com dois clientes reais, validação de autoridade/anti-trapaça, reconexão e persistência centralizada antes de ser considerada multiplayer pronto.
+
+- A lista de jogadores agora é reenviada quando alguém entra, incluindo nomes e última posição conhecida; nomes escolhidos pelos participantes são atualizados nos avatares já conectados. A remoção do jogador também limpa seu registro de posição quando ele sai. Essa melhoria cobre entrada tardia e atualização de identificação, mas ainda requer teste em rede real.
