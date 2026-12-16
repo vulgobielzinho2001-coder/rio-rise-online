@@ -126,6 +126,14 @@ func save_game() -> void:
         return
     file.store_string(JSON.stringify(data))
     file.close()
+    if is_instance_valid(RPNetwork):
+        RPNetwork.publish_profile_snapshot({
+            "money": money,
+            "bank_balance": bank_balance,
+            "inventory": inventory.duplicate(true),
+            "deliveries_completed": deliveries_completed,
+            "delivery_earnings": delivery_earnings
+        })
 
 func load_game() -> void:
     if not FileAccess.file_exists(SAVE_PATH):
