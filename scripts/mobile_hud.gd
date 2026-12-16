@@ -13,6 +13,7 @@ var joystick_radius := 76.0
 var minimap: Control
 var career_panel: PanelContainer
 var career_stats_label: Label
+var bank_panel: PanelContainer
 
 func _ready() -> void:
     world = get_parent() as Node3D
@@ -67,9 +68,11 @@ func _build_ui() -> void:
     _add_action_button(root, "SUBIR", Vector2(-105, -280), "drone_up")
     _add_action_button(root, "DESCER", Vector2(-105, -355), "drone_down")
     _add_action_button(root, "MISSÃO", Vector2(-105, -430), "mission")
+    _add_action_button(root, "BANCO", Vector2(-250, -430), "bank")
     _build_minimap(root)
     _build_shop(root)
     _build_career(root)
+    _build_bank(root)
 
 func _add_action_button(root: Control, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
@@ -101,6 +104,8 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
             button.button_up.connect(func(): _set_drone_vertical(0.0))
         "mission":
             button.pressed.connect(_start_mission)
+        "bank":
+            button.pressed.connect(_open_bank)
 
 func _build_shop(root: Control) -> void:
     shop_panel = PanelContainer.new()
@@ -295,3 +300,57 @@ func _update_career() -> void:
     else:
         progress_text += "\nVocê alcançou o nível máximo!"
     career_stats_label.text = "Profissão: Entregador\n" + progress_text + "\nEntregas concluídas: " + str(completed) + "\nGanhos com entregas: R$ " + str(RPState.delivery_earnings) + "\nSaldo atual: R$ " + str(RPState.money)
+
+func _build_bank(root: Control) -> void:
+    bank_panel = PanelContainer.new()
+    bank_panel.set_anchors_preset(Control.PRESET_CENTER)
+    bank_panel.position = Vector2(-160, -105)
+    bank_panel.custom_minimum_size = Vector2(320, 210)
+    bank_panel.visible = false
+    root.add_child(bank_panel)
+    var layout := VBoxContainer.new()
+    bank_panel.add_child(layout)
+    var heading := Label.new()
+    heading.text = "BANCO NOVA AURORA"
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 20)
+    layout.add_child(heading)
+    var balance := Label.new()
+    balance.text = "Saldo bancário: R$ " + str(RPState.bank_balance)
+    balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    layout.add_child(balance)
+    var deposit := Button.new()
+    deposit.text = "DEPOSITAR R$ 500"
+    deposit.pressed.connect(_bank_deposit)
+    layout.add_child(deposit)
+    var withdraw := Button.new()
+    withdraw.text = "SACAR R$ 500"
+    withdraw.pressed.connect(_bank_withdraw)
+    layout.add_child(withdraw)
+    var close_button := Button.new()
+    close_button.text = "FECHAR"
+    close_button.pressed.connect(func(): bank_panel.visible = false)
+    layout.add_child(close_button)
+
+func _open_bank() -> void:
+    if not is_instance_valid(player) or not is_instance_valid(world):
+        return
+    if world.call("is_near_bank", player):
+        bank_panel.visible = true
+    else:
+        RPState.notification.emit("O banco fica em Nova Aurora. Procure o caixa eletrônico.")
+
+func _bank_deposit() -> void:
+    world.call("bank_deposit", player)
+    _refresh_bank_balance()
+
+func _bank_withdraw() -> void:
+    world.call("bank_withdraw", player)
+    _refresh_bank_balance()
+
+func _refresh_bank_balance() -> void:
+    if not is_instance_valid(bank_panel):
+        return
+    var layout := bank_panel.get_child(0) as VBoxContainer
+    var balance := layout.get_child(1) as Label
+    balance.text = "Saldo bancário: R$ " + str(RPState.bank_balance)
