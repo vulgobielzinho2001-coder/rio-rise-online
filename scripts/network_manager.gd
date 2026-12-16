@@ -281,7 +281,12 @@ func _save_account_database() -> bool:
         push_error("Não foi possível salvar as contas: " + error_string(FileAccess.get_open_error()))
         return false
     file.store_string(JSON.stringify(account_database))
+    file.flush()
+    var write_error := file.get_error()
     file.close()
+    if write_error != OK:
+        push_error("Falha ao gravar o banco de contas: " + error_string(write_error))
+        return false
     return true
 
 func _valid_account_name(value: String) -> bool:
