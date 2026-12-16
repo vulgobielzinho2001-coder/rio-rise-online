@@ -96,6 +96,47 @@ func _make_environment() -> void:
     world_environment.environment = env
     add_child(world_environment)
 
+func _make_ground_shader() -> ShaderMaterial:
+    var shader := Shader.new()
+    shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform vec3 grass_a : source_color = vec3(0.12, 0.25, 0.11);
+uniform vec3 grass_b : source_color = vec3(0.25, 0.34, 0.16);
+uniform float detail_scale = 0.0018;
+void fragment() {
+    vec2 p = UV * 10000.0 * detail_scale;
+    float n = fract(sin(dot(floor(p * 13.0), vec2(127.1, 311.7))) * 43758.5453);
+    float broad = sin(p.x * 1.7) * cos(p.y * 1.3) * 0.5 + 0.5;
+    float blend = clamp(0.48 + (n - 0.5) * 0.24 + (broad - 0.5) * 0.18, 0.0, 1.0);
+    ALBEDO = mix(grass_a, grass_b, blend);
+    ROUGHNESS = 1.0;
+}
+"""
+    return ShaderMaterial.new()
+
+func _make_asphalt_material() -> ShaderMaterial:
+    var shader := Shader.new()
+    shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_disabled;
+void fragment() {
+    vec2 p = UV * vec2(180.0, 90.0);
+    float grain = fract(sin(dot(floor(p * 17.0), vec2(127.1, 311.7))) * 43758.5453);
+    float variation = (grain - 0.5) * 0.075;
+    ALBEDO = vec3(0.105, 0.112, 0.12) + vec3(variation);
+    ROUGHNESS = 0.96;
+}
+"""
+    return ShaderMaterial.new()
+
+func _make_sidewalk_material() -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.48, 0.49, 0.47)
+    material.roughness = 0.96
+    material.metallic = 0.0
+    return material
+
 func _make_ground() -> void:
     var ground_body := StaticBody3D.new()
     ground_body.position = Vector3(0, -0.2, 40)
@@ -892,7 +933,12 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInst
     var material := StandardMaterial3D.new()
     material.albedo_color = color
     material.roughness = 0.88
-    instance.material_override = material
+    if color.is_equal_approx(ROAD_DARK):
+        instance.material_override = _make_asphalt_material()
+    elif color.is_equal_approx(SIDEWALK):
+        instance.material_override = _make_sidewalk_material()
+    else:
+        instance.material_override = material
     instance.position = pos
     parent.add_child(instance)
     return instance
@@ -1532,7 +1578,8 @@ func _make_regional_world() -> void:
             tile.name = "Terrain_%d_%d" % [tile_x, tile_z]
             tile.position = Vector3(float(tile_x) * tile_size, -0.45, float(tile_z) * tile_size)
             add_child(tile)
-            _box(tile, Vector3.ZERO, Vector3(tile_size, 0.8, tile_size), Color(0.20, 0.34, 0.18))
+            var terrain_mesh := _box(tile, Vector3.ZERO, Vector3(tile_size, 0.8, tile_size), Color(0.20, 0.34, 0.18))
+            terrain_mesh.material_override = _make_ground_shader()
             var collision := CollisionShape3D.new()
             var shape := BoxShape3D.new()
             shape.size = Vector3(tile_size, 0.8, tile_size)
@@ -1789,7 +1836,8 @@ func _make_regional_highways(city_centers: Array[Vector3]) -> void:
         var material := StandardMaterial3D.new()
         material.albedo_color = Color(0.075, 0.08, 0.085)
         material.roughness = 1.0
-        road.material_override = material
+        var asphalt := _make_asphalt_material()
+        road.material_override = asphalt
         add_child(road)
         for side in [-1.0, 1.0]:
             var barrier := MeshInstance3D.new()
