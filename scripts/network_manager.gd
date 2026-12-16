@@ -245,7 +245,9 @@ func register_player(name: String) -> void:
     if not multiplayer.is_server():
         return
     var sender := multiplayer.get_remote_sender_id()
-    peer_names[sender] = _clean_name(name)
+    if not account_names.has(sender):
+        return
+    peer_names[sender] = account_names[sender]
     rpc("update_remote_player_name", sender, str(peer_names[sender]))
     rpc_id(sender, "receive_player_roster", _build_roster())
     _set_status("Jogadores conectados: " + str(peer_names.size()))
@@ -255,7 +257,7 @@ func submit_player_position(position: Vector3, yaw: float) -> void:
     if not multiplayer.is_server():
         return
     var sender := multiplayer.get_remote_sender_id()
-    if not peer_names.has(sender) or not _position_is_valid(position) or not is_finite(yaw):
+    if not account_names.has(sender) or not _position_is_valid(position) or not is_finite(yaw):
         return
     peer_positions[sender] = {"position": position, "yaw": yaw}
     rpc("sync_remote_player", sender, position, yaw)
@@ -351,8 +353,6 @@ func publish_profile_snapshot(profile: Dictionary) -> void:
         return
     if multiplayer.is_server():
         server_profiles[1] = _sanitize_profile(profile)
-    else:
-        rpc_id(1, "submit_profile_snapshot", profile)
 
 func _sanitize_profile(profile: Dictionary) -> Dictionary:
     var safe_inventory: Dictionary = {}
@@ -370,16 +370,6 @@ func _sanitize_profile(profile: Dictionary) -> Dictionary:
         "bank_transactions": profile.get("bank_transactions", []).duplicate(true) if typeof(profile.get("bank_transactions", [])) == TYPE_ARRAY else []
     }
 
-@rpc("any_peer", "call_remote", "reliable")
-func submit_profile_snapshot(profile: Dictionary) -> void:
-    if not multiplayer.is_server():
-        return
-    var sender := multiplayer.get_remote_sender_id()
-    if not peer_names.has(sender):
-        return
-    if not server_profiles.has(sender):
-        server_profiles[sender] = _sanitize_profile(profile)
-
 func request_economy_action(action: String, item_id: String = "", amount: int = 500) -> void:
     if multiplayer.multiplayer_peer == null:
         return
@@ -393,7 +383,7 @@ func submit_economy_action(action: String, item_id: String, amount: int) -> void
     if not multiplayer.is_server():
         return
     var sender := multiplayer.get_remote_sender_id()
-    if not peer_names.has(sender) or not server_profiles.has(sender):
+    if not account_names.has(sender) or not server_profiles.has(sender):
         return
     _process_economy_action(sender, action, item_id, amount)
 
@@ -471,7 +461,9 @@ func request_delivery_start() -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func submit_delivery_start() -> void:
     if multiplayer.is_server():
-        _start_delivery_for_peer(multiplayer.get_remote_sender_id())
+        var sender := multiplayer.get_remote_sender_id()
+        if account_names.has(sender):
+            _start_delivery_for_peer(sender)
 
 func _start_delivery_for_peer(peer_id: int) -> void:
     if not server_profiles.has(peer_id) or bool(active_deliveries.get(peer_id, false)):
@@ -491,7 +483,9 @@ func request_delivery_cancel() -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func submit_delivery_cancel() -> void:
     if multiplayer.is_server():
-        active_deliveries[multiplayer.get_remote_sender_id()] = false
+        var sender := multiplayer.get_remote_sender_id()
+        if account_names.has(sender):
+            active_deliveries[sender] = false
 
 func request_delivery_claim() -> void:
     if multiplayer.multiplayer_peer == null:
@@ -504,7 +498,9 @@ func request_delivery_claim() -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func submit_delivery_claim() -> void:
     if multiplayer.is_server():
-        _claim_delivery_for_peer(multiplayer.get_remote_sender_id())
+        var sender := multiplayer.get_remote_sender_id()
+        if account_names.has(sender):
+            _claim_delivery_for_peer(sender)
 
 func _claim_delivery_for_peer(peer_id: int) -> void:
     if not bool(active_deliveries.get(peer_id, false)) or not server_profiles.has(peer_id):
@@ -538,7 +534,9 @@ func request_job_start(job_index: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func submit_job_start(job_index: int) -> void:
     if multiplayer.is_server():
-        _start_job_for_peer(multiplayer.get_remote_sender_id(), job_index)
+        var sender := multiplayer.get_remote_sender_id()
+        if account_names.has(sender):
+            _start_job_for_peer(sender, job_index)
 
 func _start_job_for_peer(peer_id: int, job_index: int) -> void:
     if not server_profiles.has(peer_id) or job_index < 0 or job_index >= 6:
@@ -556,7 +554,9 @@ func request_job_claim(job_index: int) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func submit_job_claim(job_index: int) -> void:
     if multiplayer.is_server():
-        _claim_job_for_peer(multiplayer.get_remote_sender_id(), job_index)
+        var sender := multiplayer.get_remote_sender_id()
+        if account_names.has(sender):
+            _claim_job_for_peer(sender, job_index)
 
 func _claim_job_for_peer(peer_id: int, job_index: int) -> void:
     if not server_profiles.has(peer_id) or int(active_jobs.get(peer_id, -1)) != job_index:
@@ -601,6 +601,8 @@ func submit_chat_message(message: String) -> void:
     if not multiplayer.is_server():
         return
     var sender := multiplayer.get_remote_sender_id()
+    if not account_names.has(sender):
+        return
     var cleaned := message.strip_edges().substr(0, 180)
     if cleaned.is_empty():
         return
