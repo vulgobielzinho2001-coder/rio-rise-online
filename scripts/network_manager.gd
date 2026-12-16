@@ -295,51 +295,26 @@ func _valid_account_name(value: String) -> bool:
             return false
     return true
 
-func request_account_auth(mode: String, username: String, password: String) -> void:
-    if multiplayer.multiplayer_peer == null or multiplayer.is_server():
-        _set_status("Conecte-se a um servidor para entrar ou criar conta.")
-        return
-    rpc_id(1, "submit_account_auth", mode, username.strip_edges().to_lower(), password)
+func begin_google_sign_in() -> void:
+    _set_status("Google ainda nao configurado: falta Firebase e backend de validacao. Login por senha foi desativado.")
 
-@rpc("any_peer", "call_remote", "reliable")
-func submit_account_auth(mode: String, username: String, password: String) -> void:
-    if not multiplayer.is_server():
-        return
-    var sender := multiplayer.get_remote_sender_id()
-    if sender <= 1:
-        return
-    if username.length() < 3 or username.length() > 18 or not _valid_account_name(username) or password.length() < 6 or password.length() > 64 or (mode != "login" and mode != "register"):
-        rpc_id(sender, "account_auth_result", false, "Usuário/senha inválidos. Use usuário de 3-18 caracteres e senha de 6-64.")
-        return
-    if mode == "register":
-        if account_database.has(username):
-            rpc_id(sender, "account_auth_result", false, "Esse usuário já existe.")
-            return
-        var salt := Crypto.new().generate_random_bytes(16).hex_encode()
-        var profile := {"money": 5000, "bank_balance": 0, "inventory": {}, "deliveries_completed": 0, "delivery_earnings": 0, "jobs_completed": 0, "job_earnings": 0, "bank_transactions": [], "owns_home": false, "family_name": ""}
-        account_database[username] = {"salt": salt, "password_hash": (salt + password).sha256_text(), "profile": profile}
-        _save_account_database()
-    elif not account_database.has(username):
-        rpc_id(sender, "account_auth_result", false, "Conta não encontrada.")
-        return
-    var record: Dictionary = account_database[username]
-    if str(record.get("password_hash", "")) != (str(record.get("salt", "")) + password).sha256_text():
-        rpc_id(sender, "account_auth_result", false, "Senha incorreta.")
-        return
-    if account_names.values().has(username):
-        rpc_id(sender, "account_auth_result", false, "Essa conta já está conectada.")
-        return
-    account_names[sender] = username
-    peer_names[sender] = username
-    server_profiles[sender] = _sanitize_profile(record.get("profile", {}))
-    rpc_id(sender, "receive_economy_result", server_profiles[sender], "Perfil carregado.")
-    rpc_id(sender, "receive_home_owner", home_owner_name)
-    rpc_id(sender, "account_auth_result", true, "Bem-vindo, " + username + "!")
-    rpc("update_remote_player_name", sender, username)
-    rpc_id(sender, "receive_player_roster", _build_roster())
-    var saved: Dictionary = peer_positions.get(sender, {"position": Vector3.ZERO, "yaw": 0.0})
-    rpc("spawn_remote_player", sender, username, saved["position"], float(saved["yaw"]))
-    _set_status("Jogadores autenticados: " + str(account_names.size()))
+## Invocar apenas no servidor apos validar assinatura, issuer, audience e expiracao do ID token.
+func accept_backend_verified_google_identity(peer_id: int, google_uid: String, display_name: String, profile: Dictionary) -> bool:
+    if not multiplayer.is_server() or peer_id <= 1 or google_uid.is_empty(): return false
+    if RPGovernance.is_account_banned(google_uid):
+        rpc_id(peer_id, "account_auth_result", false, "Conta suspensa.")
+        return false
+    if account_names.values().has(google_uid):
+        rpc_id(peer_id, "account_auth_result", false, "Esta conta ja esta conectada.")
+        return false
+    account_names[peer_id] = google_uid
+    peer_names[peer_id] = _clean_name(display_name)
+    server_profiles[peer_id] = _sanitize_profile(profile)
+    rpc_id(peer_id, "receive_economy_result", server_profiles[peer_id], "Perfil Google carregado.")
+    rpc_id(peer_id, "account_auth_result", true, "Conta Google autenticada.")
+    rpc("update_remote_player_name", peer_id, peer_names[peer_id])
+    rpc_id(peer_id, "receive_player_roster", _build_roster())
+    return true
 
 @rpc("authority", "call_remote", "reliable")
 func account_auth_result(success: bool, message: String) -> void:
