@@ -307,11 +307,14 @@ func _make_parked_car() -> void:
 func toggle_car(player: CharacterBody3D) -> void:
     var parked_car := get_node_or_null("ParkedCar")
     if car_in_use:
+        car_position = player.global_position
+        if parked_car:
+            parked_car.position = car_position
+            parked_car.visible = true
         player.vehicle_mode = false
         player.global_position = car_position + Vector3(3.0, 1.0, 0.0)
         player.velocity = Vector3.ZERO
         car_in_use = false
-        if parked_car: parked_car.visible = true
         RPState.notification.emit("Você saiu do carro.")
         return
     var flat_player := Vector2(player.global_position.x, player.global_position.z)
