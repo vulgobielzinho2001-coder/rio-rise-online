@@ -9,7 +9,7 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 - Inventário com contagem de itens e sinais de atualização.
 - Catálogo inicial da loja de eletrônicos: celular básico, caixa de som, paredão e drone de reconhecimento.
 - Compra com validação de saldo e gravação automática do progresso.
-- HUD móvel com direcional virtual, correr, pular, loja, ações de veículo/drone/missão e minimapa em tempo real com posição do jogador e pontos de referência.
+- HUD móvel com direcional virtual, correr, pular, loja, ações de veículo/drone/missão e minimapa em tempo real com posição do jogador, loja, casa, banco, praça e os seis pontos possíveis de entrega; o destino ativo recebe destaque visual.
 - Interface da loja com preços e compra dos produtos.
 - Expansão visual do bairro: ruas, cruzamento, calçadas, fachadas, árvores e postes; adicionadas dezessete residências exteriores distintas com telhados, portas, janelas, calçadas de acesso e colisão física. O mapa foi ampliado para incluir Nova Aurora, conectada por uma avenida, com prédios comerciais, iluminação pública e praça com jardim, bancos e fonte decorativa.
 - Colisão física do terreno para manter o personagem apoiado no chão.
