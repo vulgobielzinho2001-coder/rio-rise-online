@@ -89,7 +89,7 @@ func _build_ui() -> void:
     _add_action_button(root, "DRONE", Vector2(-250, -355), "drone")
     _add_action_button(root, "SUBIR", Vector2(-105, -280), "drone_up")
     _add_action_button(root, "DESCER", Vector2(-105, -355), "drone_down")
-    _add_action_button(root, "MISSÃO", Vector2(-105, -430), "mission")
+    _add_action_button(root, "MISSÃO / CANCELAR", Vector2(-105, -430), "mission")
     _add_action_button(root, "BANCO", Vector2(-250, -430), "bank")
     _build_minimap(root)
     _build_shop(root)
