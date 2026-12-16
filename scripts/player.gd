@@ -145,6 +145,35 @@ func _physics_process(delta: float) -> void:
 
 
 
+func honk_vehicle() -> void:
+    if not vehicle_mode:
+        RPState.notification.emit("Entre no carro para usar a buzina.")
+        return
+    var sample_rate := 22050
+    var duration := 0.42
+    var sample_count := int(sample_rate * duration)
+    var pcm := PackedByteArray()
+    pcm.resize(sample_count * 2)
+    for i in range(sample_count):
+        var t := float(i) / float(sample_rate)
+        var fade_in := minf(1.0, t * 35.0)
+        var fade_out := minf(1.0, (duration - t) * 18.0)
+        var envelope := fade_in * fade_out
+        var wave := (sin(TAU * 440.0 * t) + sin(TAU * 554.0 * t)) * 0.22 * envelope
+        pcm.encode_s16(i * 2, int(clampf(wave, -1.0, 1.0) * 32767.0))
+    var horn_stream := AudioStreamWAV.new()
+    horn_stream.format = AudioStreamWAV.FORMAT_16_BITS
+    horn_stream.mix_rate = sample_rate
+    horn_stream.stereo = false
+    horn_stream.data = pcm
+    var horn_player := AudioStreamPlayer3D.new()
+    horn_player.stream = horn_stream
+    horn_player.unit_size = 8.0
+    horn_player.max_distance = 38.0
+    add_child(horn_player)
+    horn_player.finished.connect(horn_player.queue_free)
+    horn_player.play()
+
 func refill_vehicle_fuel() -> void:
     vehicle_fuel = 100.0
     RPState.vehicle_fuel = vehicle_fuel
