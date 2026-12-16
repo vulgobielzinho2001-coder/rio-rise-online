@@ -51,3 +51,13 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 ## Estado do APK
 
 O APK ainda não foi gerado nem validado. A compilação será feita depois que o jogo estiver desenvolvido e testado; o protótipo atual não é considerado o jogo completo.
+
+
+## Multiplayer — primeira etapa de implementação
+
+- Adicionado o autoload `RPNetwork` com transporte ENet: permite iniciar uma sessão como servidor ou conectar a um servidor por endereço IP, usando a porta UDP 2456 e limite de 32 conexões.
+- Adicionada interface ONLINE no HUD mobile para informar nome, IP, hospedar, conectar e desconectar.
+- Jogadores conectados são representados por avatares remotos com identificação acima do personagem; posição e rotação são transmitidas periodicamente.
+- Adicionado chat de texto compartilhado entre os participantes da sessão.
+- Esta etapa é a fundação de conexão, presença e chat. Carteira, inventário, veículos, casas e profissões ainda não estão sincronizados pelo servidor. Para partidas pela internet, o servidor precisa estar hospedado em uma máquina acessível e a porta UDP 2456 liberada; 127.0.0.1 serve apenas para testes na mesma máquina.
+- A sincronização atual é uma primeira implementação e ainda precisa de testes com dois clientes reais, validação de autoridade/anti-trapaça, reconexão e persistência centralizada antes de ser considerada multiplayer pronto.
