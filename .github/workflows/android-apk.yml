@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, assets-3d-gratuitos]
+    branches: [main, assets-3d-gratuitos, feature/rp-completo-sistemas]
     paths:
       - "project.godot"
       - "export_presets.cfg"
@@ -38,13 +38,13 @@ jobs:
 
       - name: Install Godot 4.8 and Android export templates
         run: |
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
-          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -O godot.zip
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -O godot.zip
           unzip -q godot.zip
-          sudo install -m 0755 Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
-          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -O templates.tpz
+          sudo install -m 0755 Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -O templates.tpz
           unzip -q templates.tpz -d templates
-          cp -a templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          cp -a templates/templates/. "$HOME/.local/share/godot/export_templates/4.8.stable/"
 
       - name: Configure Godot Android export environment
         run: |
@@ -76,6 +76,18 @@ jobs:
           cp "$HOME/.android/debug.keystore" "$RUNNER_TEMP/debug.keystore"
           mkdir -p build
           godot --headless --verbose --path . --export-debug "Android" build/RP-debug.apk
+
+      - name: Package Godot project ZIP
+        run: |
+          zip -r build/Rio-Rise-Online-Project.zip . \
+            -x "./.git/*" "./.godot/*" "./build/*" "./.github/*"
+
+      - name: Upload project ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rio-Rise-Online-Project
+          path: build/Rio-Rise-Online-Project.zip
+          if-no-files-found: error
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
