@@ -13,6 +13,7 @@ var character_visual: Node3D
 var drone_mode := false
 var active_drone: Node3D
 var player_camera: Camera3D
+var touch_drone_vertical := 0.0
 
 func _ready() -> void:
     character_visual = get_node_or_null("Visual")
@@ -107,6 +108,9 @@ func toggle_drone() -> void:
             player_camera.current = true
         RPState.notification.emit("Visão do drone encerrada.")
         return
+    if vehicle_mode:
+        RPState.notification.emit("Saia do carro antes de pilotar o drone.")
+        return
     if int(RPState.inventory.get("drone_recon", 0)) <= 0:
         RPState.notification.emit("Você precisa comprar um drone na loja de eletrônicos.")
         return
@@ -134,7 +138,7 @@ func _process_drone(delta: float) -> void:
     active_drone.rotate_y(-touch_direction.x * 1.4 * delta)
     var forward := -active_drone.global_transform.basis.z
     active_drone.global_position += forward * (-touch_direction.y) * 8.0 * delta
-    active_drone.global_position.y = clampf(active_drone.global_position.y, 1.5, 35.0)
+    active_drone.global_position.y = clampf(active_drone.global_position.y + touch_drone_vertical * 5.0 * delta, 1.5, 35.0)
     velocity = Vector3.ZERO
 
 func _build_drone_model(parent: Node3D) -> void:
@@ -173,3 +177,6 @@ func _drone_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> vo
     material.albedo_color = color
     part.material_override = material
     parent.add_child(part)
+
+func set_drone_vertical(value: float) -> void:
+    touch_drone_vertical = clampf(value, -1.0, 1.0)
