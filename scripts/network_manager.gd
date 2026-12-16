@@ -528,7 +528,9 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
         else:
             var product: Dictionary = RPState.CATALOG[item_id]
             var price := int(product.get("price", 0))
-            if price > 0 and wallet >= price:
+            if int(items.get(item_id, 0)) >= 999:
+                message = "Você já atingiu o limite desse produto na mochila."
+            elif price > 0 and wallet >= price:
                 wallet -= price
                 items[item_id] = int(items.get(item_id, 0)) + 1
                 message = str(product.get("name", item_id)) + " comprado!"
@@ -564,7 +566,9 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
     elif (action == "deposit" or action == "withdraw") and Vector2(player_position.x, player_position.z).distance_to(Vector2(43.0, 112.6)) > 5.0:
         message = "Aproxime-se do caixa eletrônico para realizar a operação."
     elif action == "deposit" and amount > 0 and amount <= 1000000:
-        if wallet >= amount:
+        if bank > 2000000000 - amount:
+            message = "O saldo bancário atingiria o limite permitido."
+        elif wallet >= amount:
             wallet -= amount
             bank += amount
             transactions.push_front({"type": "Depósito", "amount": amount, "balance": bank})
@@ -573,7 +577,9 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
         else:
             message = "Saldo insuficiente para depósito."
     elif action == "withdraw" and amount > 0 and amount <= 1000000:
-        if bank >= amount:
+        if wallet > 2000000000 - amount:
+            message = "A carteira atingiria o limite permitido."
+        elif bank >= amount:
             bank -= amount
             wallet += amount
             transactions.push_front({"type": "Saque", "amount": amount, "balance": bank})
@@ -668,7 +674,9 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
             var family: Dictionary = families[family_key]
             var treasury := int(family.get("treasury", 0))
             if action == "family_deposit":
-                if bank < amount:
+                if treasury > 2000000000 - amount:
+                    message = "O cofre da família atingiria o limite permitido."
+                elif bank < amount:
                     message = "Saldo bancário insuficiente para contribuir."
                 else:
                     bank -= amount
@@ -678,6 +686,8 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
                     success = true
             elif str(family.get("leader", "")) != username:
                 message = "Somente o líder pode retirar dinheiro do cofre nesta versão."
+            elif wallet > 2000000000 - amount:
+                message = "Sua carteira atingiria o limite permitido."
             elif treasury < amount:
                 message = "A família não tem saldo suficiente no cofre."
             else:
