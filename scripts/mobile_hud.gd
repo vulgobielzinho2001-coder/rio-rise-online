@@ -18,6 +18,7 @@ var career_stats_label: Label
 var bank_panel: PanelContainer
 var bank_balance_label: Label
 var bank_history_label: Label
+var camera_look_touch := -1
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(mission_status_label) or not is_instance_valid(world) or not is_instance_valid(player):
@@ -95,6 +96,16 @@ func _build_ui() -> void:
     joystick.gui_input.connect(_on_joystick_input)
     joystick.set_script(load("res://scripts/virtual_joystick.gd"))
     root.add_child(joystick)
+
+    var camera_look_area := Control.new()
+    camera_look_area.name = "CameraLookArea"
+    camera_look_area.anchor_left = 0.54
+    camera_look_area.anchor_top = 0.20
+    camera_look_area.anchor_right = 0.98
+    camera_look_area.anchor_bottom = 0.62
+    camera_look_area.mouse_filter = Control.MOUSE_FILTER_STOP
+    camera_look_area.gui_input.connect(_on_camera_look_input)
+    root.add_child(camera_look_area)
 
     _add_action_button(root, "CORRER", Vector2(-190, -120), "run")
     _add_action_button(root, "PULAR", Vector2(-105, -205), "jump")
@@ -407,3 +418,17 @@ func _update_bank_display(balance: int, transactions: Array) -> void:
     for transaction in transactions:
         rows.append(str(transaction.get("type", "Operação")) + ": R$ " + str(transaction.get("amount", 0)) + " | saldo: R$ " + str(transaction.get("balance", 0)))
     bank_history_label.text = "\n".join(rows)
+
+func _on_camera_look_input(event: InputEvent) -> void:
+    if event is InputEventScreenTouch:
+        if event.pressed and camera_look_touch == -1:
+            camera_look_touch = event.index
+        elif not event.pressed and event.index == camera_look_touch:
+            camera_look_touch = -1
+    elif event is InputEventScreenDrag and event.index == camera_look_touch:
+        if is_instance_valid(player):
+            player.apply_camera_drag(event.relative)
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        camera_look_touch = 0 if event.pressed else -1
+    elif event is InputEventMouseMotion and camera_look_touch == 0 and is_instance_valid(player):
+        player.apply_camera_drag(event.relative)
