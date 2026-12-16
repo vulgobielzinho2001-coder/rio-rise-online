@@ -356,7 +356,8 @@ func _make_model_matte(root: Node) -> void:
                     var source := source_material as BaseMaterial3D
                     var matte := StandardMaterial3D.new()
                     matte.albedo_color = source.albedo_color
-                    if source_material is StandardMaterial3D:\n                        matte.albedo_texture = (source_material as StandardMaterial3D).albedo_texture
+                    if source_material is StandardMaterial3D:
+                        matte.albedo_texture = (source_material as StandardMaterial3D).albedo_texture
                     matte.transparency = source.transparency
                     matte.cull_mode = source.cull_mode
                     matte.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
