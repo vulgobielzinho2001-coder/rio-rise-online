@@ -3,7 +3,7 @@ extends Node
 const DATA_PATH := "user://rio_rise_governance.json"
 const AUDIT_PATH := "user://rio_rise_admin_audit.jsonl"
 const VALID_ROLES := ["moderador", "administrador", "adm_geral"]
-var data: Dictionary = {"roles": {}, "banned_accounts": {}, "banned_ips": {}}
+var data: Dictionary = {"roles": {}, "suspended_admins": {}, "banned_accounts": {}, "banned_ips": {}}
 var founder_google_uid := ""
 
 func _ready() -> void:
@@ -18,7 +18,7 @@ func _load_data() -> void:
     file.close()
     if typeof(parsed) == TYPE_DICTIONARY:
         data = parsed
-        for key in ["roles", "banned_accounts", "banned_ips"]:
+        for key in ["roles", "suspended_admins", "banned_accounts", "banned_ips"]:
             if typeof(data.get(key, {})) != TYPE_DICTIONARY: data[key] = {}
 
 func _save_data() -> bool:
@@ -32,6 +32,7 @@ func _save_data() -> bool:
 
 func role_for(uid: String) -> String:
     if not founder_google_uid.is_empty() and uid == founder_google_uid: return "adm_lider"
+    if data.get("suspended_admins", {}).has(uid): return "jogador"
     return str(data.get("roles", {}).get(uid, "jogador"))
 
 func is_founder(uid: String) -> bool:
@@ -39,6 +40,7 @@ func is_founder(uid: String) -> bool:
 
 func grant_role(actor_uid: String, target_uid: String, role: String) -> bool:
     if not is_founder(actor_uid) or target_uid.is_empty() or target_uid == founder_google_uid or role not in VALID_ROLES: return false
+    data["suspended_admins"].erase(target_uid)
     data["roles"][target_uid] = role
     _save_data()
     _audit(actor_uid, "grant_role", target_uid, {"role": role})
@@ -47,6 +49,7 @@ func grant_role(actor_uid: String, target_uid: String, role: String) -> bool:
 func revoke_role(actor_uid: String, target_uid: String, reason: String) -> bool:
     if not is_founder(actor_uid) or target_uid.is_empty() or target_uid == founder_google_uid or not data["roles"].has(target_uid): return false
     data["roles"].erase(target_uid)
+    data["suspended_admins"].erase(target_uid)
     _save_data()
     _audit(actor_uid, "revoke_role", target_uid, {"reason": reason})
     return true
@@ -56,7 +59,10 @@ func punish_admin(actor_uid: String, target_uid: String, action: String, reason:
     if action == "rebaixar": return revoke_role(actor_uid, target_uid, reason)
     if action not in ["suspender", "remover"]: return false
     data["roles"].erase(target_uid)
-    data["banned_accounts"][target_uid] = {"reason": reason, "by": actor_uid, "time": Time.get_unix_time_from_system(), "scope": "admin" if action == "suspender" else "account"}
+    if action == "suspender":
+        data["suspended_admins"][target_uid] = {"reason": reason, "by": actor_uid, "time": Time.get_unix_time_from_system()}
+    else:
+        data["suspended_admins"].erase(target_uid)
     _save_data()
     _audit(actor_uid, action + "_admin", target_uid, {"reason": reason})
     return true
