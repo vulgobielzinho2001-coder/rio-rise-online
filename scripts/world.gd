@@ -345,6 +345,13 @@ func _interior_light(pos: Vector3) -> void:
     add_child(light)
 
 var delivery_active := false
+var delivery_targets: Array[Vector3] = [
+    Vector3(70, 0.0, 30),
+    Vector3(-65, 0.0, -28),
+    Vector3(38, 0.0, 48),
+    Vector3(-38, 0.0, 48)
+]
+var delivery_index := 0
 var delivery_target := Vector3(70, 0.0, 30)
 var delivery_marker: MeshInstance3D
 
@@ -369,6 +376,9 @@ func start_delivery() -> void:
     if delivery_active:
         RPState.notification.emit("Você já tem uma entrega em andamento.")
         return
+    delivery_target = delivery_targets[delivery_index]
+    if is_instance_valid(delivery_marker):
+        delivery_marker.position = delivery_target + Vector3(0, 0.18, 0)
     delivery_active = true
     if is_instance_valid(delivery_marker):
         delivery_marker.visible = true
@@ -387,4 +397,5 @@ func _process(_delta: float) -> void:
         if is_instance_valid(delivery_marker):
             delivery_marker.visible = false
         RPState.add_money(750)
-        RPState.notification.emit("Entrega concluída! Você recebeu R$ 750.")
+        delivery_index = (delivery_index + 1) % delivery_targets.size()
+        RPState.notification.emit("Entrega concluída! Você recebeu R$ 750. Nova rota disponível.")
