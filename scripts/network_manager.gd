@@ -758,7 +758,21 @@ func _start_delivery_for_peer(peer_id: int) -> void:
         return
     if not delivery_indices.has(peer_id):
         delivery_indices[peer_id] = 0
+    var targets: Array[Vector3] = [Vector3(70, 0, 30), Vector3(-65, 0, -28), Vector3(38, 0, 48), Vector3(-38, 0, 48), Vector3(-60, 0, 151), Vector3(60, 0, 174)]
+    var index := int(delivery_indices[peer_id]) % targets.size()
     active_deliveries[peer_id] = true
+    if peer_id == 1:
+        var scene := get_tree().current_scene
+        if scene != null and scene.has_method("apply_network_delivery_assignment"):
+            scene.call("apply_network_delivery_assignment", index, targets[index])
+    else:
+        rpc_id(peer_id, "receive_delivery_assignment", index, targets[index])
+
+@rpc("authority", "call_remote", "reliable")
+func receive_delivery_assignment(index: int, target: Vector3) -> void:
+    var scene := get_tree().current_scene
+    if scene != null and scene.has_method("apply_network_delivery_assignment"):
+        scene.call("apply_network_delivery_assignment", index, target)
 
 func request_delivery_cancel() -> void:
     if multiplayer.multiplayer_peer == null:
