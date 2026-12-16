@@ -71,6 +71,12 @@ func ban_account(actor_uid: String, target_uid: String, reason: String, duration
     if role_for(actor_uid) not in ["adm_lider", "adm_geral"] or target_uid.is_empty() or target_uid == founder_google_uid: return false
     data["banned_accounts"][target_uid] = {"reason": reason, "by": actor_uid, "time": Time.get_unix_time_from_system(), "duration": maxi(0, duration_seconds)}
     if not _save_data(): return false
+    # Se a conta estiver online, aplica o banimento imediatamente.
+    if multiplayer.multiplayer_peer != null and multiplayer.is_server():
+        for peer_variant in RPNetwork.account_names.keys():
+            var peer_id := int(peer_variant)
+            if str(RPNetwork.account_names[peer_variant]) == target_uid:
+                multiplayer.multiplayer_peer.disconnect_peer(peer_id)
     _audit(actor_uid, "ban_account", target_uid, {"reason": reason, "duration": duration_seconds})
     return true
 
@@ -78,6 +84,14 @@ func ban_ip(actor_uid: String, ip: String, reason: String, duration_seconds: int
     if role_for(actor_uid) not in ["adm_lider", "adm_geral"] or ip.is_empty(): return false
     data["banned_ips"][ip] = {"reason": reason, "by": actor_uid, "time": Time.get_unix_time_from_system(), "duration": maxi(0, duration_seconds)}
     if not _save_data(): return false
+    # Também encerra sessões atuais que usam o IP bloqueado.
+    if multiplayer.multiplayer_peer != null and multiplayer.is_server():
+        for peer_variant in RPNetwork.peer_names.keys():
+            var peer_id := int(peer_variant)
+            if peer_id <= 1:
+                continue
+            if multiplayer.multiplayer_peer.get_peer_address(peer_id) == ip:
+                multiplayer.multiplayer_peer.disconnect_peer(peer_id)
     _audit(actor_uid, "ban_ip", ip, {"reason": reason, "duration": duration_seconds})
     return true
 
