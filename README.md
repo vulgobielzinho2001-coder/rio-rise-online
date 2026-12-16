@@ -22,7 +22,7 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 
 - Expansão da cidade detalhada, bairros, variedade de casas e interiores acessíveis.
 - Melhorias de arquitetura e decoração dos interiores, portas físicas e sistema de propriedade das casas.
-- Primeiro carro dirigível com modelo visual, controle pelo direcional móvel, velocidade de condução e entrada/saída por proximidade.
+- Primeiro carro dirigível com modelo visual, aceleração e ré pelo eixo vertical do direcional, esterçamento pelo eixo horizontal e entrada/saída por proximidade. O carro fica estacionado no local onde o jogador desce.
 - Personagens, variedade de veículos e trânsito.
 - Mochila visual e uso de itens.
 - Missões, profissões, polícia e atividades.
