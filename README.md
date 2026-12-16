@@ -4,7 +4,7 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 
 ## Implementado nesta etapa
 
-- Estado global do jogo registrado como autoload.
+- Ciclo dinâmico de dia e noite com relógio no HUD, mudança de iluminação e acionamento automático dos postes durante a noite.\n- Estado global do jogo registrado como autoload.
 - Dinheiro inicial e carteira persistidos em arquivo local do jogo.
 - Inventário com contagem de itens e sinais de atualização.
 - Catálogo inicial da loja de eletrônicos: celular básico, caixa de som, paredão e drone de reconhecimento.
