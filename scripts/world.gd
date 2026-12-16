@@ -30,7 +30,15 @@ func _make_environment() -> void:
     add_child(environment_node)
 
 func _make_ground() -> void:
-    _box(self, Vector3(0, -0.2, 0), Vector3(190, 0.4, 190), Color(0.22, 0.39, 0.20))
+    var ground_body := StaticBody3D.new()
+    ground_body.position = Vector3(0, -0.2, 0)
+    add_child(ground_body)
+    _box(ground_body, Vector3.ZERO, Vector3(190, 0.4, 190), Color(0.22, 0.39, 0.20))
+    var ground_collision := CollisionShape3D.new()
+    var ground_shape := BoxShape3D.new()
+    ground_shape.size = Vector3(190, 0.4, 190)
+    ground_collision.shape = ground_shape
+    ground_body.add_child(ground_collision)
 
 func _make_streets() -> void:
     _box(self, Vector3(0, 0.015, 0), Vector3(150, 0.08, 10), ROAD_DARK)
