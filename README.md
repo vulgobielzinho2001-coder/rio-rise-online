@@ -9,7 +9,7 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 - Inventário com contagem de itens e sinais de atualização.
 - Catálogo inicial da loja de eletrônicos: celular básico, caixa de som, paredão e drone de reconhecimento.
 - Compra com validação de saldo e gravação automática do progresso.
-- HUD móvel inicial com direcional virtual, correr, pular e acesso à loja.
+- HUD móvel com direcional virtual, correr, pular, loja, ações de veículo/drone/missão e minimapa em tempo real com posição do jogador e pontos de referência.
 - Interface da loja com preços e compra dos produtos.
 - Primeira expansão visual do bairro: ruas, cruzamento, calçadas, fachadas com janelas e portas, telhados, árvores e postes de iluminação.
 - Colisão física do terreno para manter o personagem apoiado no chão.
@@ -26,7 +26,7 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 - Personagens, variedade de veículos e trânsito.
 - Mochila visual e uso de itens.
 - Primeira missão funcional de entrega: botão no HUD, marcador de destino, conclusão por proximidade e recompensa de R$ 750. Outras missões, profissões, polícia e atividades ainda estão pendentes.
-- Celular do jogador, mapa e navegação.
+- Celular do jogador com aplicativos e navegação avançada (pendentes); minimapa básico já integrado ao HUD.
 - Primeiro drone de reconhecimento controlável: exige possuir o item comprado na loja, alterna para uma câmera em primeira pessoa no drone e usa o direcional para avançar, recuar e girar, com botões de segurar para subir e descer. A pilotagem ainda precisa de teste no Godot.
 - Testes no Godot, teste dos controles do drone e otimização Android.
 
