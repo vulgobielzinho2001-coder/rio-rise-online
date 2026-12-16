@@ -15,11 +15,13 @@ Projeto de jogo 3D desenvolvido com Godot 4, com foco em Android.
 - Colisão física do terreno para manter o personagem apoiado no chão.
 - Direcional virtual redesenhado por script próprio.
 - Primeira loja física interna: piso, paredes, teto, balcão de atendimento, prateleiras, vitrines e identificação visual.
-- Botão móvel para entrar e sair do interior, preservando a posição externa do personagem.
+- Primeira casa acessível com ambientes identificados: sala, cozinha, quarto e banheiro, além de mobiliário básico.
+- Interação contextual nas entradas: o personagem precisa chegar perto da porta da loja ou da casa; a saída restaura a posição externa.
 
 ## Ainda em desenvolvimento
 
 - Expansão da cidade detalhada, bairros, variedade de casas e interiores acessíveis.
+- Melhorias de arquitetura e decoração dos interiores, portas físicas e sistema de propriedade das casas.
 - Personagens, veículos e trânsito.
 - Mochila visual e uso de itens.
 - Missões, profissões, polícia e atividades.
