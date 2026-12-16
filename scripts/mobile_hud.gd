@@ -11,6 +11,8 @@ var joystick_active := false
 var joystick_touch := -1
 var joystick_radius := 76.0
 var minimap: Control
+var career_panel: PanelContainer
+var career_stats_label: Label
 
 func _ready() -> void:
     world = get_parent() as Node3D
@@ -67,6 +69,7 @@ func _build_ui() -> void:
     _add_action_button(root, "MISSÃO", Vector2(-105, -430), "mission")
     _build_minimap(root)
     _build_shop(root)
+    _build_career(root)
 
 func _add_action_button(root: Control, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
@@ -184,6 +187,7 @@ func _buy_product(item_id: String) -> void:
 
 func _update_money(amount: int) -> void:
     if is_instance_valid(money_label): money_label.text = "R$ " + str(amount)
+    _update_career()
 
 func _update_inventory(_items: Dictionary) -> void:
     if is_instance_valid(inventory_label):
@@ -221,3 +225,48 @@ func _build_minimap(root: Control) -> void:
     minimap.set("player", player)
     minimap.set("world", world)
     root.add_child(minimap)
+
+func _build_career(root: Control) -> void:
+    var career_button := Button.new()
+    career_button.text = "CARREIRA"
+    career_button.custom_minimum_size = Vector2(112, 54)
+    career_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+    career_button.position = Vector2(22, 88)
+    career_button.pressed.connect(_toggle_career)
+    root.add_child(career_button)
+
+    career_panel = PanelContainer.new()
+    career_panel.set_anchors_preset(Control.PRESET_CENTER)
+    career_panel.position = Vector2(-170, -115)
+    career_panel.custom_minimum_size = Vector2(340, 230)
+    career_panel.visible = false
+    root.add_child(career_panel)
+
+    var layout := VBoxContainer.new()
+    career_panel.add_child(layout)
+    var heading := Label.new()
+    heading.text = "MINHA CARREIRA"
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 22)
+    layout.add_child(heading)
+
+    career_stats_label = Label.new()
+    career_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    career_stats_label.add_theme_font_size_override("font_size", 18)
+    layout.add_child(career_stats_label)
+
+    var close_button := Button.new()
+    close_button.text = "FECHAR"
+    close_button.pressed.connect(func(): career_panel.visible = false)
+    layout.add_child(close_button)
+    _update_career()
+
+func _toggle_career() -> void:
+    if is_instance_valid(career_panel):
+        career_panel.visible = not career_panel.visible
+        _update_career()
+
+func _update_career() -> void:
+    if not is_instance_valid(career_stats_label):
+        return
+    career_stats_label.text = "Profissão: Entregador\nEntregas concluídas: " + str(RPState.deliveries_completed) + "\nGanhos com entregas: R$ " + str(RPState.delivery_earnings) + "\nSaldo atual: R$ " + str(RPState.money)
