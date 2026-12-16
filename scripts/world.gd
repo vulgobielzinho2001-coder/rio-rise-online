@@ -201,7 +201,8 @@ func _create_traffic_vehicle(route: Array, paint: Color, speed: float, index: in
     car.name = "TrafficVehicle_" + str(index + 1)
     car.position = route[0]
     add_child(car)
-    var sedan_scene := load("res://assets/3d/vehicles/sedan.glb") as PackedScene
+    var vehicle_path := "res://assets/3d/vehicles/taxi.glb" if index % 4 == 0 else "res://assets/3d/vehicles/sedan.glb"
+    var sedan_scene := load(vehicle_path) as PackedScene
     if sedan_scene != null:
         var sedan := sedan_scene.instantiate() as Node3D
         if sedan != null:
