@@ -1553,7 +1553,7 @@ func _expand_capital_district(center: Vector3) -> void:
             if abs(block_x) < 2 and abs(block_z) < 2:
                 continue
             var p := center + Vector3(float(block_x) * 420.0, 0, float(block_z) * 420.0)
-            var floors := 5 + ((abs(block_x * 3 + block_z * 5) % 8))
+            var floors: int = 5 + (absi(block_x * 3 + block_z * 5) % 8)
             var height := float(floors) * 3.2
             _regional_building(self, p, Vector3(90, height, 72), colors[abs(block_x + block_z) % colors.size()], floors)
 
