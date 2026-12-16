@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 var player: CharacterBody3D
+var world: Node3D
 var money_label: Label
 var inventory_label: Label
 var message_label: Label
@@ -12,7 +13,9 @@ var joystick_radius := 76.0
 var minimap: Control
 
 func _ready() -> void:
-    player = get_parent().get_node_or_null("Player")
+    world = get_parent() as Node3D
+    if is_instance_valid(world):
+        player = world.get_node_or_null("Player") as CharacterBody3D
     _build_ui()
     RPState.money_changed.connect(_update_money)
     RPState.inventory_changed.connect(_update_inventory)
@@ -138,13 +141,16 @@ func _on_joystick_input(event: InputEvent) -> void:
         elif not event.pressed and event.index == joystick_touch:
             joystick_touch = -1
             joystick_active = false
-            if is_instance_valid(player): player.touch_direction = Vector2.ZERO
+            if is_instance_valid(player):
+                player.touch_direction = Vector2.ZERO
+                player.set_drone_vertical(0.0)
     elif event is InputEventScreenDrag and event.index == joystick_touch:
         _set_joystick(event.position)
     elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
         joystick_active = event.pressed
         if not joystick_active and is_instance_valid(player):
             player.touch_direction = Vector2.ZERO
+            player.set_drone_vertical(0.0)
     elif event is InputEventMouseMotion and joystick_active:
         _set_joystick(event.position)
 
@@ -170,7 +176,7 @@ func _show_shop() -> void:
 
 func _toggle_shop_entry() -> void:
     if is_instance_valid(player):
-        get_parent().toggle_nearby_building(player)
+        if is_instance_valid(world): world.toggle_nearby_building(player)
 
 func _buy_product(item_id: String) -> void:
     RPState.purchase_item(item_id)
@@ -189,7 +195,7 @@ func _show_message(message: String) -> void:
 
 func _toggle_car() -> void:
     if is_instance_valid(player):
-        get_parent().toggle_car(player)
+        if is_instance_valid(world): world.toggle_car(player)
 
 func _toggle_drone() -> void:
     if is_instance_valid(player):
@@ -200,7 +206,10 @@ func _set_drone_vertical(value: float) -> void:
         player.set_drone_vertical(value)
 
 func _start_mission() -> void:
-    get_parent().start_delivery()
+    if not is_instance_valid(world):
+        RPState.notification.emit("O mundo ainda não está disponível.")
+        return
+    world.start_delivery()
 
 func _build_minimap(root: Control) -> void:
     minimap = Control.new()
