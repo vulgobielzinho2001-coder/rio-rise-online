@@ -1537,6 +1537,7 @@ func _make_regional_world() -> void:
     for index in range(city_centers.size()):
         if index == 0:
             _expand_capital_district(city_centers[index])
+            _make_capital_neighborhood_roads(city_centers[index])
         else:
             _make_regional_city(city_centers[index], city_names[index], index)
 
@@ -1556,6 +1557,81 @@ func _expand_capital_district(center: Vector3) -> void:
             var floors: int = 5 + (absi(block_x * 3 + block_z * 5) % 8)
             var height := float(floors) * 3.2
             _regional_building(self, p, Vector3(90, height, 72), colors[abs(block_x + block_z) % colors.size()], floors)
+
+func _make_capital_neighborhood_roads(center: Vector3) -> void:
+    # A capital recebe uma malha de ruas locais entre os quarteirões de edifícios.
+    for offset in [-1050.0, -630.0, -210.0, 210.0, 630.0, 1050.0]:
+        _box(self, center + Vector3(0, 0.055, offset), Vector3(2800, 0.14, 14), ROAD_DARK)
+        _box(self, center + Vector3(offset, 0.055, 0), Vector3(14, 0.14, 2800), ROAD_DARK)
+        _box(self, center + Vector3(0, 0.14, offset - 9.0), Vector3(2800, 0.20, 2.0), SIDEWALK)
+        _box(self, center + Vector3(0, 0.14, offset + 9.0), Vector3(2800, 0.20, 2.0), SIDEWALK)
+        _box(self, center + Vector3(offset - 9.0, 0.14, 0), Vector3(2.0, 0.20, 2800), SIDEWALK)
+        _box(self, center + Vector3(offset + 9.0, 0.14, 0), Vector3(2.0, 0.20, 2800), SIDEWALK)
+
+    _regional_district_sign(self, center + Vector3(0, 0, -1280), "ZONA NORTE — RESIDENCIAL")
+    _regional_district_sign(self, center + Vector3(0, 0, 1280), "ZONA SUL — COMÉRCIO E SERVIÇOS")
+    _regional_district_sign(self, center + Vector3(1280, 0, 0), "ZONA LESTE — EXPANSÃO URBANA")
+    _regional_district_sign(self, center + Vector3(-1280, 0, 0), "ZONA OESTE — BAIRROS")
+
+func _make_regional_neighborhood_roads(city_root: Node3D, city_index: int) -> void:
+    # Quatro bairros conectados ao centro por ruas coletoras e vias locais.
+    for offset in [-780.0, -260.0, 260.0, 780.0]:
+        _box(city_root, Vector3(0, 0.055, offset), Vector3(1800, 0.14, 14), ROAD_DARK)
+        _box(city_root, Vector3(offset, 0.055, 0), Vector3(14, 0.14, 1800), ROAD_DARK)
+        _box(city_root, Vector3(0, 0.14, offset - 9.0), Vector3(1800, 0.20, 2.0), SIDEWALK)
+        _box(city_root, Vector3(0, 0.14, offset + 9.0), Vector3(1800, 0.20, 2.0), SIDEWALK)
+        _box(city_root, Vector3(offset - 9.0, 0.14, 0), Vector3(2.0, 0.20, 1800), SIDEWALK)
+        _box(city_root, Vector3(offset + 9.0, 0.14, 0), Vector3(2.0, 0.20, 1800), SIDEWALK)
+
+    var district_names: Array[String] = [
+        "BAIRRO NORTE — RESIDENCIAL",
+        "BAIRRO SUL — COMÉRCIO",
+        "BAIRRO LESTE — SERVIÇOS",
+        "BAIRRO OESTE — EXPANSÃO"
+    ]
+    _regional_district_sign(city_root, Vector3(0, 0, -930), district_names[0])
+    _regional_district_sign(city_root, Vector3(0, 0, 930), district_names[1])
+    _regional_district_sign(city_root, Vector3(930, 0, 0), district_names[2])
+    _regional_district_sign(city_root, Vector3(-930, 0, 0), district_names[3])
+
+    # Pequenas praças de bairro nos intervalos livres entre as quadras.
+    for park_pos in [Vector3(-520, 0, -260), Vector3(520, 0, -260), Vector3(-520, 0, 260), Vector3(520, 0, 260)]:
+        _box(city_root, park_pos, Vector3(70, 0.18, 70), Color(0.25, 0.40, 0.24))
+        for tree_offset in [Vector3(-22, 0, -22), Vector3(22, 0, -22), Vector3(-22, 0, 22), Vector3(22, 0, 22)]:
+            _regional_park_tree(city_root, park_pos + tree_offset)
+
+func _regional_district_sign(parent: Node3D, pos: Vector3, text_value: String) -> void:
+    var sign := Label3D.new()
+    sign.position = pos + Vector3(0, 34, 0)
+    sign.text = text_value
+    sign.font_size = 28
+    sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    sign.modulate = Color(1.0, 0.91, 0.72)
+    parent.add_child(sign)
+
+func _regional_park_tree(parent: Node3D, pos: Vector3) -> void:
+    var trunk := MeshInstance3D.new()
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.8
+    trunk_mesh.bottom_radius = 1.2
+    trunk_mesh.height = 8.0
+    trunk.mesh = trunk_mesh
+    trunk.position = pos + Vector3(0, 4.0, 0)
+    var trunk_material := StandardMaterial3D.new()
+    trunk_material.albedo_color = TRUNK
+    trunk.material_override = trunk_material
+    parent.add_child(trunk)
+
+    var crown := MeshInstance3D.new()
+    var crown_mesh := SphereMesh.new()
+    crown_mesh.radius = 5.0
+    crown_mesh.height = 10.0
+    crown.mesh = crown_mesh
+    crown.position = pos + Vector3(0, 10.0, 0)
+    var crown_material := StandardMaterial3D.new()
+    crown_material.albedo_color = LEAF
+    crown.material_override = crown_material
+    parent.add_child(crown)
 
 func _make_regional_city(center: Vector3, city_name: String, city_index: int) -> void:
     var city_root := Node3D.new()
@@ -1588,6 +1664,8 @@ func _make_regional_city(center: Vector3, city_name: String, city_index: int) ->
                 _regional_building(city_root, district + Vector3(0, 0, 0), Vector3(110, 18 + float((building_index % 4) * 3), 86), colors[building_index % colors.size()], 6 + building_index % 4)
                 _regional_building(city_root, district + Vector3(150, 0, 120), Vector3(70, 12, 62), Color(0.62, 0.55, 0.46), 4)
             building_index += 1
+
+    _make_regional_neighborhood_roads(city_root, city_index)
 
     # Equipamentos urbanos distribuídos no entorno do centro.
     var public_assets: Array[String] = [
