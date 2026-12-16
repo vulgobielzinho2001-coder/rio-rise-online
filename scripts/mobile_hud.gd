@@ -545,6 +545,7 @@ func _build_navigation(root: Control) -> void:
     _add_gps_destination_button(layout, "MINHA CASA", "Minha casa", Vector3(-82, 0, 78))
     _add_gps_destination_button(layout, "BANCO NOVA AURORA", "Banco Nova Aurora", Vector3(43, 0, 112.6))
     _add_gps_destination_button(layout, "PRAÇA DE NOVA AURORA", "Praça de Nova Aurora", Vector3(61, 0, 151))
+    _add_gps_destination_button(layout, "POSTO DE COMBUSTÍVEL", "Posto de Nova Aurora", Vector3(-49, 0, 116))
 
     var clear_button := Button.new()
     clear_button.text = "LIMPAR DESTINO"
