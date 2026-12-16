@@ -1,0 +1,219 @@
+extends Node
+
+signal status_changed(message: String)
+signal chat_received(message: String)
+
+const DEFAULT_PORT := 2456
+const MAX_CLIENTS := 32
+const POSITION_SEND_INTERVAL := 0.05
+var player_name := "Jogador"
+var peer_names: Dictionary = {}
+var remote_players: Dictionary = {}
+var send_timer := 0.0
+var network_status := "Desconectado"
+
+func _ready() -> void:
+    multiplayer.peer_connected.connect(_on_peer_connected)
+    multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+    multiplayer.connected_to_server.connect(_on_connected_to_server)
+    multiplayer.connection_failed.connect(_on_connection_failed)
+    multiplayer.server_disconnected.connect(_on_server_disconnected)
+
+func host_game(name: String, port: int = DEFAULT_PORT) -> Error:
+    player_name = _clean_name(name)
+    var peer := ENetMultiplayerPeer.new()
+    var error := peer.create_server(port, MAX_CLIENTS)
+    if error != OK:
+        _set_status("Não foi possível iniciar o servidor: " + error_string(error))
+        return error
+    multiplayer.multiplayer_peer = peer
+    peer_names[1] = player_name
+    _set_status("Servidor iniciado na porta " + str(port) + ". Aguardando jogadores.")
+    return OK
+
+func join_game(address: String, name: String, port: int = DEFAULT_PORT) -> Error:
+    player_name = _clean_name(name)
+    var peer := ENetMultiplayerPeer.new()
+    var error := peer.create_client(address.strip_edges(), port)
+    if error != OK:
+        _set_status("Não foi possível conectar: " + error_string(error))
+        return error
+    multiplayer.multiplayer_peer = peer
+    _set_status("Conectando a " + address.strip_edges() + "...")
+    return OK
+
+func disconnect_game() -> void:
+    multiplayer.multiplayer_peer = null
+    for peer_id in remote_players.keys():
+        var avatar: Node = remote_players[peer_id]
+        if is_instance_valid(avatar):
+            avatar.queue_free()
+    remote_players.clear()
+    peer_names.clear()
+    _set_status("Desconectado.")
+
+func _process(delta: float) -> void:
+    if multiplayer.multiplayer_peer == null:
+        return
+    send_timer += delta
+    if send_timer < POSITION_SEND_INTERVAL:
+        return
+    send_timer = 0.0
+    var local_player := _get_local_player()
+    if local_player == null:
+        return
+    if multiplayer.is_server():
+        rpc("sync_remote_player", 1, local_player.global_position, local_player.rotation.y)
+    else:
+        rpc_id(1, "submit_player_position", local_player.global_position, local_player.rotation.y)
+
+func _get_local_player() -> Node3D:
+    var scene := get_tree().current_scene
+    if scene == null:
+        return null
+    return scene.get_node_or_null("Player") as Node3D
+
+func _clean_name(value: String) -> String:
+    var cleaned := value.strip_edges()
+    if cleaned.is_empty():
+        return "Jogador"
+    return cleaned.substr(0, 18)
+
+func _set_status(value: String) -> void:
+    network_status = value
+    status_changed.emit(value)
+
+func _on_peer_connected(peer_id: int) -> void:
+    if not multiplayer.is_server():
+        return
+    peer_names[peer_id] = "Jogador " + str(peer_id)
+    for existing_id in peer_names.keys():
+        if int(existing_id) == peer_id:
+            continue
+        rpc_id(peer_id, "spawn_remote_player", int(existing_id), str(peer_names[existing_id]), _position_for_peer(int(existing_id)), 0.0)
+    var local_player := _get_local_player()
+    var host_position := local_player.global_position if local_player != null else Vector3.ZERO
+    rpc("spawn_remote_player", peer_id, str(peer_names[peer_id]), Vector3.ZERO, 0.0)
+    rpc_id(peer_id, "spawn_remote_player", 1, player_name, host_position, local_player.rotation.y if local_player != null else 0.0)
+    _set_status("Jogadores conectados: " + str(peer_names.size()))
+
+func _position_for_peer(_peer_id: int) -> Vector3:
+    return Vector3.ZERO
+
+func _on_peer_disconnected(peer_id: int) -> void:
+    peer_names.erase(peer_id)
+    rpc("remove_remote_player", peer_id)
+    _set_status("Jogador saiu. Conectados: " + str(peer_names.size()))
+
+func _on_connected_to_server() -> void:
+    _set_status("Conectado ao servidor. Seu ID: " + str(multiplayer.get_unique_id()))
+    rpc_id(1, "register_player", player_name)
+
+func _on_connection_failed() -> void:
+    _set_status("Falha na conexão. Confira o IP, a porta e o servidor.")
+    disconnect_game()
+
+func _on_server_disconnected() -> void:
+    disconnect_game()
+    _set_status("O servidor encerrou a conexão.")
+
+@rpc("any_peer", "call_remote", "reliable")
+func register_player(name: String) -> void:
+    if not multiplayer.is_server():
+        return
+    var sender := multiplayer.get_remote_sender_id()
+    peer_names[sender] = _clean_name(name)
+    _set_status("Jogadores conectados: " + str(peer_names.size()))
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func submit_player_position(position: Vector3, yaw: float) -> void:
+    if not multiplayer.is_server():
+        return
+    var sender := multiplayer.get_remote_sender_id()
+    if not _position_is_valid(position):
+        return
+    rpc("sync_remote_player", sender, position, yaw)
+
+func _position_is_valid(position: Vector3) -> bool:
+    return absf(position.x) < 500.0 and absf(position.z) < 500.0 and position.y > -20.0 and position.y < 200.0
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func sync_remote_player(peer_id: int, position: Vector3, yaw: float) -> void:
+    if peer_id == multiplayer.get_unique_id():
+        return
+    if not remote_players.has(peer_id):
+        spawn_remote_player(peer_id, "Jogador " + str(peer_id), position, yaw)
+    var avatar: Node3D = remote_players[peer_id]
+    avatar.position = avatar.position.lerp(position, 0.55)
+    avatar.rotation.y = lerp_angle(avatar.rotation.y, yaw, 0.55)
+
+@rpc("authority", "call_remote", "reliable")
+func spawn_remote_player(peer_id: int, name: String, position: Vector3, yaw: float) -> void:
+    if peer_id == multiplayer.get_unique_id() or remote_players.has(peer_id):
+        return
+    var scene := get_tree().current_scene
+    if scene == null:
+        return
+    var avatar := Node3D.new()
+    avatar.name = "RemotePlayer_" + str(peer_id)
+    avatar.position = position
+    avatar.rotation.y = yaw
+    var body := MeshInstance3D.new()
+    var capsule := CapsuleMesh.new()
+    capsule.radius = 0.35
+    capsule.height = 1.8
+    body.mesh = capsule
+    body.position.y = 0.9
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.18, 0.62, 0.95)
+    body.material_override = material
+    avatar.add_child(body)
+    var label := Label3D.new()
+    label.text = name
+    label.position.y = 2.1
+    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    avatar.add_child(label)
+    scene.add_child(avatar)
+    remote_players[peer_id] = avatar
+    peer_names[peer_id] = name
+
+@rpc("authority", "call_remote", "reliable")
+func remove_remote_player(peer_id: int) -> void:
+    if remote_players.has(peer_id):
+        var avatar: Node = remote_players[peer_id]
+        if is_instance_valid(avatar):
+            avatar.queue_free()
+        remote_players.erase(peer_id)
+    peer_names.erase(peer_id)
+
+func send_chat(message: String) -> void:
+    var cleaned := message.strip_edges()
+    if cleaned.is_empty():
+        return
+    cleaned = cleaned.substr(0, 180)
+    if multiplayer.multiplayer_peer == null:
+        chat_received.emit("[LOCAL] " + player_name + ": " + cleaned)
+    elif multiplayer.is_server():
+        _broadcast_chat(1, player_name, cleaned)
+    else:
+        rpc_id(1, "submit_chat_message", cleaned)
+
+@rpc("any_peer", "call_remote", "reliable")
+func submit_chat_message(message: String) -> void:
+    if not multiplayer.is_server():
+        return
+    var sender := multiplayer.get_remote_sender_id()
+    var cleaned := message.strip_edges().substr(0, 180)
+    if cleaned.is_empty():
+        return
+    _broadcast_chat(sender, str(peer_names.get(sender, "Jogador " + str(sender))), cleaned)
+
+func _broadcast_chat(peer_id: int, name: String, message: String) -> void:
+    var line := name + ": " + message
+    chat_received.emit(line)
+    if multiplayer.is_server():
+        rpc("receive_chat_message", peer_id, name, message)
+
+@rpc("authority", "call_remote", "reliable")
+func receive_chat_message(_peer_id: int, name: String, message: String) -> void:
+    chat_received.emit(name + ": " + message)
