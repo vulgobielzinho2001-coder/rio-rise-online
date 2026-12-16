@@ -17,11 +17,15 @@ var camera_pivot: Node3D
 var camera_pitch := -0.25
 var touch_drone_vertical := 0.0
 var vehicle_headlights: Array[SpotLight3D] = []
+var vehicle_fuel: float = 100.0
+var fuel_save_timer := 0.0
+var fuel_empty_notified := false
 
 func _ready() -> void:
     character_visual = get_node_or_null("Visual")
     player_camera = get_node_or_null("CameraPivot/Camera3D")
     camera_pivot = get_node_or_null("CameraPivot")
+    vehicle_fuel = RPState.vehicle_fuel
     _build_vehicle_visual()
 
 func _build_vehicle_visual() -> void:
@@ -106,7 +110,19 @@ func _physics_process(delta: float) -> void:
             rotate_y(-input_dir.x * 1.8 * delta)
         var throttle := -input_dir.y
         var forward := -global_transform.basis.z
-        var target_speed := throttle * 14.0
+        if absf(throttle) > 0.08 and vehicle_fuel > 0.0:
+            vehicle_fuel = maxf(0.0, vehicle_fuel - absf(throttle) * delta * 0.42)
+            RPState.vehicle_fuel = vehicle_fuel
+            fuel_save_timer += delta
+            if fuel_save_timer >= 5.0:
+                fuel_save_timer = 0.0
+                RPState.save_game()
+        if vehicle_fuel <= 0.0 and absf(throttle) > 0.08 and not fuel_empty_notified:
+            fuel_empty_notified = true
+            RPState.notification.emit("Combustível acabou. Vá ao posto de Nova Aurora.")
+        if vehicle_fuel > 0.0:
+            fuel_empty_notified = false
+        var target_speed := throttle * 14.0 if vehicle_fuel > 0.0 else 0.0
         velocity.x = move_toward(velocity.x, forward.x * target_speed, 22.0 * delta)
         velocity.z = move_toward(velocity.z, forward.z * target_speed, 22.0 * delta)
         velocity.y = 0.0
@@ -127,6 +143,13 @@ func _physics_process(delta: float) -> void:
     touch_jump = false
     move_and_slide()
 
+
+
+func refill_vehicle_fuel() -> void:
+    vehicle_fuel = 100.0
+    RPState.vehicle_fuel = vehicle_fuel
+    fuel_empty_notified = false
+    RPState.save_game()
 
 func set_vehicle_headlight_strength(night_strength: float) -> void:
     var strength := clampf(night_strength, 0.0, 1.0)
