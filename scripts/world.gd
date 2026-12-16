@@ -14,6 +14,7 @@ func _ready() -> void:
     _make_shop_interior()
     _make_house_interior()
     _make_parked_car()
+    _make_delivery_marker()
 
 func _make_environment() -> void:
     var sun := DirectionalLight3D.new()
@@ -342,3 +343,48 @@ func _interior_light(pos: Vector3) -> void:
     light.omni_range = 10.0
     light.shadow_enabled = true
     add_child(light)
+
+var delivery_active := false
+var delivery_target := Vector3(70, 0.0, 30)
+var delivery_marker: MeshInstance3D
+
+func _make_delivery_marker() -> void:
+    delivery_marker = MeshInstance3D.new()
+    delivery_marker.name = "DeliveryTarget"
+    var marker_mesh := CylinderMesh.new()
+    marker_mesh.top_radius = 0.65
+    marker_mesh.bottom_radius = 0.9
+    marker_mesh.height = 0.18
+    delivery_marker.mesh = marker_mesh
+    delivery_marker.position = delivery_target + Vector3(0, 0.18, 0)
+    var marker_material := StandardMaterial3D.new()
+    marker_material.albedo_color = Color(0.15, 0.8, 0.35)
+    marker_material.emission_enabled = true
+    marker_material.emission = Color(0.08, 0.65, 0.2)
+    delivery_marker.material_override = marker_material
+    delivery_marker.visible = false
+    add_child(delivery_marker)
+
+func start_delivery() -> void:
+    if delivery_active:
+        RPState.notification.emit("Você já tem uma entrega em andamento.")
+        return
+    delivery_active = true
+    if is_instance_valid(delivery_marker):
+        delivery_marker.visible = true
+    RPState.notification.emit("Entrega aceita! Vá até o marcador verde para receber R$ 750.")
+
+func _process(_delta: float) -> void:
+    if not delivery_active:
+        return
+    var player := get_node_or_null("Player") as CharacterBody3D
+    if player == null:
+        return
+    var player_flat := Vector2(player.global_position.x, player.global_position.z)
+    var target_flat := Vector2(delivery_target.x, delivery_target.z)
+    if player_flat.distance_to(target_flat) <= 4.0:
+        delivery_active = false
+        if is_instance_valid(delivery_marker):
+            delivery_marker.visible = false
+        RPState.add_money(750)
+        RPState.notification.emit("Entrega concluída! Você recebeu R$ 750.")
