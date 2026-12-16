@@ -60,18 +60,39 @@ func _ready() -> void:
 
 func _make_environment() -> void:
     sun_light = DirectionalLight3D.new()
-    sun_light.rotation_degrees = Vector3(-52, -28, 0)
-    sun_light.light_energy = 0.9
+    sun_light.rotation_degrees = Vector3(-48, -32, 0)
+    sun_light.light_color = Color(1.0, 0.94, 0.84)
+    sun_light.light_energy = 1.25
     sun_light.shadow_enabled = true
+    sun_light.shadow_bias = 0.035
+    sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+    sun_light.directional_shadow_max_distance = 900.0
     add_child(sun_light)
+
     world_environment = WorldEnvironment.new()
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
-    env.sky = Sky.new()
-    env.sky.sky_material = ProceduralSkyMaterial.new()
-    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.48, 0.52, 0.58)
-    env.ambient_light_energy = 0.38
+    var sky := Sky.new()
+    var sky_material := ProceduralSkyMaterial.new()
+    sky_material.sky_top_color = Color(0.12, 0.29, 0.52)
+    sky_material.sky_horizon_color = Color(0.62, 0.76, 0.88)
+    sky_material.ground_bottom_color = Color(0.16, 0.20, 0.18)
+    sky_material.ground_horizon_color = Color(0.58, 0.66, 0.68)
+    sky_material.sun_angle_max = 18.0
+    sky_material.use_debanding = true
+    sky.sky_material = sky_material
+    sky.radiance_size = Sky.RADIANCE_SIZE_256
+    env.sky = sky
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+    env.ambient_light_energy = 0.72
+    env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+    env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    env.tonemap_exposure = 1.05
+    env.tonemap_white = 5.0
+    env.fog_enabled = true
+    env.fog_light_color = Color(0.62, 0.72, 0.80)
+    env.fog_density = 0.000018
+    env.fog_sun_scatter = 0.12
     world_environment.environment = env
     add_child(world_environment)
 
