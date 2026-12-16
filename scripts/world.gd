@@ -142,6 +142,7 @@ func _make_nova_aurora() -> void:
 
 
 var pedestrians: Array[Dictionary] = []
+var pedestrian_chat_counts: Dictionary = {}
 
 func _make_pedestrians() -> void:
     var routes: Array = [
@@ -213,7 +214,10 @@ func _create_pedestrian(route: Array, shirt_color: Color, walk_speed: float, ind
         leg.material_override = pants
         person.add_child(leg)
 
+    var names := ["Lucas", "Marina", "Rafael", "Bianca", "João", "Camila", "Pedro", "Isabela"]
     pedestrians.append({
+        "id": index,
+        "name": names[index],
         "node": person,
         "route": route,
         "target": 1,
@@ -237,6 +241,42 @@ func _update_pedestrians(delta: float) -> void:
         if direction.length() > 0.01:
             person.position += direction.normalized() * float(pedestrian["speed"]) * delta
             person.rotation.y = atan2(-direction.x, -direction.z)
+
+
+func talk_to_nearest_pedestrian(player: CharacterBody3D) -> void:
+    if player.vehicle_mode or player.drone_mode:
+        RPState.notification.emit("Desça do veículo para conversar com alguém.")
+        return
+    var nearest: Dictionary = {}
+    var nearest_distance := 5.5
+    for pedestrian in pedestrians:
+        var person: Node3D = pedestrian["node"]
+        if not is_instance_valid(person):
+            continue
+        var distance := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(person.global_position.x, person.global_position.z))
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest = pedestrian
+    if nearest.is_empty():
+        RPState.notification.emit("Chegue mais perto de um pedestre para conversar.")
+        return
+    var npc_id := int(nearest["id"])
+    var npc_name := str(nearest["name"])
+    var conversations: Array = [
+        ["Bom dia! O comércio do bairro já está aberto.", "Se precisar de eletrônicos, tem uma loja ali perto.", "O trânsito fica mais tranquilo fora do horário de pico."],
+        ["Você já conhece Nova Aurora? A praça é bonita.", "O banco e o posto ficam em Nova Aurora.", "Gosto de caminhar por aqui no fim da tarde."],
+        ["As entregas ajudam a ganhar dinheiro e subir de carreira.", "Fique de olho no GPS para encontrar os destinos.", "Quanto mais entregas você faz, maior fica sua recompensa."],
+        ["Ouvi dizer que tem uma garagem e oficina em Nova Aurora.", "Cuide bem do carro; batidas fortes danificam o veículo.", "Se o tanque ficar vazio, procure o posto."],
+        ["Dizem que a casa do bairro está à venda.", "Junte dinheiro para comprar seu próprio imóvel.", "Depois de comprar, você pode entrar na sua casa."],
+        ["Já comprou um celular? Ele libera os aplicativos do jogo.", "No celular você encontra mapa, banco e carreira.", "O GPS ajuda a chegar aos pontos importantes."],
+        ["A praça de Nova Aurora é um bom lugar para descansar.", "Tem bastante coisa para explorar pela cidade.", "As ruas ligam o bairro até Nova Aurora."],
+        ["A loja vende drones de reconhecimento.", "Você precisa comprar o drone antes de pilotar.", "Explore a cidade e descubra novos lugares."]
+    ]
+    var lines: Array = conversations[npc_id % conversations.size()]
+    var chat_count := int(pedestrian_chat_counts.get(npc_id, 0))
+    pedestrian_chat_counts[npc_id] = chat_count + 1
+    var dialogue := str(lines[chat_count % lines.size()])
+    RPState.notification.emit(npc_name + ": " + dialogue)
 
 func _building(pos: Vector3, size: Vector3, color: Color, front_sign: float) -> void:
     var body := StaticBody3D.new()
