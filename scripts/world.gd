@@ -1555,7 +1555,7 @@ func _expand_capital_district(center: Vector3) -> void:
             var p := center + Vector3(float(block_x) * 420.0, 0, float(block_z) * 420.0)
             var floors := 5 + ((abs(block_x * 3 + block_z * 5) % 8))
             var height := float(floors) * 3.2
-            _regional_building(p, Vector3(90, height, 72), colors[abs(block_x + block_z) % colors.size()], floors)
+            _regional_building(self, p, Vector3(90, height, 72), colors[abs(block_x + block_z) % colors.size()], floors)
 
 func _make_regional_city(center: Vector3, city_name: String, city_index: int) -> void:
     var city_root := Node3D.new()
