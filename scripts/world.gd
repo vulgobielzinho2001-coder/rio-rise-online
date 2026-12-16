@@ -11,6 +11,7 @@ func _ready() -> void:
     _make_ground()
     _make_streets()
     _make_neighborhood()
+    _make_nova_aurora()
     _make_residential_homes()
     _make_shop_interior()
     _make_house_interior()
@@ -36,12 +37,12 @@ func _make_environment() -> void:
 
 func _make_ground() -> void:
     var ground_body := StaticBody3D.new()
-    ground_body.position = Vector3(0, -0.2, 0)
+    ground_body.position = Vector3(0, -0.2, 40)
     add_child(ground_body)
-    _box(ground_body, Vector3.ZERO, Vector3(190, 0.4, 190), Color(0.22, 0.39, 0.20))
+    _box(ground_body, Vector3.ZERO, Vector3(190, 0.4, 300), Color(0.22, 0.39, 0.20))
     var ground_collision := CollisionShape3D.new()
     var ground_shape := BoxShape3D.new()
-    ground_shape.size = Vector3(190, 0.4, 190)
+    ground_shape.size = Vector3(190, 0.4, 300)
     ground_collision.shape = ground_shape
     ground_body.add_child(ground_collision)
 
@@ -76,6 +77,41 @@ func _make_neighborhood() -> void:
         _streetlight(Vector3(x + 6.0, 0, -8.4))
     _streetlight(Vector3(-12, 0, 8.4))
     _streetlight(Vector3(18, 0, 8.4))
+
+func _make_nova_aurora() -> void:
+    # A avenida liga o bairro inicial ao segundo centro urbano.
+    _box(self, Vector3(0, 0.025, 112), Vector3(10, 0.09, 76), ROAD_DARK)
+    _box(self, Vector3(0, 0.07, 112), Vector3(0.16, 0.025, 76), Color(0.9, 0.82, 0.55))
+    _box(self, Vector3(-7.0, 0.12, 112), Vector3(2.0, 0.22, 76), SIDEWALK)
+    _box(self, Vector3(7.0, 0.12, 112), Vector3(2.0, 0.22, 76), SIDEWALK)
+
+    # Nova Aurora: avenida central, prédios comerciais e praça pública.
+    _box(self, Vector3(0, 0.025, 151), Vector3(150, 0.09, 10), ROAD_DARK)
+    _box(self, Vector3(0, 0.12, 143), Vector3(150, 0.22, 2.0), SIDEWALK)
+    _box(self, Vector3(0, 0.12, 159), Vector3(150, 0.22, 2.0), SIDEWALK)
+    _building(Vector3(-28, 5, 130), Vector3(18, 10, 14), Color(0.68, 0.73, 0.78), 1.0)
+    _building(Vector3(0, 7, 130), Vector3(20, 14, 14), Color(0.78, 0.72, 0.59), 1.0)
+    _building(Vector3(29, 6, 130), Vector3(18, 12, 14), Color(0.64, 0.70, 0.73), 1.0)
+    _building(Vector3(-30, 4, 174), Vector3(18, 8, 14), Color(0.77, 0.68, 0.57), -1.0)
+    _building(Vector3(0, 5, 174), Vector3(22, 10, 14), Color(0.70, 0.74, 0.68), -1.0)
+    _building(Vector3(30, 4, 174), Vector3(18, 8, 14), Color(0.75, 0.71, 0.63), -1.0)
+
+    # Praça com jardim, bancos e fonte decorativa.
+    _box(self, Vector3(61, 0.035, 151), Vector3(34, 0.12, 34), Color(0.66, 0.63, 0.53))
+    _box(self, Vector3(61, 0.12, 151), Vector3(9, 0.18, 9), Color(0.42, 0.58, 0.62))
+    _cylinder(self, Vector3(61, 0.42, 151), 3.2, 0.55, Color(0.48, 0.58, 0.62))
+    _cylinder(self, Vector3(61, 0.78, 151), 1.2, 0.25, Color(0.63, 0.76, 0.80))
+    for tree_x in [49.0, 73.0]:
+        for tree_z in [139.0, 163.0]:
+            _tree(Vector3(tree_x, 0, tree_z))
+    for bench_x in [52.0, 70.0]:
+        _box(self, Vector3(bench_x, 0.55, 151), Vector3(4.0, 0.18, 0.8), Color(0.34, 0.22, 0.13))
+        _box(self, Vector3(bench_x, 0.9, 151.35), Vector3(4.0, 0.8, 0.18), Color(0.34, 0.22, 0.13))
+    _label(self, Vector3(61, 3.2, 132), "PRAÇA DE NOVA AURORA", 22, Color(0.95, 0.93, 0.82))
+    _label(self, Vector3(0, 15, 120), "NOVA AURORA", 32, Color(0.96, 0.88, 0.68))
+    for lamp_x in [-42.0, 42.0]:
+        _streetlight(Vector3(lamp_x, 0, 143))
+        _streetlight(Vector3(lamp_x, 0, 159))
 
 func _building(pos: Vector3, size: Vector3, color: Color, front_sign: float) -> void:
     var body := StaticBody3D.new()
