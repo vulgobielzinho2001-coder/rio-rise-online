@@ -14,6 +14,8 @@ const CATALOG := {
 
 var money: int = 5000
 var inventory: Dictionary = {}
+var deliveries_completed: int = 0
+var delivery_earnings: int = 0
 
 func _ready() -> void:
     load_game()
@@ -24,6 +26,13 @@ func add_money(amount: int) -> void:
     money += amount
     money_changed.emit(money)
     save_game()
+
+func complete_delivery(reward: int = 750) -> void:
+    if reward <= 0:
+        return
+    deliveries_completed += 1
+    delivery_earnings += reward
+    add_money(reward)
 
 func purchase_item(item_id: String) -> bool:
     if not CATALOG.has(item_id):
@@ -49,7 +58,7 @@ func get_inventory_count() -> int:
     return total
 
 func save_game() -> void:
-    var data := {"money": money, "inventory": inventory}
+    var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings}
     var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
     if file == null:
         push_warning("Não foi possível salvar o progresso.")
@@ -68,6 +77,8 @@ func load_game() -> void:
     if typeof(parsed) != TYPE_DICTIONARY:
         return
     money = maxi(0, int(parsed.get("money", money)))
+    deliveries_completed = maxi(0, int(parsed.get("deliveries_completed", 0)))
+    delivery_earnings = maxi(0, int(parsed.get("delivery_earnings", 0)))
     var saved_inventory: Variant = parsed.get("inventory", {})
     if typeof(saved_inventory) == TYPE_DICTIONARY:
         inventory = saved_inventory
