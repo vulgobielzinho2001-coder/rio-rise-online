@@ -1,0 +1,37 @@
+extends Control
+
+var player: Node3D
+var map_size := Vector2(176, 176)
+var world_half := 95.0
+
+func _ready() -> void:
+    custom_minimum_size = map_size
+    mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func _process(_delta: float) -> void:
+    queue_redraw()
+
+func _draw() -> void:
+    var rect := Rect2(Vector2.ZERO, size)
+    draw_rect(rect, Color(0.07, 0.09, 0.10, 0.88), true)
+    draw_rect(rect, Color(0.75, 0.78, 0.78), false, 2.0)
+    var center := size * 0.5
+    var scale_factor := minf(size.x, size.y) / (world_half * 2.0)
+    # Vias principais e ruas transversais.
+    draw_rect(Rect2(Vector2(0, center.y - 5.0 * scale_factor), Vector2(size.x, 10.0 * scale_factor)), Color(0.34, 0.36, 0.38))
+    draw_rect(Rect2(Vector2(center.x - 4.5 * scale_factor, 0), Vector2(9.0 * scale_factor, size.y)), Color(0.34, 0.36, 0.38))
+    for road_z in [-38.0, 38.0]:
+        var y := center.y + road_z * scale_factor
+        draw_rect(Rect2(Vector2(0, y - 4.5 * scale_factor), Vector2(size.x, 9.0 * scale_factor)), Color(0.29, 0.31, 0.33))
+    if is_instance_valid(player):
+        var px := center.x + player.global_position.x * scale_factor
+        var py := center.y + player.global_position.z * scale_factor
+        draw_circle(Vector2(px, py), 5.0, Color(0.25, 0.85, 1.0))
+        draw_line(Vector2(px, py), Vector2(px, py - 10.0), Color.WHITE, 2.0)
+    # Pontos de referência: loja, casa e destino da primeira entrega.
+    _dot(center + Vector2(82.0, 78.0) * scale_factor, Color(1.0, 0.72, 0.18))
+    _dot(center + Vector2(-82.0, 78.0) * scale_factor, Color(0.35, 0.85, 0.45))
+    _dot(center + Vector2(70.0, 30.0) * scale_factor, Color(0.25, 0.95, 0.35))
+
+func _dot(point: Vector2, color: Color) -> void:
+    draw_circle(point, 3.5, color)
