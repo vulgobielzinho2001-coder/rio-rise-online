@@ -34,7 +34,20 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
           if [ -z "$SDKMANAGER" ]; then echo "Android sdkmanager não encontrado no runner"; exit 1; fi
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "cmdline-tools;latest" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+          PACKAGES=("cmdline-tools;latest" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmake;3.10.2.4988404" "ndk;23.2.8568313")
+          # O download do NDK pode vir incompleto em runners hospedados.
+          # Limpa o pacote parcial e tenta novamente antes de encerrar o job.
+          for attempt in 1 2 3; do
+            if "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "${PACKAGES[@]}"; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Falha ao instalar componentes Android após 3 tentativas."
+              exit 1
+            fi
+            rm -rf "$ANDROID_HOME/ndk/23.2.8568313" "$ANDROID_HOME/.temp"
+            sleep 10
+          done
 
       - name: Install Godot 4.8 and Android export templates
         run: |
