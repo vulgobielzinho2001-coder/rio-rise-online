@@ -10,6 +10,7 @@ var player_name := "Jogador"
 var peer_names: Dictionary = {}
 var remote_players: Dictionary = {}
 var peer_positions: Dictionary = {}
+var server_profiles: Dictionary = {}
 var send_timer := 0.0
 var network_status := "Desconectado"
 
@@ -32,6 +33,7 @@ func host_game(name: String, port: int = DEFAULT_PORT) -> Error:
     var host_player := _get_local_player()
     if host_player != null:
         peer_positions[1] = {"position": host_player.global_position, "yaw": host_player.rotation.y}
+    server_profiles[1] = _local_profile_snapshot()
     _set_status("Servidor iniciado na porta " + str(port) + ". Aguardando jogadores.")
     return OK
 
@@ -55,6 +57,7 @@ func disconnect_game() -> void:
     remote_players.clear()
     peer_names.clear()
     peer_positions.clear()
+    server_profiles.clear()
     _set_status("Desconectado.")
 
 func _process(delta: float) -> void:
@@ -114,12 +117,14 @@ func _on_peer_connected(peer_id: int) -> void:
 func _on_peer_disconnected(peer_id: int) -> void:
     peer_names.erase(peer_id)
     peer_positions.erase(peer_id)
+    server_profiles.erase(peer_id)
     rpc("remove_remote_player", peer_id)
     _set_status("Jogador saiu. Conectados: " + str(peer_names.size()))
 
 func _on_connected_to_server() -> void:
     _set_status("Conectado ao servidor. Seu ID: " + str(multiplayer.get_unique_id()))
     rpc_id(1, "register_player", player_name)
+    publish_profile_snapshot(_local_profile_snapshot())
 
 func _on_connection_failed() -> void:
     _set_status("Falha na conexão. Confira o IP, a porta e o servidor.")
@@ -224,6 +229,50 @@ func update_remote_player_name(peer_id: int, name: String) -> void:
         var label := avatar.get_node_or_null("NameLabel") as Label3D
         if label != null:
             label.text = name
+
+func _local_profile_snapshot() -> Dictionary:
+    return {
+        "money": int(RPState.money),
+        "bank_balance": int(RPState.bank_balance),
+        "inventory": RPState.inventory.duplicate(true),
+        "deliveries_completed": int(RPState.deliveries_completed),
+        "delivery_earnings": int(RPState.delivery_earnings)
+    }
+
+func publish_profile_snapshot(profile: Dictionary) -> void:
+    if multiplayer.multiplayer_peer == null:
+        return
+    if multiplayer.is_server():
+        server_profiles[1] = _sanitize_profile(profile)
+    else:
+        rpc_id(1, "submit_profile_snapshot", profile)
+
+func _sanitize_profile(profile: Dictionary) -> Dictionary:
+    var safe_inventory: Dictionary = {}
+    var raw_inventory: Variant = profile.get("inventory", {})
+    if typeof(raw_inventory) == TYPE_DICTIONARY:
+        for item_id in raw_inventory.keys():
+            if RPState.CATALOG.has(str(item_id)):
+                safe_inventory[str(item_id)] = clampi(int(raw_inventory[item_id]), 0, 999)
+    return {
+        "money": clampi(int(profile.get("money", 0)), 0, 2000000000),
+        "bank_balance": clampi(int(profile.get("bank_balance", 0)), 0, 2000000000),
+        "inventory": safe_inventory,
+        "deliveries_completed": clampi(int(profile.get("deliveries_completed", 0)), 0, 1000000),
+        "delivery_earnings": clampi(int(profile.get("delivery_earnings", 0)), 0, 2000000000)
+    }
+
+@rpc("any_peer", "call_remote", "reliable")
+func submit_profile_snapshot(profile: Dictionary) -> void:
+    if not multiplayer.is_server():
+        return
+    var sender := multiplayer.get_remote_sender_id()
+    if not peer_names.has(sender):
+        return
+    server_profiles[sender] = _sanitize_profile(profile)
+
+func get_connected_profile_count() -> int:
+    return server_profiles.size()
 
 func send_chat(message: String) -> void:
     var cleaned := message.strip_edges()
