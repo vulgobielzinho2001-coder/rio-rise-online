@@ -47,7 +47,6 @@ func _ready() -> void:
     _make_nova_aurora()
     _make_crosswalks()
     _make_traffic_lights()
-    _make_street_parking()
     _make_player_parking_spots()
     _make_residential_homes()
     _make_shop_interior()
