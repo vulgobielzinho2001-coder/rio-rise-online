@@ -31,24 +31,24 @@ var profiles: Dictionary = {}
 
 
 func _ready() -> void:
-\t_load_profiles()
+	_load_profiles()
 
 
 func _load_profiles() -> void:
-\tvar config := ConfigFile.new()
-\tif config.load(SAVE_PATH) != OK:
-\t\treturn
-\tvar saved_profiles: Variant = config.get_value("profiles", "data", {})
-\tif saved_profiles is Dictionary:
-\t\tprofiles = saved_profiles.duplicate(true)
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return
+	var saved_profiles: Variant = config.get_value("profiles", "data", {})
+	if saved_profiles is Dictionary:
+		profiles = saved_profiles.duplicate(true)
 
 
 func _save_profiles() -> void:
-\tvar config := ConfigFile.new()
-\tconfig.set_value("profiles", "data", profiles)
-\tvar error := config.save(SAVE_PATH)
-\tif error != OK:
-\t\tpush_warning("Nao foi possivel salvar a progressao Battle Royale: %s" % error_string(error))
+	var config := ConfigFile.new()
+	config.set_value("profiles", "data", profiles)
+	var error := config.save(SAVE_PATH)
+	if error != OK:
+		push_warning("Nao foi possivel salvar a progressao Battle Royale: %s" % error_string(error))
 
 
 func register_player(player_id: String) -> void:
@@ -63,6 +63,7 @@ func register_player(player_id: String) -> void:
 		"top_ten": 0,
 		"eliminations": 0
 	}
+	_save_profiles()
 	_emit_profile(player_id)
 
 
@@ -119,6 +120,7 @@ func record_match_result(
 	if placement <= 10:
 		profile["top_ten"] = int(profile.get("top_ten", 0)) + 1
 	profiles[player_id] = profile
+	_save_profiles()
 	_emit_profile(player_id)
 	match_recorded.emit(
 		player_id,
