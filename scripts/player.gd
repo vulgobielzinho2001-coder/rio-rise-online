@@ -277,6 +277,9 @@ func toggle_drone() -> void:
     if vehicle_mode:
         RPState.notification.emit("Saia do carro antes de pilotar o drone.")
         return
+    if flight_mode:
+        RPState.notification.emit("Desative o voo antes de pilotar o drone.")
+        return
     if int(RPState.inventory.get("drone_recon", 0)) <= 0:
         RPState.notification.emit("Você precisa comprar um drone na loja de eletrônicos.")
         return
