@@ -33,6 +33,68 @@ func _ready() -> void:
 	_build_favelas()
 	_build_connecting_avenue()
 	_spawn_flying_character()
+	_spawn_weather_test_vehicles()
+
+# Veículos físicos leves para testar a força de furacões e tornados.
+# São objetos de teste da cena, não veículos dirigíveis do sistema RP.
+func _spawn_weather_test_vehicles() -> void:
+	var paint_colors: Array[Color] = [
+		Color(0.72, 0.12, 0.09),
+		Color(0.12, 0.24, 0.68),
+		Color(0.78, 0.72, 0.56)
+	]
+	var spawn_positions: Array[Vector3] = [
+		Vector3(-17.0, 0.0, 0.0),
+		Vector3(17.0, 0.0, 0.0),
+		Vector3(0.0, 0.0, 19.0)
+	]
+	for i in range(spawn_positions.size()):
+		var vehicle := RigidBody3D.new()
+		vehicle.name = "VeiculoTesteTornado_%02d" % (i + 1)
+		vehicle.position = spawn_positions[i] + Vector3(0.0, 0.25, 0.0)
+		vehicle.mass = 1150.0
+		vehicle.gravity_scale = 1.0
+		vehicle.linear_damp = 0.12
+		vehicle.angular_damp = 0.22
+		vehicle.continuous_cd = true
+		vehicle.add_to_group("weather_vehicles")
+		add_child(vehicle)
+
+		var collision := CollisionShape3D.new()
+		var body_shape := BoxShape3D.new()
+		body_shape.size = Vector3(2.0, 1.0, 4.4)
+		collision.shape = body_shape
+		collision.position = Vector3(0.0, 0.72, 0.0)
+		vehicle.add_child(collision)
+
+		var paint := _mat(paint_colors[i], 0.72)
+		var glass := _mat(Color(0.08, 0.16, 0.20), 0.28)
+		var tire := _mat(Color(0.025, 0.028, 0.03), 0.96)
+		_box(vehicle, Vector3(2.0, 0.72, 4.4), Vector3(0.0, 0.72, 0.0), paint)
+		_box(vehicle, Vector3(1.72, 0.72, 2.05), Vector3(0.0, 1.38, -0.18), paint)
+		_box(vehicle, Vector3(1.56, 0.54, 1.78), Vector3(0.0, 1.42, -0.18), glass)
+		_box(vehicle, Vector3(1.82, 0.12, 0.16), Vector3(0.0, 0.42, -2.12), _mat(Color(0.92, 0.88, 0.70)))
+		_box(vehicle, Vector3(1.82, 0.12, 0.16), Vector3(0.0, 0.42, 2.12), _mat(Color(0.65, 0.08, 0.06)))
+		for x in [-1.02, 1.02]:
+			for z in [-1.48, 1.48]:
+				var wheel := MeshInstance3D.new()
+				var wheel_mesh := CylinderMesh.new()
+				wheel_mesh.top_radius = 0.38
+				wheel_mesh.bottom_radius = 0.38
+				wheel_mesh.height = 0.22
+				wheel.mesh = wheel_mesh
+				wheel.position = Vector3(x, 0.38, z)
+				wheel.rotation.z = PI * 0.5
+				wheel.material_override = tire
+				vehicle.add_child(wheel)
+		var label := Label3D.new()
+		label.text = "VEÍCULO DE TESTE %d" % (i + 1)
+		label.position = Vector3(0.0, 2.35, 0.0)
+		label.font_size = 28
+		label.pixel_size = 0.012
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		vehicle.add_child(label)
+
 
 func _build_weather_system() -> void:
 	var weather := Node3D.new()
