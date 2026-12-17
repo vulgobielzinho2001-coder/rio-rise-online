@@ -1,7 +1,7 @@
 config_version=5
 
 [application]
-config/name="Nova Cidade RP"
+config/name="VAYRON ROYALE"
 run/main_scene="res://scenes/residencial_novo.tscn"
 
 [display]
