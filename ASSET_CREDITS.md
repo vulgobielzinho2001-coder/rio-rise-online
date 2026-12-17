@@ -13,3 +13,7 @@ Os arquivos são baixados automaticamente pelo workflow Android diretamente da o
 - Autor: Kayque Rotondo (kayquer)
 - Repositório: https://github.com/kayquer/kit-cidade-lowpoly
 - Licença: CC0 1.0 Universal
+
+## Texturas externas dos modelos Kenney
+- Kenney Animated Characters — textura `assets/3d/characters/Textures/texture-a.png`; licença CC0 1.0: https://kenney.nl/assets/animated-characters
+- Kenney Car Kit — textura compartilhada `assets/3d/vehicles/Textures/colormap.png`; licença CC0 1.0: https://kenney.nl/assets/car-kit
