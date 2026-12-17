@@ -1,0 +1,310 @@
+extends Node3D
+
+# Clima dinâmico leve para Android: ciclo solar, céu noturno, nuvens, chuva e vento.
+enum WeatherState { CLEAR, CLOUDY, RAIN, STORM, HURRICANE, TORNADO }
+
+const DAY_LENGTH_SECONDS := 360.0
+const TAU_VALUE := PI * 2.0
+
+var elapsed := 0.0
+var weather_timer := 80.0
+var weather_state: int = WeatherState.CLEAR
+var wind_direction := Vector3(1.0, 0.0, 0.0)
+var wind_strength := 0.0
+var lightning_flash := 0.0
+var lightning_timer := 8.0
+var rng := RandomNumberGenerator.new()
+
+var world_environment: WorldEnvironment
+var environment: Environment
+var sky_material: ProceduralSkyMaterial
+var sun: DirectionalLight3D
+var moon_light: DirectionalLight3D
+var moon: MeshInstance3D
+var stars: MultiMeshInstance3D
+var clouds: Array[MeshInstance3D] = []
+var cloud_material: StandardMaterial3D
+var rain: GPUParticles3D
+var rain_process: ParticleProcessMaterial
+var tornado: MeshInstance3D
+
+func _ready() -> void:
+	add_to_group("weather_controller")
+	rng.randomize()
+	_build_environment()
+	_build_sky_objects()
+	_build_rain()
+	_update_weather_parameters()
+
+func _process(delta: float) -> void:
+	elapsed += delta
+	weather_timer -= delta
+	if weather_timer <= 0.0:
+		_choose_weather()
+	_update_day_night()
+	_update_clouds(delta)
+	_update_weather_parameters()
+	_update_lightning(delta)
+	_update_weather_effects(delta)
+
+func _build_environment() -> void:
+	environment = Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.62
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var sky := Sky.new()
+	sky_material = ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.20, 0.40, 0.68)
+	sky_material.sky_horizon_color = Color(0.72, 0.79, 0.86)
+	sky_material.ground_bottom_color = Color(0.12, 0.14, 0.17)
+	sky_material.ground_horizon_color = Color(0.55, 0.58, 0.56)
+	sky.sky_material = sky_material
+	environment.sky = sky
+	world_environment = WorldEnvironment.new()
+	world_environment.environment = environment
+	add_child(world_environment)
+
+	sun = DirectionalLight3D.new()
+	sun.light_color = Color(1.0, 0.91, 0.78)
+	sun.light_energy = 1.0
+	sun.shadow_enabled = false
+	add_child(sun)
+
+	moon_light = DirectionalLight3D.new()
+	moon_light.light_color = Color(0.48, 0.58, 0.82)
+	moon_light.light_energy = 0.0
+	moon_light.shadow_enabled = false
+	add_child(moon_light)
+
+func _build_sky_objects() -> void:
+	var moon_mesh := SphereMesh.new()
+	moon_mesh.radius = 12.0
+	moon_mesh.height = 24.0
+	var moon_material := StandardMaterial3D.new()
+	moon_material.albedo_color = Color(0.72, 0.78, 0.92)
+	moon_material.emission_enabled = true
+	moon_material.emission = Color(0.48, 0.56, 0.78)
+	moon_material.emission_energy_multiplier = 0.7
+	moon = MeshInstance3D.new()
+	moon.mesh = moon_mesh
+	moon.material_override = moon_material
+	add_child(moon)
+
+	var star_mesh := SphereMesh.new()
+	star_mesh.radius = 0.65
+	star_mesh.height = 1.3
+	var star_material := StandardMaterial3D.new()
+	star_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	star_material.albedo_color = Color(0.82, 0.88, 1.0)
+	star_material.emission_enabled = true
+	star_material.emission = Color(0.65, 0.75, 1.0)
+	star_material.emission_energy_multiplier = 1.3
+	stars = MultiMeshInstance3D.new()
+	var star_multimesh := MultiMesh.new()
+	star_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	star_multimesh.mesh = star_mesh
+	star_multimesh.instance_count = 150
+	for i in range(star_multimesh.instance_count):
+		var angle := rng.randf_range(0.0, TAU_VALUE)
+		var height := rng.randf_range(0.08, 1.0)
+		var horizontal := sqrt(1.0 - height * height)
+		var position := Vector3(cos(angle) * horizontal, height, sin(angle) * horizontal) * 460.0
+		star_multimesh.set_instance_transform(i, Transform3D(Basis(), position))
+	stars.multimesh = star_multimesh
+	stars.material_override = star_material
+	add_child(stars)
+
+	cloud_material = StandardMaterial3D.new()
+	cloud_material.albedo_color = Color(0.86, 0.89, 0.94, 0.48)
+	cloud_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cloud_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for i in range(7):
+		var cloud_mesh := SphereMesh.new()
+		cloud_mesh.radius = 1.0
+		cloud_mesh.height = 2.0
+		var cloud := MeshInstance3D.new()
+		cloud.mesh = cloud_mesh
+		cloud.material_override = cloud_material
+		cloud.scale = Vector3(68.0 + float(i % 3) * 18.0, 8.0 + float(i % 2) * 3.0, 30.0 + float(i % 2) * 10.0)
+		cloud.position = Vector3(-260.0 + float(i) * 86.0, 145.0 + float(i % 3) * 8.0, -150.0 + float(i % 4) * 92.0)
+		add_child(cloud)
+		clouds.append(cloud)
+
+	var funnel_mesh := CylinderMesh.new()
+	funnel_mesh.top_radius = 22.0
+	funnel_mesh.bottom_radius = 2.5
+	funnel_mesh.height = 105.0
+	var funnel_material := StandardMaterial3D.new()
+	funnel_material.albedo_color = Color(0.34, 0.36, 0.39, 0.42)
+	funnel_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	funnel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tornado = MeshInstance3D.new()
+	tornado.mesh = funnel_mesh
+	tornado.material_override = funnel_material
+	tornado.visible = false
+	add_child(tornado)
+
+func _build_rain() -> void:
+	rain_process = ParticleProcessMaterial.new()
+	rain_process.direction = Vector3(0.0, -1.0, 0.0)
+	rain_process.spread = 5.0
+	rain_process.initial_velocity_min = 24.0
+	rain_process.initial_velocity_max = 32.0
+	rain_process.gravity = Vector3(0.0, -9.8, 0.0)
+	rain_process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	rain_process.emission_box_extents = Vector3(75.0, 22.0, 75.0)
+	rain_process.scale_min = 0.65
+	rain_process.scale_max = 1.0
+	var drop_mesh := BoxMesh.new()
+	drop_mesh.size = Vector3(0.035, 1.3, 0.035)
+	rain = GPUParticles3D.new()
+	rain.amount = 240
+	rain.lifetime = 1.4
+	rain.local_coords = true
+	rain.process_material = rain_process
+	rain.draw_pass_1 = drop_mesh
+	rain.emitting = false
+	add_child(rain)
+
+func _choose_weather() -> void:
+	var roll := rng.randi_range(0, 99)
+	if roll < 42:
+		weather_state = WeatherState.CLEAR
+	elif roll < 62:
+		weather_state = WeatherState.CLOUDY
+	elif roll < 79:
+		weather_state = WeatherState.RAIN
+	elif roll < 92:
+		weather_state = WeatherState.STORM
+	elif roll < 97:
+		weather_state = WeatherState.HURRICANE
+	else:
+		weather_state = WeatherState.TORNADO
+	weather_timer = 85.0 if weather_state == WeatherState.TORNADO else rng.randf_range(90.0, 160.0)
+
+func _update_day_night() -> void:
+	var time_of_day := fposmod(elapsed / DAY_LENGTH_SECONDS, 1.0)
+	var daylight := maxf(0.0, sin((time_of_day - 0.25) * TAU_VALUE))
+	var night := 1.0 - daylight
+	sun.rotation_degrees = Vector3(90.0 - time_of_day * 360.0, -32.0, 0.0)
+	moon_light.rotation_degrees = sun.rotation_degrees + Vector3(180.0, 0.0, 0.0)
+	sun.light_energy = 0.025 + daylight * 1.05
+	moon_light.light_energy = night * 0.17
+	environment.ambient_light_energy = 0.10 + daylight * 0.53 + night * 0.035
+	sky_material.sky_top_color = Color(0.015, 0.025, 0.075).lerp(Color(0.20, 0.40, 0.68), daylight)
+	sky_material.sky_horizon_color = Color(0.07, 0.09, 0.17).lerp(Color(0.72, 0.79, 0.86), daylight)
+	sky_material.ground_bottom_color = Color(0.025, 0.03, 0.045).lerp(Color(0.12, 0.14, 0.17), daylight)
+	sky_material.ground_horizon_color = Color(0.06, 0.075, 0.12).lerp(Color(0.55, 0.58, 0.56), daylight)
+	stars.visible = daylight < 0.10
+	moon.visible = daylight < 0.22
+	var focus := _focus_position()
+	moon.global_position = focus + Vector3(-260.0, 270.0, -360.0)
+	stars.global_position = focus
+
+func _update_clouds(delta: float) -> void:
+	var cover := 0.18
+	match weather_state:
+		WeatherState.CLOUDY:
+			cover = 0.62
+		WeatherState.RAIN:
+			cover = 0.78
+		WeatherState.STORM, WeatherState.HURRICANE, WeatherState.TORNADO:
+			cover = 0.96
+	cloud_material.albedo_color = Color(0.86, 0.89, 0.94, cover)
+	var drift := 2.0 + wind_strength * 0.55
+	for cloud in clouds:
+		cloud.position.x += wind_direction.x * drift * delta
+		cloud.position.z += wind_direction.z * drift * delta
+		if cloud.position.x > 380.0:
+			cloud.position.x = -380.0
+		elif cloud.position.x < -380.0:
+			cloud.position.x = 380.0
+
+func _update_weather_parameters() -> void:
+	match weather_state:
+		WeatherState.CLEAR:
+			wind_strength = 0.4
+		WeatherState.CLOUDY:
+			wind_strength = 1.8
+		WeatherState.RAIN:
+			wind_strength = 3.0
+		WeatherState.STORM:
+			wind_strength = 7.0
+		WeatherState.HURRICANE:
+			wind_strength = 12.0
+		WeatherState.TORNADO:
+			wind_strength = 8.0
+	wind_direction = Vector3(cos(elapsed * 0.055), 0.0, sin(elapsed * 0.055)).normalized()
+	var rain_amount := 0.0
+	if weather_state == WeatherState.RAIN:
+		rain_amount = 0.55
+	elif weather_state == WeatherState.STORM:
+		rain_amount = 0.82
+	elif weather_state == WeatherState.HURRICANE or weather_state == WeatherState.TORNADO:
+		rain_amount = 1.0
+	rain.emitting = rain_amount > 0.0
+	rain.amount = 150 if rain_amount < 0.7 else 240
+	rain_process.direction = Vector3(wind_direction.x * 0.45, -1.0, wind_direction.z * 0.45).normalized()
+	rain_process.initial_velocity_min = 18.0 + rain_amount * 12.0
+	rain_process.initial_velocity_max = 24.0 + rain_amount * 15.0
+	tornado.visible = weather_state == WeatherState.TORNADO
+	var focus := _focus_position()
+	rain.global_position = focus + Vector3(0.0, 24.0, 0.0)
+	if tornado.visible:
+		tornado.global_position = focus + Vector3(105.0, 52.0, 75.0)
+		tornado.rotation.y += 0.65 / 60.0
+	var wetness := 0.0
+	if weather_state == WeatherState.RAIN:
+		wetness = 0.45
+	elif weather_state == WeatherState.STORM:
+		wetness = 0.75
+	elif weather_state == WeatherState.HURRICANE or weather_state == WeatherState.TORNADO:
+		wetness = 1.0
+	get_parent().call("set_weather_wetness", wetness)
+	var night_factor := 1.0 - maxf(0.0, sin((fposmod(elapsed / DAY_LENGTH_SECONDS, 1.0) - 0.25) * TAU_VALUE))
+	for street_light in get_tree().get_nodes_in_group("weather_street_lights"):
+		var light := street_light as OmniLight3D
+		if light != null:
+			light.light_energy = night_factor * 0.85
+
+func _update_lightning(delta: float) -> void:
+	lightning_timer -= delta
+	lightning_flash = maxf(0.0, lightning_flash - delta)
+	if weather_state >= WeatherState.STORM and lightning_timer <= 0.0:
+		lightning_timer = rng.randf_range(5.0, 14.0)
+		lightning_flash = 0.18
+	var time_of_day := fposmod(elapsed / DAY_LENGTH_SECONDS, 1.0)
+	var daylight := maxf(0.0, sin((time_of_day - 0.25) * TAU_VALUE))
+	var night := 1.0 - daylight
+	var flash_energy := 2.2 if lightning_flash > 0.0 else 0.0
+	sun.light_energy = 0.025 + daylight * 1.05 + flash_energy
+	environment.ambient_light_energy = 0.10 + daylight * 0.53 + night * 0.035 + flash_energy * 0.55
+
+func _update_weather_effects(delta: float) -> void:
+	if weather_state == WeatherState.HURRICANE:
+		wind_direction = Vector3(cos(elapsed * 0.24), 0.0, sin(elapsed * 0.24)).normalized()
+	if tornado.visible:
+		tornado.rotation.y += delta * 0.7
+
+func _focus_position() -> Vector3:
+	var focus_node := get_tree().get_first_node_in_group("weather_focus") as Node3D
+	if focus_node != null:
+		return focus_node.global_position
+	return Vector3.ZERO
+
+func get_wind_force(target_position: Vector3) -> Vector3:
+	var force := wind_direction * wind_strength
+	force += wind_direction * sin(elapsed * 1.7) * wind_strength * 0.16
+	if weather_state == WeatherState.TORNADO:
+		var center := tornado.global_position + Vector3(0.0, -48.0, 0.0)
+		var offset := target_position - center
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance < 145.0 and distance > 0.1:
+			var influence := 1.0 - distance / 145.0
+			var tangent := Vector3(-offset.z, 0.0, offset.x).normalized()
+			force += tangent * (22.0 * influence)
+			force -= offset.normalized() * (9.0 * influence)
+			force.y += 5.0 * influence
+	return force.limit_length(26.0)
