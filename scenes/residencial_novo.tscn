@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/residencial_novo.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/survival_rp_manager.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/battle_royale_progression.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/battle_royale_lobby.gd" id="4"]
 
 [node name="NovaCidade" type="Node3D"]
 script = ExtResource("1")
@@ -12,3 +13,6 @@ script = ExtResource("2")
 
 [node name="BattleRoyaleProgression" type="Node" parent="."]
 script = ExtResource("3")
+
+[node name="BattleRoyaleLobby" type="CanvasLayer" parent="."]
+script = ExtResource("4")
