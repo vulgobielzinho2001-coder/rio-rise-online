@@ -1496,6 +1496,7 @@ func _process(delta: float) -> void:
     regional_city_stream_timer += delta
     if regional_city_stream_timer >= 1.0:
         regional_city_stream_timer = 0.0
+        _update_capital_district_streaming()
         _update_regional_city_streaming()
     territory_war_blink += delta
     if is_instance_valid(territory_war_marker) and territory_war_marker.visible:
@@ -1717,6 +1718,10 @@ var regional_asset_cache: Dictionary = {}
 var regional_city_definitions: Array[Dictionary] = []
 var regional_city_roots: Dictionary = {}
 var regional_city_stream_timer := 0.0
+var capital_district_definitions: Array[Dictionary] = []
+var capital_district_roots: Dictionary = {}
+const CAPITAL_DISTRICT_LOAD_DISTANCE := 4500.0
+const CAPITAL_DISTRICT_UNLOAD_DISTANCE := 6000.0
 const REGIONAL_CITY_LOAD_DISTANCE := 8500.0
 const REGIONAL_CITY_UNLOAD_DISTANCE := 11000.0
 
@@ -1815,7 +1820,33 @@ func _expand_capital_district(center: Vector3) -> void:
                 asset_path = commercial_assets[absi(block_x * 3 + block_z * 5) % commercial_assets.size()]
             else:
                 asset_path = residential_assets[absi(block_x * 7 + block_z * 3) % residential_assets.size()]
-            _regional_asset(self, asset_path, p, 4.0, Vector3(132, 30, 108))
+            capital_district_definitions.append({
+                "id": "%d_%d" % [block_x, block_z],
+                "position": p,
+                "asset": asset_path
+            })
+
+func _update_capital_district_streaming() -> void:
+    var player := get_node_or_null("Player") as Node3D
+    if player == null:
+        return
+    var player_position := Vector2(player.global_position.x, player.global_position.z)
+    for definition in capital_district_definitions:
+        var district_id := str(definition["id"])
+        var district_position: Vector3 = definition["position"]
+        var distance := player_position.distance_to(Vector2(district_position.x, district_position.z))
+        var loaded_district := capital_district_roots.get(district_id) as Node3D
+        if is_instance_valid(loaded_district):
+            if distance > CAPITAL_DISTRICT_UNLOAD_DISTANCE:
+                capital_district_roots.erase(district_id)
+                loaded_district.queue_free()
+        elif distance <= CAPITAL_DISTRICT_LOAD_DISTANCE:
+            var district_root := Node3D.new()
+            district_root.name = "CapitalBlock_" + district_id
+            district_root.position = district_position
+            add_child(district_root)
+            _regional_asset(district_root, str(definition["asset"]), Vector3.ZERO, 4.0, Vector3(132, 30, 108))
+            capital_district_roots[district_id] = district_root
 
 func _make_capital_neighborhood_roads(center: Vector3) -> void:
     # A capital recebe uma malha de ruas locais entre os quarteirões de edifícios.
