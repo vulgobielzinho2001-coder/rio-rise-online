@@ -89,7 +89,7 @@ jobs:
                 # Os materiais .tres referenciam todos os mapas PBR (Color,
                 # AmbientOcclusion, Displacement, Roughness, NormalGL e Metalness).
                 # Copiar somente Color/NormalGL deixa referências quebradas no export.
-                find "assets/materials/${asset}" -mindepth 2 -type f -iname "${asset}_1K-JPG_*.jpg" -exec cp -f {} "assets/materials/${asset}/" +
+                find "assets/materials/${asset}" -mindepth 2 -type f -iname "${asset}_1K-JPG_*.jpg" -exec cp -f {} "assets/materials/${asset}/" \\;
               fi
             else
               echo "::warning::Servidor de materiais indisponível; usando fallback visual."
