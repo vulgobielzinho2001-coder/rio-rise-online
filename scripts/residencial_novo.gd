@@ -22,6 +22,7 @@ var house_mats: Array[StandardMaterial3D] = []
 
 func _ready() -> void:
 	_make_materials()
+	_apply_downloaded_pbr_materials()
 	_build_ground()
 	_build_roads()
 	_build_blocks()
@@ -56,6 +57,31 @@ func _make_materials() -> void:
 		_mat(Color(0.28, 0.18, 0.15)), _mat(Color(0.34, 0.34, 0.32)),
 		_mat(Color(0.42, 0.25, 0.18))
 	]
+
+
+# Texturas PBR CC0 de ambientCG, baixadas no pipeline de build.
+# Se a conexão estiver indisponível, os materiais leves originais continuam como fallback.
+func _apply_downloaded_pbr_materials() -> void:
+	_apply_pbr(asphalt, "res://assets/materials/asphalt", Vector3(90, 90, 90))
+	_apply_pbr(concrete, "res://assets/materials/concrete", Vector3(14, 14, 14))
+	_apply_pbr(grass, "res://assets/materials/grass", Vector3(120, 120, 120))
+	_apply_pbr(wall_mat, "res://assets/materials/concrete", Vector3(5, 5, 5))
+
+func _apply_pbr(material: StandardMaterial3D, base_path: String, tiling: Vector3) -> void:
+	var color_path := base_path + "_color.jpg"
+	if not ResourceLoader.exists(color_path):
+		return
+	material.albedo_texture = load(color_path) as Texture2D
+	material.uv1_scale = tiling
+	var normal_path := base_path + "_normal.jpg"
+	if ResourceLoader.exists(normal_path):
+		material.normal_enabled = true
+		material.normal_texture = load(normal_path) as Texture2D
+		material.normal_scale = 0.45
+	var roughness_path := base_path + "_roughness.jpg"
+	if ResourceLoader.exists(roughness_path):
+		material.roughness_texture = load(roughness_path) as Texture2D
+
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
