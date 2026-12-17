@@ -119,6 +119,10 @@ func _load_pbr_material(asset_id: String, repeat_scale: Vector3, fallback_color:
         var color_texture := load(color_path) as Texture2D
         if color_texture != null:
             material.albedo_texture = color_texture
+        else:
+            push_warning("PBR color map could not be loaded: " + color_path)
+    else:
+        push_warning("PBR color map missing: " + color_path)
     var normal_path := texture_prefix + "NormalGL.jpg"
     if FileAccess.file_exists(normal_path):
         var normal_texture := load(normal_path) as Texture2D
