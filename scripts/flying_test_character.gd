@@ -61,9 +61,9 @@ func _build_camera() -> void:
 	var camera := Camera3D.new()
 	camera.name = "CameraVoo"
 	# Câmera atrás e acima do personagem, apontada para BAIXO.
-	# Em Godot, rotação X positiva inclina a direção -Z para o chão.
+	# A rotação X negativa inclina a direção -Z para o chão.
 	camera.position = Vector3(0, 28, 42)
-	camera.rotation_degrees = Vector3(48, 0, 0)
+	camera.rotation_degrees = Vector3(-48, 0, 0)
 	camera.fov = 70.0
 	add_child(camera)
 	# Torna a câmera atual somente depois de adicioná-la à árvore.
