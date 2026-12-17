@@ -42,3 +42,11 @@ Páginas de origem:
 - https://mint.gg/free-3d-models/black-cruiser-motorcycle
 
 A licença CC0 permite uso, adaptação e redistribuição, inclusive em jogos comerciais, sem exigência de atribuição.
+
+
+## Hospitais realistas CC0 — Mint
+
+- Hospital Building: GLB 2,3 MB, 19.690 triângulos, 3 texturas incorporadas. https://mint.gg/free-3d-models/hospital-building
+- Large City Hospital: GLB 2,7 MB, 19.522 triângulos, 3 texturas incorporadas. https://mint.gg/free-3d-models/large-city-hospital
+
+Ambos publicados sob CC0 1.0 Universal, incluindo as texturas incorporadas.
