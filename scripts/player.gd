@@ -26,6 +26,7 @@ var vehicle_fuel: float = 100.0
 var vehicle_health: float = 100.0
 var collision_damage_cooldown := 0.0
 var vehicle_broken_notified := false
+var vehicle_top_speed := 14.0
 var fuel_save_timer := 0.0
 var fuel_empty_notified := false
 
@@ -123,17 +124,39 @@ func _update_character_animation() -> void:
         current_character_animation = next_animation
         character_animation_player.play(next_animation, 0.18)
 
+func _get_selected_vehicle_data() -> Dictionary:
+    for item_id in RPState.CATALOG.keys():
+        var product: Dictionary = RPState.CATALOG[item_id]
+        if bool(product.get("vehicle", false)) and int(RPState.inventory.get(item_id, 0)) > 0:
+            return product
+    return {"model": "sedan_medio", "speed": 14.0}
+
+
+func refresh_vehicle_model() -> void:
+    if vehicle_mode:
+        return
+    if is_instance_valid(vehicle_visual):
+        vehicle_visual.queue_free()
+    vehicle_headlights.clear()
+    _build_vehicle_visual()
+
+
 func _build_vehicle_visual() -> void:
+    var selected_vehicle := _get_selected_vehicle_data()
+    vehicle_top_speed = float(selected_vehicle.get("speed", 14.0))
     vehicle_visual = Node3D.new()
     vehicle_visual.name = "VehicleVisual"
     vehicle_visual.visible = false
     add_child(vehicle_visual)
-    var sedan_scene := load("res://assets/3d/vehicles/sedan.glb") as PackedScene
+    var model_path := "res://assets/3d/vehicles/" + str(selected_vehicle.get("model", "sedan_medio")) + ".glb"
+    var sedan_scene := load(model_path) as PackedScene
+    if sedan_scene == null:
+        sedan_scene = load("res://assets/3d/vehicles/sedan.glb") as PackedScene
     if sedan_scene != null:
         var sedan := sedan_scene.instantiate() as Node3D
         if sedan != null:
-            sedan.position.y = 0.15
-            sedan.scale = Vector3(1.35, 1.35, 1.35)
+            sedan.position.y = 0.0
+            sedan.scale = Vector3.ONE
             vehicle_visual.add_child(sedan)
             return
     _vehicle_box(Vector3(0, 0.65, 0), Vector3(2.0, 0.7, 4.0), Color(0.12, 0.30, 0.62))
@@ -233,7 +256,7 @@ func _physics_process(delta: float) -> void:
             vehicle_broken_notified = true
             RPState.notification.emit("Motor danificado! Leve o carro à oficina para reparar.")
         var condition_factor := 0.35 + 0.65 * (vehicle_health / 100.0)
-        var target_speed := throttle * 14.0 * condition_factor if vehicle_fuel > 0.0 and vehicle_health > 0.0 else 0.0
+        var target_speed := throttle * vehicle_top_speed * condition_factor if vehicle_fuel > 0.0 and vehicle_health > 0.0 else 0.0
         var acceleration := 22.0 * condition_factor
         velocity.x = move_toward(velocity.x, forward.x * target_speed, acceleration * delta)
         velocity.z = move_toward(velocity.z, forward.z * target_speed, acceleration * delta)
