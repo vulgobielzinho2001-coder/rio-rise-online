@@ -28,7 +28,7 @@ jobs:
               if unzip -oq "/tmp/${archive}" -d "assets/materials/${asset}"; then
                 # Flatten every PBR map into the exact path referenced by the
                 # material resource. Files already in the destination are left alone.
-                find "assets/materials/${asset}" -mindepth 2 -type f -iname "${asset}_1K-JPG_*.jpg" -exec cp -f {} "assets/materials/${asset}/" \\;
+                find "assets/materials/${asset}" -mindepth 2 -type f -iname "${asset}_1K-JPG_*.jpg" -exec cp -f {} "assets/materials/${asset}/" \;
               fi
             else
               echo "::warning::Servidor de materiais indisponível; Godot usará materiais de fallback."
