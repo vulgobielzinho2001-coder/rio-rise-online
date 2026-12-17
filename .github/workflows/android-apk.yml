@@ -107,6 +107,7 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
+          cp "$HOME/.android/debug.keystore" "$RUNNER_TEMP/debug.keystore"
           test -s "$HOME/.android/debug.keystore"
           test -s "$RUNNER_TEMP/debug.keystore"
           mkdir -p build
