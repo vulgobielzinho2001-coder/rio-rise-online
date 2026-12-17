@@ -33,14 +33,22 @@ fetch_material "Grass001" "grass"
 fetch_material "Bricks001" "bricks"
 fetch_material "Bark001" "bark"
 
+mkdir -p assets/sky
+echo "Downloading CC0 daytime sky HDRI: Kloppenheim 03 (Pure Sky)"
+curl -fL --retry 3 --retry-delay 2 \
+  -H "User-Agent: NovaCidadeRP/1.0 (https://github.com/vulgobielzinho2001-coder/rio-rise-online; mobile RP game)" \
+  "https://api.polyhaven.com/files/kloppenheim_03_puresky" -o "$tmp/sky-files.json"
+sky_url="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["hdri"]["1k"]["hdr"]["url"])' "$tmp/sky-files.json")"
+curl -fL --retry 3 --retry-delay 2 "$sky_url" -o assets/sky/kloppenheim_03_puresky_1k.hdr
+
 cat > assets/materials/ASSET_CREDITS.txt <<'EOF'
 Visual materials downloaded during CI for Nova Cidade RP.
-All five materials are from ambientCG and licensed CC0 1.0:
+Five ambientCG materials and one Poly Haven sky are included under CC0 1.0:
 - Asphalt002: road surface
 - Concrete034: sidewalks and concrete structures
 - Grass001: grass and terrain
 - Bricks001: house and favela facade variation
 - Bark001: tree trunks
 Source: https://ambientcg.com
-License: https://docs.ambientcg.com/knowledge-base/license/
+Sky: Kloppenheim 03 (Pure Sky), Greg Zaal and Jarod Guest, Poly Haven (https://polyhaven.com/a/kloppenheim_03_puresky).\nLicense: https://docs.ambientcg.com/knowledge-base/license/
 EOF
