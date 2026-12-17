@@ -111,37 +111,44 @@ func _make_environment() -> void:
 
 
 func _load_pbr_material(asset_id: String, repeat_scale: Vector3, fallback_color: Color) -> StandardMaterial3D:
+    # Materiais procedurais substituem os pacotes externos ausentes/quebrados.
+    # Não há caminhos JPG externos: o próprio Godot gera a textura em memória.
     var material := StandardMaterial3D.new()
     material.albedo_color = fallback_color
-    material.roughness = 0.96
+    material.roughness = 0.92
     material.uv1_scale = repeat_scale
-    var texture_prefix := "res://assets/materials/" + asset_id + "/" + asset_id + "_1K-JPG_"
-    var color_path := texture_prefix + "Color.jpg"
-    if FileAccess.file_exists(color_path):
-        var color_texture := load(color_path) as Texture2D
-        if color_texture != null:
-            material.albedo_texture = color_texture
-        else:
-            push_warning("PBR color map could not be loaded: " + color_path)
-    else:
-        push_warning("PBR color map missing: " + color_path)
-    var normal_path := texture_prefix + "NormalGL.jpg"
-    if FileAccess.file_exists(normal_path):
-        var normal_texture := load(normal_path) as Texture2D
-        if normal_texture != null:
-            material.normal_enabled = true
-            material.normal_texture = normal_texture
-    var roughness_path := texture_prefix + "Roughness.jpg"
-    if FileAccess.file_exists(roughness_path):
-        var roughness_texture := load(roughness_path) as Texture2D
-        if roughness_texture != null:
-            material.roughness_texture = roughness_texture
-    var ao_path := texture_prefix + "AmbientOcclusion.jpg"
-    if FileAccess.file_exists(ao_path):
-        var ao_texture := load(ao_path) as Texture2D
-        if ao_texture != null:
-            material.ao_enabled = true
-            material.ao_texture = ao_texture
+    material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+    var noise := FastNoiseLite.new()
+    noise.seed = absi(asset_id.hash())
+    noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+    noise.frequency = 0.075
+    noise.fractal_octaves = 3
+    noise.fractal_gain = 0.48
+
+    var color_texture := NoiseTexture2D.new()
+    color_texture.width = 256
+    color_texture.height = 256
+    color_texture.seamless = true
+    color_texture.generate_mipmaps = true
+    color_texture.noise = noise
+    material.albedo_texture = color_texture
+
+    var normal_noise := FastNoiseLite.new()
+    normal_noise.seed = absi(asset_id.hash()) + 7919
+    normal_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+    normal_noise.frequency = 0.11
+    normal_noise.fractal_octaves = 2
+    var normal_texture := NoiseTexture2D.new()
+    normal_texture.width = 128
+    normal_texture.height = 128
+    normal_texture.seamless = true
+    normal_texture.as_normal_map = true
+    normal_texture.generate_mipmaps = true
+    normal_texture.noise = normal_noise
+    material.normal_enabled = true
+    material.normal_scale = 0.22
+    material.normal_texture = normal_texture
     return material
 
 func _make_ground_shader() -> StandardMaterial3D:
