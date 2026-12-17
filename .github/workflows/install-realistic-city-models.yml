@@ -1,0 +1,35 @@
+name: Install realistic city models
+
+on:
+  push:
+    branches: [feature/70km-five-cities-neighborhoods]
+    paths:
+      - "scripts/install_realistic_city_models.sh"
+      - ".github/workflows/install-realistic-city-models.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  install-models:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/70km-five-cities-neighborhoods
+          persist-credentials: true
+      - name: Download and validate realistic CC0 GLB models
+        run: bash scripts/install_realistic_city_models.sh
+      - name: Commit installed models into the game project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/3d/buildings/suburban-house-a.glb assets/3d/city_kit/residencial assets/3d/city_kit/comercial
+          if ! git diff --cached --quiet; then
+            git commit -m "Install realistic CC0 houses, apartments and shops"
+            git push origin HEAD:feature/70km-five-cities-neighborhoods
+          else
+            echo "The realistic models are already installed."
+          fi
