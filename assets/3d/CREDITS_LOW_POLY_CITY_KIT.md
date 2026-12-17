@@ -1,12 +1,15 @@
 # Créditos dos modelos 3D residenciais e comerciais
 
-Os modelos instalados nas pastas `assets/3d/buildings/` e `assets/3d/city_kit/residencial/` e `assets/3d/city_kit/comercial/` vieram do **Low Poly City Kit / Kit Cidade Low Poly**, de Kayque Rotondo.
+Os modelos que substituem as casas, sobrados, apartamentos e fachadas comerciais vêm da biblioteca **Mint**, em páginas individuais com licença **CC0 1.0 Universal**.
 
-- Origem: https://github.com/kayquer/kit-cidade-lowpoly
-- Licença: CC0 1.0 Universal (domínio público): https://creativecommons.org/publicdomain/zero/1.0/
-- Formato: GLB (glTF 2.0), compatível com Godot 4.
-- Modelos low-poly, adequados a jogos e dispositivos móveis.
+- Brazilian House: https://mint.gg/free-3d-models/brazilian-house
+- Brazilian Sobrado House: https://mint.gg/free-3d-models/brazilian-sobrado-house
+- Brick Apartment Building: https://mint.gg/free-3d-models/brick-apartment-building
+- Apartment Tower Block: https://mint.gg/free-3d-apartment-models
+- Antique Shop Storefront: https://mint.gg/free-3d-models/antique-shop-storefront
+- Brick Bakery Shop: https://mint.gg/free-3d-models/brick-bakery-shop
+- Chinese Restaurant: https://mint.gg/free-3d-models/chinese-restaurant
 
-Os modelos foram redistribuídos sem restrições adicionais; a atribuição é opcional, mas este crédito foi mantido no projeto.
+Os arquivos são GLB (glTF 2.0), com texturas incorporadas. O Godot 4 importa GLB diretamente. A licença CC0 permite uso, modificação e redistribuição, inclusive em projetos comerciais.
 
-Build check: os workflows de validação e exportação Android devem importar estes GLBs diretamente como recursos Godot.
+O script `scripts/install_realistic_city_models.sh` baixa os modelos originais e valida o cabeçalho GLB antes da importação. Os caminhos existentes do projeto são preservados para manter as referências do mundo.
