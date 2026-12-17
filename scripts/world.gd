@@ -376,8 +376,8 @@ func _create_traffic_vehicle(route: Array, paint: Color, speed: float, index: in
     if sedan_scene != null:
         var sedan := sedan_scene.instantiate() as Node3D
         if sedan != null:
-            sedan.scale = Vector3(1.15, 1.15, 1.15)
             car.add_child(sedan)
+            _fit_vehicle_display_model(sedan, 4.6, 1.95, 1.75)
     else:
         _box(car, Vector3(0, 0.62, 0), Vector3(1.75, 0.62, 3.5), paint)
         _box(car, Vector3(0, 1.12, 0.18), Vector3(1.38, 0.55, 1.65), Color(0.16, 0.25, 0.30))
@@ -2175,6 +2175,36 @@ func is_near_mobility_shop(player: CharacterBody3D) -> bool:
     return Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(82.0, 190.0)) <= 22.0
 
 
+func _fit_vehicle_display_model(model: Node3D, target_length: float, target_width: float, target_height: float) -> void:
+    # Normaliza carros e motos de exposição para dimensões físicas, preservando a proporção.
+    var bounds := AABB()
+    var found := false
+    var pending: Array[Node] = [model]
+    while not pending.is_empty():
+        var current: Node = pending.pop_back()
+        if current is VisualInstance3D:
+            var visual := current as VisualInstance3D
+            var local_bounds: AABB = model.global_transform.affine_inverse() * visual.global_transform * visual.get_aabb()
+            bounds = local_bounds if not found else bounds.merge(local_bounds)
+            found = true
+        for child in current.get_children():
+            pending.append(child)
+    if not found or minf(bounds.size.x, minf(bounds.size.y, bounds.size.z)) <= 0.001:
+        push_warning("Não foi possível medir o veículo de exposição: " + model.name)
+        return
+    var horizontal_max := maxf(bounds.size.x, bounds.size.z)
+    var horizontal_min := minf(bounds.size.x, bounds.size.z)
+    var fit_length := target_length / horizontal_max
+    var fit_width := target_width / horizontal_min
+    var fit_height := target_height / bounds.size.y
+    var uniform_scale := minf(fit_length, minf(fit_width, fit_height))
+    model.scale = Vector3.ONE * uniform_scale
+    model.position = Vector3(
+        -bounds.get_center().x * uniform_scale,
+        -bounds.position.y * uniform_scale,
+        -bounds.get_center().z * uniform_scale
+    )
+
 func _spawn_vehicle_display(asset_path: String, position: Vector3, scale_factor: float = 1.0) -> void:
     var packed := load(asset_path) as PackedScene
     if packed == null:
@@ -2183,9 +2213,15 @@ func _spawn_vehicle_display(asset_path: String, position: Vector3, scale_factor:
     var model := packed.instantiate() as Node3D
     if model == null:
         return
-    model.position = position
-    model.scale = Vector3.ONE * scale_factor
-    add_child(model)
+    var display_root := Node3D.new()
+    display_root.position = position
+    add_child(display_root)
+    display_root.add_child(model)
+    var is_motorcycle := asset_path.contains("moto_")
+    var target_length := 2.4 if is_motorcycle else 4.6
+    var target_width := 1.0 if is_motorcycle else 1.95
+    var target_height := 1.65 if is_motorcycle else 1.75
+    _fit_vehicle_display_model(model, target_length * scale_factor, target_width * scale_factor, target_height * scale_factor)
 
 
 func _make_vehicle_dealerships() -> void:
