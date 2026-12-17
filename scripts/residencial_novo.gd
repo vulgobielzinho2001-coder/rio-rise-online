@@ -68,16 +68,16 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material) -> Me
 	return instance
 
 func _build_ground() -> void:
-	_box(self, Vector3(1420, 2, 1420), Vector3(0, -1.2, 0), grass)
+	_box(self, Vector3(1900, 2, 1900), Vector3(0, -1.2, 0), grass)
 
 func _build_roads() -> void:
 	for i in range(-2, 3):
 		var p := float(i) * BLOCK_SIZE
-		_box(self, Vector3(ROAD_WIDTH, 0.12, 1420), Vector3(p, 0.05, 0), asphalt)
-		_box(self, Vector3(1420, 0.12, ROAD_WIDTH), Vector3(0, 0.05, p), asphalt)
+		_box(self, Vector3(ROAD_WIDTH, 0.12, 1900), Vector3(p, 0.05, 0), asphalt)
+		_box(self, Vector3(1900, 0.12, ROAD_WIDTH), Vector3(0, 0.05, p), asphalt)
 		for side in [-1.0, 1.0]:
-			_box(self, Vector3(SIDEWALK_WIDTH, 0.22, 1420), Vector3(p + side * (ROAD_WIDTH * 0.5 + SIDEWALK_WIDTH * 0.5), 0.12, 0), concrete)
-			_box(self, Vector3(1420, 0.22, SIDEWALK_WIDTH), Vector3(0, 0.12, p + side * (ROAD_WIDTH * 0.5 + SIDEWALK_WIDTH * 0.5)), concrete)
+			_box(self, Vector3(SIDEWALK_WIDTH, 0.22, 1900), Vector3(p + side * (ROAD_WIDTH * 0.5 + SIDEWALK_WIDTH * 0.5), 0.12, 0), concrete)
+			_box(self, Vector3(1900, 0.22, SIDEWALK_WIDTH), Vector3(0, 0.12, p + side * (ROAD_WIDTH * 0.5 + SIDEWALK_WIDTH * 0.5)), concrete)
 		# Faixas centrais tracejadas nas avenidas principais.
 		if i == 0:
 			for z in range(-280, 281, 24):
@@ -178,23 +178,23 @@ func _build_lights() -> void:
 
 # Novos centros urbanos: comércio, saúde e segurança, sem substituir o bairro residencial.
 func _build_city_centers() -> void:
-	_build_city_hub(Vector3(430, 0, 0), "NOVA AURORA", Color(0.76, 0.72, 0.62))
-	_build_city_hub(Vector3(-430, 0, 0), "VALE VERDE", Color(0.67, 0.73, 0.69))
+	_build_city_hub(Vector3(560, 0, 0), "NOVA AURORA", Color(0.76, 0.72, 0.62))
+	_build_city_hub(Vector3(-560, 0, 0), "VALE VERDE", Color(0.67, 0.73, 0.69))
 
 func _build_city_hub(center: Vector3, city_name: String, facade: Color) -> void:
 	var district := Node3D.new()
 	district.position = center
 	add_child(district)
-	_box(district, Vector3(310, 0.16, 310), Vector3(0, 0.02, 0), grass)
+	_box(district, Vector3(430, 0.16, 430), Vector3(0, 0.02, 0), grass)
 	# Avenidas largas e quadras conectadas.
 	var sidewalk_mat := _mat(Color(0.58, 0.57, 0.53))
 	var curb_mat := _mat(Color(0.39, 0.40, 0.39))
-	for offset in [-120.0, -40.0, 40.0, 120.0]:
-		_box(district, Vector3(16, 0.14, 310), Vector3(offset, 0.12, 0), asphalt)
-		_box(district, Vector3(310, 0.14, 16), Vector3(0, 0.12, offset), asphalt)
+	for offset in [-160.0, -80.0, 0.0, 80.0, 160.0]:
+		_box(district, Vector3(18, 0.14, 430), Vector3(offset, 0.12, 0), asphalt)
+		_box(district, Vector3(430, 0.14, 18), Vector3(0, 0.12, offset), asphalt)
 		# Calçadas contínuas dos dois lados de cada avenida, com guia elevada.
 		for side in [-1.0, 1.0]:
-			var edge := offset + side * 10.0
+			var edge: float = offset + side * 10.0
 			_box(district, Vector3(3.6, 0.22, 310), Vector3(edge, 0.20, 0), sidewalk_mat)
 			_box(district, Vector3(310, 0.22, 3.6), Vector3(0, 0.20, edge), sidewalk_mat)
 			_box(district, Vector3(0.22, 0.28, 310), Vector3(offset + side * 8.15, 0.22, 0), curb_mat)
@@ -272,13 +272,13 @@ func _spawn_flying_character() -> void:
 
 func _build_connecting_avenue() -> void:
 	# Eixo viário contínuo que conecta os dois centros urbanos ao bairro residencial.
-	_box(self, Vector3(1040, 0.18, 26), Vector3(0, 0.08, 0), asphalt)
-	_box(self, Vector3(1040, 0.22, 2.0), Vector3(0, 0.19, -15), concrete)
-	_box(self, Vector3(1040, 0.22, 2.0), Vector3(0, 0.19, 15), concrete)
-	for x in range(-500, 501, 24):
+	_box(self, Vector3(1400, 0.18, 30), Vector3(0, 0.08, 0), asphalt)
+	_box(self, Vector3(1400, 0.22, 2.0), Vector3(0, 0.19, -17), concrete)
+	_box(self, Vector3(1400, 0.22, 2.0), Vector3(0, 0.19, 17), concrete)
+	for x in range(-680, 681, 24):
 		_box(self, Vector3(10, 0.035, 0.35), Vector3(float(x), 0.19, 0), stripe_mat)
 	# Rotatórias ajardinadas nos acessos dos dois centros.
-	for x in [-430.0, 430.0]:
+	for x in [-560.0, 560.0]:
 		var island := _mat(Color(0.16, 0.31, 0.13))
 		_box(self, Vector3(18, 0.3, 8), Vector3(x, 0.22, 0), island)
 		_tree(self, Vector3(x, 0.35, 0))
@@ -338,8 +338,8 @@ func trim_material() -> StandardMaterial3D:
 # Bairros de morro em escala urbana, com vielas e casas em patamares.
 # Geometria compartilhada e simples para preservar o desempenho em Android.
 func _build_favelas() -> void:
-	_build_favela(Vector3(430, 0, 325), "MORRO DA AURORA", Color(0.72, 0.48, 0.34))
-	_build_favela(Vector3(-430, 0, -325), "MORRO DO VALE", Color(0.66, 0.60, 0.43))
+	_build_favela(Vector3(560, 0, 430), "MORRO DA AURORA", Color(0.72, 0.48, 0.34))
+	_build_favela(Vector3(-560, 0, -430), "MORRO DO VALE", Color(0.66, 0.60, 0.43))
 
 func _build_favela(center: Vector3, district_name: String, base_color: Color) -> void:
 	var area := Node3D.new()
@@ -356,23 +356,23 @@ func _build_favela(center: Vector3, district_name: String, base_color: Color) ->
 		_mat(Color(0.76, 0.72, 0.61))
 	]
 	# Encosta larga com três terraços; alturas graduais criam leitura de morro.
-	_box(area, Vector3(230, 1.2, 154), Vector3(0, 0.1, 0), earth)
-	for tier in range(3):
-		var z := -48.0 + float(tier) * 48.0
-		var elevation := 3.0 + float(tier) * 5.0
-		_box(area, Vector3(205.0 - float(tier) * 12.0, 1.1, 42), Vector3(0, elevation, z), wall)
-		_box(area, Vector3(190.0 - float(tier) * 12.0, 0.22, 5.0), Vector3(0, elevation + 0.7, z + 23), path_mat)
+	_box(area, Vector3(340, 1.2, 270), Vector3(0, 0.1, 0), earth)
+	for tier in range(5):
+		var z := -100.0 + float(tier) * 48.0
+		var elevation := 3.0 + float(tier) * 3.5
+		_box(area, Vector3(310.0 - float(tier) * 14.0, 1.1, 42), Vector3(0, elevation, z), wall)
+		_box(area, Vector3(290.0 - float(tier) * 14.0, 0.22, 5.0), Vector3(0, elevation + 0.7, z + 23), path_mat)
 	# Vielas transversais e escadarias ligam os níveis do bairro.
-	for x in [-78.0, -26.0, 26.0, 78.0]:
-		_box(area, Vector3(4.5, 0.3, 142), Vector3(x, 1.0, 0), path_mat)
-		for step in range(8):
-			_box(area, Vector3(4.5, 0.25, 2.0), Vector3(x, 1.5 + float(step) * 0.55, -24.0 + float(step) * 6.0), wall)
-	# Casas compactas, mas em dimensões habitáveis (8–12 metros).
-	for row in range(3):
-		var z := -49.0 + float(row) * 48.0
-		var elevation := 4.0 + float(row) * 5.0
-		for col in range(8):
-			var x := -84.0 + float(col) * 24.0
+	for x in [-120.0, -60.0, 0.0, 60.0, 120.0]:
+		_box(area, Vector3(5.0, 0.3, 250), Vector3(x, 1.0, 0), path_mat)
+		for step in range(12):
+			_box(area, Vector3(5.0, 0.25, 2.0), Vector3(x, 1.5 + float(step) * 0.55, -45.0 + float(step) * 7.5), wall)
+	# Casas distribuídas em cinco patamares largos do morro.
+	for row in range(5):
+		var z := -101.0 + float(row) * 48.0
+		var elevation := 4.0 + float(row) * 3.5
+		for col in range(10):
+			var x := -132.0 + float(col) * 29.0
 			var w := 10.0 if (col + row) % 3 == 0 else 12.0
 			var h := 6.0 + float((col * 2 + row) % 3)
 			var house := Node3D.new()
@@ -383,8 +383,8 @@ func _build_favela(center: Vector3, district_name: String, base_color: Color) ->
 			_box(house, Vector3(w + 0.5, 0.55, 9.5), Vector3(0, h + 0.28, 0), roof)
 			_box(house, Vector3(2.2, 1.8, 0.16), Vector3(0, h * 0.55, 4.58), glass)
 	# Mirante e identificação do bairro.
-	_box(area, Vector3(24, 0.5, 12), Vector3(0, 20.0, 61.0), path_mat)
-	_add_city_label(area, district_name, Vector3(0, 25, 68))
+	_box(area, Vector3(30, 0.5, 14), Vector3(0, 23.0, 126.0), path_mat)
+	_add_city_label(area, district_name, Vector3(0, 29, 137))
 
 
 # Conjunto residencial vertical para dar escala de cidade real aos centros urbanos.
