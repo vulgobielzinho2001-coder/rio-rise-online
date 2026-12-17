@@ -2175,12 +2175,14 @@ func _make_vehicle_dealerships() -> void:
     _box(self, Vector3(82, 0.07, 130), Vector3(30, 0.14, 26), Color(0.28, 0.30, 0.32))
     _box(self, Vector3(82, 0.18, 130), Vector3(26, 0.08, 22), Color(0.16, 0.18, 0.20))
     _label(self, Vector3(82, 6.0, 116), "CONCESSIONÁRIA RIO RISE", 30, Color(0.95, 0.84, 0.58))
-    for i in range(3):
-        var x := 72.0 + float(i) * 10.0
-        _box(self, Vector3(x, 0.22, 134), Vector3(7.0, 0.18, 7.0), Color(0.40, 0.42, 0.44))
-    _spawn_vehicle_display("res://assets/3d/vehicles/hatchback_popular.glb", Vector3(72, 0.32, 134))
-    _spawn_vehicle_display("res://assets/3d/vehicles/sedan_medio.glb", Vector3(82, 0.32, 134))
-    _spawn_vehicle_display("res://assets/3d/vehicles/suv_luxo.glb", Vector3(92, 0.32, 134))
+    # Exposição com modelos GLB realistas e texturas PBR incorporadas.
+    for i in range(4):
+        var x := 70.0 + float(i) * 7.5
+        _box(self, Vector3(x, 0.22, 134), Vector3(6.5, 0.18, 7.0), Color(0.40, 0.42, 0.44))
+    _spawn_vehicle_display("res://assets/3d/vehicles/hatchback_popular.glb", Vector3(70, 0.32, 134))
+    _spawn_vehicle_display("res://assets/3d/vehicles/sedan_medio.glb", Vector3(77.5, 0.32, 134))
+    _spawn_vehicle_display("res://assets/3d/vehicles/suv_luxo.glb", Vector3(85, 0.32, 134))
+    _spawn_vehicle_display("res://assets/3d/vehicles/sedan_luxo.glb", Vector3(92.5, 0.32, 134))
 
     # Loja de motos: exposição exclusiva de motocicletas.
     _city_asset("res://assets/3d/city_kit/comercial/loja_simples.glb", Vector3(82, 0, 190), 6.0, Vector3(30, 20, 24), -1.0)

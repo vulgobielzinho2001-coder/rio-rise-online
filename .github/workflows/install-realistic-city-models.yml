@@ -33,18 +33,3 @@ jobs:
           else
             echo "The realistic models are already installed."
           fi
-
-      - name: Start Godot validation and Android build for installed vehicles
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          curl -fL -X POST \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/validate-godot.yml/dispatches \
-            -d '{"ref":"feature/70km-five-cities-neighborhoods"}'
-          curl -fL -X POST \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/android-apk.yml/dispatches \
-            -d '{"ref":"feature/70km-five-cities-neighborhoods"}'

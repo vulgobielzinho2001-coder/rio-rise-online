@@ -21,3 +21,24 @@ Compatibilidade declarada pelo projeto de origem: Godot 4, GLB/glTF 2.0.
 Os modelos do kit têm até 1.500 triângulos por peça e não dependem de texturas externas.
 
 As construções GLB são distribuídas entre a capital e as quatro cidades regionais; estradas e gramado foram preservados nesta etapa.
+
+
+## Veículos 3D realistas — Mint
+
+Os modelos abaixo foram obtidos do catálogo Mint e publicados sob **CC0 1.0 Universal**. São arquivos GLB com texturas incorporadas:
+- Blue Hatchback Car — carro popular (1,7 MB; 3 texturas).
+- Four-Door Fastback Sedan — sedã médio (1,8 MB; 3 texturas).
+- Black Crossover SUV — SUV (1,7 MB; 3 texturas).
+- Black Luxury Car — sedã de luxo (1,9 MB; 3 texturas).
+- Blue Sport Bike Motorcycle — moto esportiva (2,4 MB; 3 texturas).
+- Black Cruiser Motorcycle — moto urbana/cruiser (2,5 MB; 3 texturas).
+
+Páginas de origem:
+- https://mint.gg/free-3d-models/blue-hatchback-car
+- https://mint.gg/free-3d-models/four-door-fastback-sedan
+- https://mint.gg/free-3d-models/black-crossover-suv
+- https://mint.gg/free-3d-models/black-luxury-car
+- https://mint.gg/free-3d-models/blue-sport-bike-motorcycle
+- https://mint.gg/free-3d-models/black-cruiser-motorcycle
+
+A licença CC0 permite uso, adaptação e redistribuição, inclusive em jogos comerciais, sem exigência de atribuição.
