@@ -202,7 +202,9 @@ func _build_city_hub(center: Vector3, city_name: String, facade: Color) -> void:
 		_service_building(district, Vector3(x, 0, -22), "COMÉRCIO", Vector3(24, 8, 18), Color(0.75, 0.68, 0.56), Color(0.30, 0.24, 0.20))
 		_service_building(district, Vector3(x, 0, 22), "SERVIÇOS", Vector3(24, 8, 18), Color(0.68, 0.73, 0.72), Color(0.24, 0.31, 0.34))
 	_build_apartments(district, city_name)
+	_build_midrise_neighborhood(district, city_name)
 	_build_city_streetscape(district)
+	_build_traffic_details(district)
 	_add_city_label(district, city_name, Vector3(0, 24, -145))
 
 func _service_building(parent: Node3D, pos: Vector3, sign_text: String, dimensions: Vector3, facade_color: Color, roof_color: Color) -> void:
@@ -374,3 +376,65 @@ func _build_favela(center: Vector3, district_name: String, base_color: Color) ->
 	# Mirante e identificação do bairro.
 	_box(area, Vector3(24, 0.5, 12), Vector3(0, 20.0, 61.0), path_mat)
 	_add_city_label(area, district_name, Vector3(0, 25, 68))
+
+
+# Conjunto residencial vertical para dar escala de cidade real aos centros urbanos.
+# Volumes moderados e materiais compartilhados mantêm o custo baixo no Android.
+func _build_midrise_neighborhood(parent: Node3D, city_name: String) -> void:
+	var wall_colors: Array[StandardMaterial3D] = [
+		_mat(Color(0.69, 0.66, 0.59)),
+		_mat(Color(0.58, 0.64, 0.66)),
+		_mat(Color(0.72, 0.62, 0.51))
+	]
+	var glass := _mat(Color(0.13, 0.30, 0.39), 0.22)
+	var balcony := _mat(Color(0.22, 0.25, 0.26))
+	var roof := _mat(Color(0.29, 0.30, 0.29))
+	var floor_count := 4 if city_name == "NOVA AURORA" else 3
+	var spots: Array[Vector3] = [
+		Vector3(-78, 0, 0), Vector3(78, 0, 0),
+		Vector3(0, 0, -78), Vector3(0, 0, 78)
+	]
+	for index in range(spots.size()):
+		var building := Node3D.new()
+		building.position = spots[index]
+		parent.add_child(building)
+		var height := float(floor_count) * 3.4
+		var facade: Material = wall_colors[index % wall_colors.size()]
+		_box(building, Vector3(28, height, 22), Vector3(0, height * 0.5, 0), facade)
+		_box(building, Vector3(29.5, 0.8, 23.5), Vector3(0, height + 0.4, 0), roof)
+		# Janelas repetidas por andar e sacadas frontais com guarda-corpo.
+		for floor_index in range(floor_count):
+			var y := 2.0 + float(floor_index) * 3.4
+			for window_x in [-9.0, 0.0, 9.0]:
+				_box(building, Vector3(3.8, 1.65, 0.18), Vector3(window_x, y, 11.12), glass)
+				_box(building, Vector3(4.4, 0.18, 1.5), Vector3(window_x, y - 1.0, 11.8), balcony)
+				_box(building, Vector3(4.4, 0.65, 0.16), Vector3(window_x, y - 0.62, 12.45), balcony)
+			for side in [-1.0, 1.0]:
+				_box(building, Vector3(0.18, 1.6, 3.6), Vector3(side * 14.12, y, -5.0), glass)
+		# Entrada, marquise e pequeno recuo de acesso.
+		_box(building, Vector3(5.0, 2.6, 0.22), Vector3(0, 1.35, 11.15), glass)
+		_box(building, Vector3(9.0, 0.45, 3.0), Vector3(0, 3.0, 13.0), balcony)
+		_box(building, Vector3(34, 0.12, 9), Vector3(0, 0.08, 18), asphalt)
+		for bay in [-10.0, 0.0, 10.0]:
+			_box(building, Vector3(0.18, 0.025, 5.0), Vector3(bay, 0.16, 18), stripe_mat)
+
+# Cruzamentos sinalizados, faixas de pedestres e iluminação viária.
+func _build_traffic_details(parent: Node3D) -> void:
+	var pole := _mat(Color(0.12, 0.14, 0.15))
+	var signal_red := _mat(Color(0.72, 0.12, 0.10), 0.35)
+	var signal_amber := _mat(Color(0.85, 0.48, 0.08), 0.35)
+	var signal_green := _mat(Color(0.12, 0.55, 0.22), 0.35)
+	for road_x in [-120.0, -40.0, 40.0, 120.0]:
+		for road_z in [-120.0, -40.0, 40.0, 120.0]:
+			# Faixas de pedestres em ambos os sentidos.
+			for stripe in range(6):
+				var offset := -5.0 + float(stripe) * 2.0
+				_box(parent, Vector3(0.9, 0.035, 8.0), Vector3(road_x + offset, 0.23, road_z + 12.0), stripe_mat)
+				_box(parent, Vector3(8.0, 0.035, 0.9), Vector3(road_x - 12.0, 0.23, road_z + offset), stripe_mat)
+			# Semáforo compacto em um canto do cruzamento.
+			var base := Vector3(road_x + 10.0, 0, road_z + 10.0)
+			_box(parent, Vector3(0.22, 4.8, 0.22), base + Vector3(0, 2.4, 0), pole)
+			_box(parent, Vector3(0.9, 1.9, 0.55), base + Vector3(0, 5.0, 0), pole)
+			_box(parent, Vector3(0.42, 0.42, 0.12), base + Vector3(0, 5.55, 0.31), signal_red)
+			_box(parent, Vector3(0.42, 0.42, 0.12), base + Vector3(0, 5.0, 0.31), signal_amber)
+			_box(parent, Vector3(0.42, 0.42, 0.12), base + Vector3(0, 4.45, 0.31), signal_green)
