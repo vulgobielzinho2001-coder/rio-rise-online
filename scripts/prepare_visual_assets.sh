@@ -83,7 +83,7 @@ fetch_sky_panorama DaySkyHDRI068A sky_cloudy.exr || rm -f assets/materials/sky_c
 
 fetch_with_fallback asphalt Asphalt016 Asphalt003 Asphalt022
 fetch_with_fallback concrete Concrete034 Concrete006
-fetch_with_fallback grass Grass001 Grass003
+fetch_with_fallback grass Grass003
 fetch_with_fallback bricks Bricks001 Bricks002
 # Favela facades: aged plaster, exposed brick, and two distinct corrugated-metal roof finishes.
 fetch_with_fallback favela_plaster Concrete012 Concrete035 Concrete046
@@ -98,7 +98,7 @@ Visual materials downloaded during CI for Nova Cidade RP.
 AmbientCG materials and 1K sky panoramas are selected under CC0 1.0:
 - Asphalt016: road surface (rough, non-metallic street finish)
 - Concrete034: sidewalks and concrete structures
-- Grass001: grass and terrain
+- Grass003: natural matte grass and terrain
 - Bricks001: house and favela facade variation
 - Bark001: tree trunks
 - Concrete012 / Concrete035 / Concrete040 / Concrete021: varied weathered favela plaster
