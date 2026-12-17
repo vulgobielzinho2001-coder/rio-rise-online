@@ -46,8 +46,6 @@ func _ready() -> void:
     _make_neighborhood()
     _make_nova_aurora()
     _make_crosswalks()
-    _make_pedestrians()
-    _make_traffic()
     _make_traffic_lights()
     _make_street_parking()
     _make_player_parking_spots()
@@ -288,7 +286,6 @@ func _make_nova_aurora() -> void:
     _city_prop("res://assets/3d/city_kit/vegetacao/araucaria.glb", Vector3(46, 0, 151), 4.0)
     _city_prop("res://assets/3d/city_kit/vegetacao/ipe_amarelo.glb", Vector3(76, 0, 151), 4.0)
     _city_prop("res://assets/3d/city_kit/mobiliario/ponto_onibus.glb", Vector3(-18, 0, 143), 4.0)
-    _city_prop("res://assets/3d/city_kit/veiculos/ambulancia.glb", Vector3(12, 0, 166), 2.5, PI)
     for bench_x in [52.0, 70.0]:
         _box(self, Vector3(bench_x, 0.55, 151), Vector3(4.0, 0.18, 0.8), Color(0.34, 0.22, 0.13))
         _box(self, Vector3(bench_x, 0.9, 151.35), Vector3(4.0, 0.8, 0.18), Color(0.34, 0.22, 0.13))
