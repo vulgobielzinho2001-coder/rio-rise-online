@@ -64,6 +64,7 @@ func _load_imported_character() -> void:
     imported_character.position = Vector3.ZERO
     imported_character.scale = Vector3.ONE
     add_child(imported_character)
+    _fit_character_height(imported_character, 1.95)
     # Preserve the model's imported materials and textures; do not flatten its shading.
     if is_instance_valid(character_visual):
         character_visual.visible = false
@@ -76,6 +77,35 @@ func _load_imported_character() -> void:
             character_animation_player.play("idle")
     if character_animation_player == null:
         push_warning("O modelo do personagem foi carregado sem AnimationPlayer.")
+
+func _fit_character_height(model: Node3D, target_height: float) -> void:
+    # Mede o GLB inteiro e aplica escala uniforme para o avatar ter altura humana,
+    # sem deformar largura/profundidade nem alterar a cápsula de colisão.
+    var bounds := AABB()
+    var has_bounds := false
+    var pending: Array[Node] = [model]
+    while not pending.is_empty():
+        var current: Node = pending.pop_back()
+        if current is VisualInstance3D:
+            var visual := current as VisualInstance3D
+            var local_bounds: AABB = model.global_transform.affine_inverse() * visual.global_transform * visual.get_aabb()
+            if not has_bounds:
+                bounds = local_bounds
+                has_bounds = true
+            else:
+                bounds = bounds.merge(local_bounds)
+        for child in current.get_children():
+            pending.append(child)
+    if not has_bounds or bounds.size.y <= 0.001:
+        push_warning("Não foi possível medir a altura do personagem 3D.")
+        return
+    var uniform_scale := target_height / bounds.size.y
+    model.scale = Vector3.ONE * uniform_scale
+    model.position = Vector3(
+        -bounds.get_center().x * uniform_scale,
+        -bounds.position.y * uniform_scale,
+        -bounds.get_center().z * uniform_scale
+    )
 
 func _update_character_animation() -> void:
     if character_animation_player == null or vehicle_mode or not is_instance_valid(character_visual):
