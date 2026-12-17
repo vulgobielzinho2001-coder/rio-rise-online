@@ -1618,7 +1618,6 @@ func _make_model_matte(root: Node) -> void:
                     var matte_material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
                     matte_material.roughness = 1.0
                     matte_material.metallic = 0.0
-                    matte_material.specular = 0.04
                     matte_material.emission_enabled = false
                     matte_material.emission = Color.BLACK
                     matte_material.clearcoat = 0.0
