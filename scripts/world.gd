@@ -226,17 +226,18 @@ func _make_streets() -> void:
 func _make_neighborhood() -> void:
     var palette := [Color(0.78, 0.68, 0.54), Color(0.67, 0.72, 0.73), Color(0.78, 0.75, 0.65), Color(0.68, 0.58, 0.49), Color(0.73, 0.70, 0.72), Color(0.82, 0.77, 0.65)]
     var index := 0
-    for x in [-48.0, -30.0, -12.0, 12.0, 30.0, 48.0]:
+    # Quadras residenciais/comerciais com lotes largos e modelos em escala adulta.
+    for x in [-60.0, -36.0, -12.0, 12.0, 36.0, 60.0]:
         var north_path := "res://assets/3d/city_kit/residencial/predio_apartamentos.glb" if index % 2 == 0 else "res://assets/3d/city_kit/comercial/loja_esquina.glb"
         var south_path := "res://assets/3d/city_kit/comercial/mercado.glb" if index % 2 == 0 else "res://assets/3d/city_kit/comercial/restaurante.glb"
-        _city_asset(north_path, Vector3(x, 0, -17.0), 6.0, Vector3(13, 12, 11), 1.0)
-        _city_asset(south_path, Vector3(x, 0, 17.0), 6.0, Vector3(13, 10, 11), -1.0)
+        _city_asset(north_path, Vector3(x, 0, -18.0), 6.0, Vector3(22, 22, 18), 1.0)
+        _city_asset(south_path, Vector3(x, 0, 18.0), 6.0, Vector3(22, 18, 18), -1.0)
         index += 1
-    _city_asset("res://assets/3d/city_kit/comercial/banco.glb", Vector3(-22, 0, 55), 6.0, Vector3(14, 10, 12), -1.0)
-    _city_asset("res://assets/3d/city_kit/comercial/loja_esquina.glb", Vector3(4, 0, 55), 6.0, Vector3(14, 10, 12), -1.0)
-    _city_asset("res://assets/3d/city_kit/comercial/restaurante.glb", Vector3(31, 0, 55), 6.0, Vector3(14, 10, 12), -1.0)
-    _city_asset("res://assets/3d/city_kit/residencial/predio_apartamentos.glb", Vector3(82, 0, 55), 6.0, Vector3(14, 12, 12), 1.0)
-    _city_asset("res://assets/3d/city_kit/residencial/casas_comunidade.glb", Vector3(-82, 0, 55), 5.0, Vector3(14, 9, 12), 1.0)
+    _city_asset("res://assets/3d/city_kit/comercial/banco.glb", Vector3(-36, 0, 58), 6.0, Vector3(24, 18, 22), -1.0)
+    _city_asset("res://assets/3d/city_kit/comercial/loja_esquina.glb", Vector3(0, 0, 58), 6.0, Vector3(24, 18, 22), -1.0)
+    _city_asset("res://assets/3d/city_kit/comercial/restaurante.glb", Vector3(36, 0, 58), 6.0, Vector3(24, 18, 22), -1.0)
+    _city_asset("res://assets/3d/city_kit/residencial/predio_apartamentos.glb", Vector3(82, 0, 58), 6.0, Vector3(24, 22, 22), 1.0)
+    _city_asset("res://assets/3d/city_kit/residencial/casas_comunidade.glb", Vector3(-82, 0, 58), 5.0, Vector3(24, 16, 22), 1.0)
     for x in [-60.0, -42.0, -24.0, 24.0, 42.0, 60.0]:
         _tree(Vector3(x, 0, -9.5))
         _tree(Vector3(x, 0, 9.5))
@@ -255,13 +256,13 @@ func _make_nova_aurora() -> void:
     _box(self, Vector3(0, 0.025, 151), Vector3(150, 0.09, 10), ROAD_DARK)
     _box(self, Vector3(0, 0.12, 143), Vector3(150, 0.22, 2.0), SIDEWALK)
     _box(self, Vector3(0, 0.12, 159), Vector3(150, 0.22, 2.0), SIDEWALK)
-    _city_asset("res://assets/3d/city_kit/comercial/banco.glb", Vector3(-28, 0, 130), 6.0, Vector3(14, 10, 14), 1.0)
-    _city_asset("res://assets/3d/city_kit/comercial/mercado.glb", Vector3(0, 0, 130), 6.0, Vector3(14, 9, 14), 1.0)
-    _city_asset("res://assets/3d/city_kit/comercial/restaurante.glb", Vector3(29, 0, 130), 6.0, Vector3(14, 9, 14), 1.0)
-    _city_asset("res://assets/3d/city_kit/publicos/escola.glb", Vector3(-30, 0, 174), 3.2, Vector3(16, 10, 16), -1.0)
-    _city_asset("res://assets/3d/city_kit/publicos/hospital.glb", Vector3(0, 0, 174), 3.2, Vector3(16, 10, 16), -1.0)
-    _city_asset("res://assets/3d/city_kit/publicos/policia.glb", Vector3(30, 0, 174), 6.0, Vector3(14, 10, 14), -1.0)
-    _city_asset("res://assets/3d/city_kit/publicos/bombeiros.glb", Vector3(-78, 0, 130), 6.0, Vector3(14, 10, 14), 1.0)
+    _city_asset("res://assets/3d/city_kit/comercial/banco.glb", Vector3(-36, 0, 130), 6.0, Vector3(26, 18, 22), 1.0)
+    _city_asset("res://assets/3d/city_kit/comercial/mercado.glb", Vector3(0, 0, 130), 6.0, Vector3(26, 18, 22), 1.0)
+    _city_asset("res://assets/3d/city_kit/comercial/restaurante.glb", Vector3(36, 0, 130), 6.0, Vector3(26, 18, 22), 1.0)
+    _city_asset("res://assets/3d/city_kit/publicos/escola.glb", Vector3(-42, 0, 190), 3.2, Vector3(32, 22, 28), -1.0)
+    _city_asset("res://assets/3d/city_kit/publicos/hospital.glb", Vector3(0, 0, 190), 3.2, Vector3(36, 24, 30), -1.0)
+    _city_asset("res://assets/3d/city_kit/publicos/policia.glb", Vector3(42, 0, 190), 6.0, Vector3(30, 20, 26), -1.0)
+    _city_asset("res://assets/3d/city_kit/publicos/bombeiros.glb", Vector3(-82, 0, 130), 6.0, Vector3(28, 18, 24), 1.0)
 
     # Posto de combustível de Nova Aurora.
     _box(self, Vector3(-49, 0.035, 116), Vector3(24, 0.12, 22), Color(0.42, 0.43, 0.41))
@@ -914,6 +915,40 @@ func _city_asset(scene_path: String, pos: Vector3, model_scale: float, collision
     collision.shape = shape
     collision.position.y = collision_size.y * 0.5
     building.add_child(collision)
+
+func _fit_building_model(model: Node3D, target_size: Vector3) -> void:
+    # Normaliza a caixa visual completa do GLB para dimensões reais em metros.
+    # A escala é calculada por eixo para preencher o lote sem deixar o modelo minúsculo.
+    var combined_bounds := AABB()
+    var has_bounds := false
+    var pending: Array[Node] = [model]
+    while not pending.is_empty():
+        var current: Node = pending.pop_back()
+        if current is VisualInstance3D:
+            var visual := current as VisualInstance3D
+            var local_bounds: AABB = model.global_transform.affine_inverse() * visual.global_transform * visual.get_aabb()
+            if not has_bounds:
+                combined_bounds = local_bounds
+                has_bounds = true
+            else:
+                combined_bounds = combined_bounds.merge(local_bounds)
+        for child in current.get_children():
+            pending.append(child)
+    if not has_bounds or combined_bounds.size.x <= 0.001 or combined_bounds.size.y <= 0.001 or combined_bounds.size.z <= 0.001:
+        push_warning("Não foi possível medir o modelo de construção: " + model.name)
+        return
+    var scale_vector := Vector3(
+        target_size.x / combined_bounds.size.x,
+        target_size.y / combined_bounds.size.y,
+        target_size.z / combined_bounds.size.z
+    )
+    model.scale = scale_vector
+    model.position = Vector3(
+        -combined_bounds.get_center().x * scale_vector.x,
+        -combined_bounds.position.y * scale_vector.y,
+        -combined_bounds.get_center().z * scale_vector.z
+    )
+
 
 func _building(pos: Vector3, size: Vector3, color: Color, front_sign: float) -> void:
     var body := StaticBody3D.new()
