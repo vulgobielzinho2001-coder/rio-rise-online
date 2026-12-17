@@ -101,23 +101,17 @@ func _make_streets() -> void:
         _box(self, Vector3(x, 0.12, 0), Vector3(2.2, 0.22, 150), SIDEWALK)
 
 func _make_neighborhood() -> void:
-    # O miolo do bairro era a parte que ainda usava fachadas de caixas.
-    # Agora cada lote recebe um dos modelos GLB de casa brasileira já incluídos no projeto.
-    var palette := [Color(0.78, 0.68, 0.54), Color(0.67, 0.72, 0.73), Color(0.78, 0.75, 0.65), Color(0.68, 0.58, 0.49)]
+    var palette := [Color(0.78, 0.68, 0.54), Color(0.67, 0.72, 0.73), Color(0.78, 0.75, 0.65), Color(0.68, 0.58, 0.49), Color(0.73, 0.70, 0.72), Color(0.82, 0.77, 0.65)]
     var index := 0
     for x in [-48.0, -30.0, -12.0, 12.0, 30.0, 48.0]:
-        _make_residential_home(Vector3(x, 0.0, -17.0), palette[index % palette.size()], index)
+        _building(Vector3(x, 3.0, -17.0), Vector3(13, 6, 10), palette[index % palette.size()], 1.0)
+        _building(Vector3(x, 3.0, 17.0), Vector3(13, 6, 10), palette[(index + 2) % palette.size()], -1.0)
         index += 1
-        _make_residential_home(Vector3(x, 0.0, 17.0), palette[index % palette.size()], index)
-        index += 1
-
-    # Centro comercial: modelos GLB já instalados no projeto.
     _place_building_model("apartment-tower-block.glb", Vector3(-22, 0, 55), Vector3(11.0, 8.0, 12.0), -1.0, Vector3(9.1, 15.2, 7.9))
     _place_building_model("antique-shop-storefront.glb", Vector3(4, 0, 55), Vector3(7.0, 5.5, 7.0), -1.0, Vector3(11.4, 10.3, 8.0))
     _place_building_model("antique-shop-storefront.glb", Vector3(31, 0, 55), Vector3(7.0, 5.5, 7.0), -1.0, Vector3(11.4, 10.3, 8.0))
-    _place_building_model("antique-shop-storefront.glb", Vector3(82, 0, 55), Vector3(7.0, 5.5, 7.0), 1.0, Vector3(11.4, 10.3, 8.0))
-    _place_building_model("antique-shop-storefront.glb", Vector3(-82, 0, 55), Vector3(7.0, 5.5, 7.0), 1.0, Vector3(11.4, 10.3, 8.0))
-
+    _building(Vector3(82, 3, 55), Vector3(18, 6, 14), Color(0.72, 0.61, 0.47), 1.0)
+    _building(Vector3(-82, 3, 55), Vector3(18, 6, 14), Color(0.76, 0.70, 0.59), 1.0)
     for x in [-60.0, -42.0, -24.0, 24.0, 42.0, 60.0]:
         _tree(Vector3(x, 0, -9.5))
         _tree(Vector3(x, 0, 9.5))
