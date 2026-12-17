@@ -135,6 +135,12 @@ func _apply_downloaded_pbr_materials() -> void:
 	_apply_pbr(asphalt, "res://assets/materials/asphalt", Vector3(90, 90, 90))
 	_apply_pbr(concrete, "res://assets/materials/concrete", Vector3(14, 14, 14))
 	_apply_pbr(grass, "res://assets/materials/grass", Vector3(120, 120, 120))
+	# Grama fosca: elimina reflexo plastico mesmo sob sol forte ou chuva.
+	grass.roughness = 1.0
+	grass.metallic = 0.0
+	grass.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	grass.roughness_texture = null
+	grass.normal_enabled = false
 	_apply_pbr(wall_mat, "res://assets/materials/concrete", Vector3(5, 5, 5))
 	_apply_pbr(garage_mat, "res://assets/materials/concrete", Vector3(4, 4, 4))
 	for i in range(house_mats.size()):
