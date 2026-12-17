@@ -1469,3 +1469,5 @@ func _make_model_matte(root: Node) -> void:
 # Rebuild after restoring model textures and validating mobile flight/camera controls.
 
 # Rebuild after restoring the shared Kenney city texture dependency.
+
+# Rebuild Android after ensuring the debug keystore is copied to the runner temp path.
