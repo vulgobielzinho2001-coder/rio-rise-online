@@ -23,6 +23,8 @@ const COLOR_CYAN := Color(0.12, 0.9, 1.0)
 const COLOR_TEXT := Color(0.91, 0.95, 1.0)
 const COLOR_MUTED := Color(0.52, 0.64, 0.79)
 
+
+# Interface principal desenhada para tela horizontal de celular.
 func _ready() -> void:
 	_build_lobby_world()
 	_build_interface()
