@@ -8,3 +8,5 @@ Os modelos instalados nas pastas `assets/3d/buildings/` e `assets/3d/city_kit/re
 - Modelos low-poly, adequados a jogos e dispositivos móveis.
 
 Os modelos foram redistribuídos sem restrições adicionais; a atribuição é opcional, mas este crédito foi mantido no projeto.
+
+Build check: os workflows de validação e exportação Android devem importar estes GLBs diretamente como recursos Godot.
