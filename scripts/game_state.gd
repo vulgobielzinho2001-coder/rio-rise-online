@@ -10,6 +10,7 @@ var save_path := "user://rp_save.json"
 var active_account := ""
 var character_name := ""
 var character_style := "Estilo casual"
+var character_gender := "male"
 const MAX_CURRENCY := 2000000000
 const MAX_ITEM_COUNT := 999
 const CATALOG := {
