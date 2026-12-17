@@ -17,6 +17,28 @@ jobs:
           unzip -q godot.zip
           sudo install -m 0755 Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
       - name: Import and parse project
-        run: godot --headless --editor --path . --quit
-      - name: Run main scene briefly
-        run: godot --headless --path . --quit-after 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --quit > godot-import.log 2>&1 || {
+            cat godot-import.log
+            exit 1
+          }
+          cat godot-import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script' godot-import.log; then
+            echo "::error::Godot reported script or parse errors during project import."
+            exit 1
+          fi
+      - name: Run main scene and detect script failures
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --quit-after 10 > godot-run.log 2>&1 || {
+            cat godot-run.log
+            exit 1
+          }
+          cat godot-run.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script' godot-run.log; then
+            echo "::error::The main scene reported script or parse errors."
+            exit 1
+          fi
