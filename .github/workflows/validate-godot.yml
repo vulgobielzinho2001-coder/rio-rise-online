@@ -36,7 +36,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --editor --path . --quit 2>&1 | tee editor-validation.log
-          if grep -E "SCRIPT ERROR:|ERROR:" editor-validation.log; then
+          if grep -E "SCRIPT ERROR:|ERROR:" editor-validation.log | grep -v "Blender path is invalid or not set"; then
             echo "Godot reported script or project errors during import."
             exit 1
           fi
@@ -45,7 +45,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path . --quit-after 5 2>&1 | tee runtime-validation.log
-          if grep -E "SCRIPT ERROR:|ERROR:" runtime-validation.log; then
+          if grep -E "SCRIPT ERROR:|ERROR:" runtime-validation.log | grep -v "Blender path is invalid or not set"; then
             echo "Godot reported script or runtime errors while starting the main scene."
             exit 1
           fi
