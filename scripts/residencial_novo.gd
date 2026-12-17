@@ -723,14 +723,21 @@ func _build_post_apocalyptic_world() -> void:
 		ruins.name = "VestigiosPosApocalipticos_%02d" % (city_index + 1)
 		ruins.position = city_centers[city_index]
 		add_child(ruins)
+		# Vestígios distribuídos nas bordas dos bairros, sem bloquear as avenidas principais.
 		_build_abandoned_vehicle(ruins, Vector3(-145, 0, -145), city_index)
 		_build_abandoned_vehicle(ruins, Vector3(145, 0, 145), city_index + 1)
+		_build_abandoned_vehicle(ruins, Vector3(-188, 0, 42), city_index + 2)
+		_build_abandoned_vehicle(ruins, Vector3(188, 0, -42), city_index + 1)
 		_build_rubble_pile(ruins, Vector3(-190, 0, 105), city_index)
 		_build_rubble_pile(ruins, Vector3(185, 0, -105), city_index + 1)
+		_build_rubble_pile(ruins, Vector3(-82, 0, 190), city_index + 2)
+		_build_rubble_pile(ruins, Vector3(82, 0, -190), city_index + 1)
 		_build_overgrowth_patch(ruins, Vector3(-150, 0.1, 25))
 		_build_overgrowth_patch(ruins, Vector3(150, 0.1, -25))
 		_build_overgrowth_patch(ruins, Vector3(-25, 0.1, 190))
 		_build_overgrowth_patch(ruins, Vector3(25, 0.1, -190))
+		_build_overgrowth_patch(ruins, Vector3(-190, 0.1, -25))
+		_build_overgrowth_patch(ruins, Vector3(190, 0.1, 25))
 	# Marcas de desgaste na avenida entre as cidades, sem bloquear a circulação.
 	var crack_mat := _mat(Color(0.055, 0.060, 0.058), 1.0)
 	for road_x in [-330.0, -270.0, 270.0, 330.0]:
@@ -749,6 +756,7 @@ func _build_abandoned_vehicle(parent: Node3D, pos: Vector3, variant: int) -> voi
 		Color(0.27, 0.19, 0.14), Color(0.31, 0.29, 0.24), Color(0.22, 0.25, 0.24)
 	]
 	var rust := _mat(rust_colors[posmod(variant, rust_colors.size())], 1.0)
+	_apply_pbr(rust, "res://assets/materials/rusted_metal", Vector3(2.0, 2.0, 2.0))
 	var dark_rust := _mat(Color(0.12, 0.105, 0.085), 1.0)
 	var broken_glass := _mat(Color(0.12, 0.17, 0.17, 0.55), 0.9)
 	var tire := _mat(Color(0.035, 0.038, 0.036), 1.0)
@@ -785,6 +793,8 @@ func _build_rubble_pile(parent: Node3D, pos: Vector3, variant: int) -> void:
 	parent.add_child(pile)
 	var concrete_debris := _mat(Color(0.34, 0.33, 0.29), 1.0)
 	var brick_debris := _mat(Color(0.31, 0.20, 0.15), 1.0)
+	_apply_pbr(concrete_debris, "res://assets/materials/concrete", Vector3(2.0, 2.0, 2.0))
+	_apply_pbr(brick_debris, "res://assets/materials/favela_brick", Vector3(2.0, 2.0, 2.0))
 	var pieces: Array[Vector3] = [
 		Vector3(-4.0, 0.5, -2.0), Vector3(-1.8, 0.65, 1.0),
 		Vector3(1.5, 0.45, -1.5), Vector3(3.6, 0.35, 1.8),
@@ -802,6 +812,7 @@ func _build_overgrowth_patch(parent: Node3D, pos: Vector3) -> void:
 	parent.add_child(patch)
 	var weed_material := _mat(Color(0.16, 0.24, 0.12), 1.0)
 	var dry_material := _mat(Color(0.34, 0.29, 0.18), 1.0)
+	_apply_pbr(weed_material, "res://assets/materials/grass", Vector3(1.5, 1.5, 1.5))
 	for i in range(5):
 		var weed := MeshInstance3D.new()
 		var weed_mesh := SphereMesh.new()
