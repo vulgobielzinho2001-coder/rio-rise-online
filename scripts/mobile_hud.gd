@@ -551,6 +551,17 @@ func _build_minimap(root: Control) -> void:
     minimap.set("world", world)
     root.add_child(minimap)
 
+    var open_map_button := Button.new()
+    open_map_button.name = "OpenFullMap"
+    open_map_button.text = "ABRIR MAPA"
+    open_map_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    open_map_button.position = Vector2(-194, 198)
+    open_map_button.custom_minimum_size = Vector2(176, 38)
+    open_map_button.size = Vector2(176, 38)
+    open_map_button.z_index = 100
+    open_map_button.pressed.connect(func(): _toggle_full_map(true))
+    root.add_child(open_map_button)
+
 func _build_career(root: Control) -> void:
     var career_button := Button.new()
     career_button.text = "CARREIRA"
