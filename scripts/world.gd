@@ -1471,3 +1471,5 @@ func _make_model_matte(root: Node) -> void:
 # Rebuild after restoring the shared Kenney city texture dependency.
 
 # Rebuild Android after ensuring the debug keystore is copied to the runner temp path.
+
+# Rebuild Android with Godot 4.4.1's required Android 34 SDK platform and build tools.
