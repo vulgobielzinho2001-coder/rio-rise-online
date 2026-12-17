@@ -12,7 +12,7 @@ fetch_material() {
   local unpack="$tmp/${asset_id}"
   echo "Trying CC0 material: $asset_id"
   rm -f "assets/materials/${target}_color.jpg" "assets/materials/${target}_normal.jpg" "assets/materials/${target}_roughness.jpg"
-  if ! curl -fsSL --retry 1 --retry-delay 1 "https://ambientcg.com/get?file=${asset_id}_1K-JPG.zip" -o "$archive"; then
+  if ! curl -fsSL --connect-timeout 10 --max-time 35 --retry 1 --retry-all-errors --retry-delay 2 "https://ambientcg.com/get?file=${asset_id}_1K-JPG.zip" -o "$archive"; then
     echo "Unavailable: $asset_id"
     return 1
   fi
