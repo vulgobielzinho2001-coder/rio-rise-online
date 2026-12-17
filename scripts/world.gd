@@ -362,7 +362,7 @@ func _create_traffic_vehicle(route: Array, paint: Color, speed: float, index: in
     car.name = "TrafficVehicle_" + str(index + 1)
     car.position = route[0]
     add_child(car)
-    var traffic_models: Array[String] = ["res://assets/3d/vehicles/taxi.glb", "res://assets/3d/vehicles/hatchback_popular.glb", "res://assets/3d/vehicles/sedan_medio.glb", "res://assets/3d/vehicles/suv_luxo.glb"]
+    var traffic_models: Array[String] = ["res://assets/3d/vehicles/taxi.glb", "res://assets/3d/vehicles/hatchback_popular.glb", "res://assets/3d/vehicles/sedan_medio.glb", "res://assets/3d/vehicles/suv_luxo.glb", "res://assets/3d/vehicles/sedan_luxo.glb"]
     var vehicle_path := traffic_models[index % traffic_models.size()]
     var sedan_scene := load(vehicle_path) as PackedScene
     if sedan_scene != null:
@@ -477,7 +477,7 @@ func _create_street_parked_car(slot: Vector3, paint: Color, index: int) -> void:
     car.position = slot
     car.rotation.y = PI * 0.5
     add_child(car)
-    var parked_models: Array[String] = ["res://assets/3d/vehicles/hatchback_popular.glb", "res://assets/3d/vehicles/sedan_medio.glb", "res://assets/3d/vehicles/suv_luxo.glb"]
+    var parked_models: Array[String] = ["res://assets/3d/vehicles/hatchback_popular.glb", "res://assets/3d/vehicles/sedan_medio.glb", "res://assets/3d/vehicles/suv_luxo.glb", "res://assets/3d/vehicles/sedan_luxo.glb"]
     var sedan_scene := load(parked_models[index % parked_models.size()]) as PackedScene
     if sedan_scene != null:
         var sedan := sedan_scene.instantiate() as Node3D
