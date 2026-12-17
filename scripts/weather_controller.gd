@@ -34,6 +34,8 @@ var hail_process: ParticleProcessMaterial
 var tornado: MeshInstance3D
 var hurricane_vortex: Node3D
 var hurricane_rings: Array[MeshInstance3D] = []
+var hurricane_smoke: Array[MeshInstance3D] = []
+var tornado_layers: Array[MeshInstance3D] = []
 var weather_noise_texture: ImageTexture
 var rain_streak_texture: ImageTexture
 var hail_speckle_texture: ImageTexture
@@ -184,14 +186,15 @@ func _build_sky_objects() -> void:
 		add_child(cloud)
 		clouds.append(cloud)
 
+	# Funil alto, largo e com camadas coloridas para continuar visível no céu e contra o solo.
 	var funnel_mesh := CylinderMesh.new()
-	funnel_mesh.top_radius = 22.0
-	funnel_mesh.bottom_radius = 2.5
-	funnel_mesh.height = 105.0
+	funnel_mesh.top_radius = 43.0
+	funnel_mesh.bottom_radius = 5.5
+	funnel_mesh.height = 140.0
 	var funnel_material := StandardMaterial3D.new()
-	funnel_material.albedo_color = Color(0.42, 0.45, 0.48, 0.58)
+	funnel_material.albedo_color = Color(0.72, 0.76, 0.80, 0.82)
 	funnel_material.albedo_texture = weather_noise_texture
-	funnel_material.uv1_scale = Vector3(2.5, 5.0, 1.0)
+	funnel_material.uv1_scale = Vector3(3.5, 7.0, 1.0)
 	funnel_material.roughness = 1.0
 	funnel_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	funnel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -200,11 +203,50 @@ func _build_sky_objects() -> void:
 	tornado.material_override = funnel_material
 	tornado.visible = false
 	add_child(tornado)
+	var layer_colors := [Color(0.28, 0.48, 0.62, 0.42), Color(0.72, 0.34, 0.22, 0.38), Color(0.48, 0.38, 0.62, 0.34)]
+	for layer_index in range(layer_colors.size()):
+		var layer_mesh := CylinderMesh.new()
+		layer_mesh.top_radius = 36.0 - float(layer_index) * 6.0
+		layer_mesh.bottom_radius = 4.0 + float(layer_index)
+		layer_mesh.height = 128.0 - float(layer_index) * 12.0
+		var layer_material := StandardMaterial3D.new()
+		layer_material.albedo_color = layer_colors[layer_index]
+		layer_material.albedo_texture = weather_noise_texture
+		layer_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		layer_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		layer_material.roughness = 1.0
+		var layer_node := MeshInstance3D.new()
+		layer_node.mesh = layer_mesh
+		layer_node.material_override = layer_material
+		layer_node.position.y = float(layer_index) * 2.0
+		tornado.add_child(layer_node)
+		tornado_layers.append(layer_node)
 
-	# Faixas de nuvens em rotação dão volume visual ao furacão sem usar vídeos/texturas pesadas.
+	# Nuvem gigante branca e volumosa, com puffs sobrepostos girando como um furacão.
 	hurricane_vortex = Node3D.new()
 	hurricane_vortex.visible = false
 	add_child(hurricane_vortex)
+	var smoke_material := StandardMaterial3D.new()
+	smoke_material.albedo_color = Color(0.88, 0.91, 0.94, 0.72)
+	smoke_material.albedo_texture = weather_noise_texture
+	smoke_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smoke_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smoke_material.roughness = 1.0
+	var smoke_positions := [Vector3.ZERO, Vector3(34, 4, 0), Vector3(-34, 2, 0), Vector3(0, 3, 34), Vector3(0, 1, -34), Vector3(24, 8, 24), Vector3(-24, 7, -24), Vector3(24, 5, -24), Vector3(-24, 6, 24)]
+	for smoke_index in range(smoke_positions.size()):
+		var smoke_mesh := SphereMesh.new()
+		smoke_mesh.radius = 1.0
+		smoke_mesh.height = 2.0
+		var smoke := MeshInstance3D.new()
+		smoke.mesh = smoke_mesh
+		smoke.material_override = smoke_material
+		if smoke_index == 0:
+			smoke.scale = Vector3(66.0, 19.0, 66.0)
+		else:
+			smoke.scale = Vector3(34.0, 16.0, 31.0)
+		smoke.position = smoke_positions[smoke_index] + Vector3(0, 25, 0)
+		hurricane_vortex.add_child(smoke)
+		hurricane_smoke.append(smoke)
 	for i in range(3):
 		var ring_mesh := TorusMesh.new()
 		ring_mesh.inner_radius = 10.0
@@ -457,9 +499,9 @@ func _update_weather_followers() -> void:
 	hail_particles.global_position = focus + Vector3(0.0, 36.0, 0.0)
 	hail_process.direction = Vector3(wind_direction.x * 0.3, -1.0, wind_direction.z * 0.3).normalized()
 	rain_process.direction = Vector3(wind_direction.x * 0.45, -1.0, wind_direction.z * 0.45).normalized()
-	hurricane_vortex.global_position = focus + Vector3(0.0, 7.0, 0.0)
+	hurricane_vortex.global_position = focus + Vector3(0.0, 0.0, 0.0)
 	if tornado.visible:
-		tornado.global_position = focus + Vector3(0.0, 52.0, 0.0)
+		tornado.global_position = focus + Vector3(0.0, 70.0, 0.0)
 
 
 func _update_lightning(delta: float) -> void:
@@ -495,18 +537,22 @@ func _focus_position() -> Vector3:
 func get_wind_force(target_position: Vector3) -> Vector3:
 	var force := wind_direction * wind_strength
 	force += wind_direction * sin(elapsed * 1.7) * wind_strength * 0.16
-	if weather_state == WeatherState.TORNADO:
-		var center := tornado.global_position + Vector3(0.0, -48.0, 0.0)
+	if weather_state == WeatherState.TORNADO or weather_state == WeatherState.HURRICANE:
+		var center := tornado.global_position + Vector3(0.0, -68.0, 0.0) if weather_state == WeatherState.TORNADO else _focus_position()
 		var offset := target_position - center
 		offset.y = 0.0
 		var distance := offset.length()
-		if distance < 145.0 and distance > 0.1:
-			var influence := 1.0 - distance / 145.0
+		var radius := 190.0 if weather_state == WeatherState.TORNADO else 260.0
+		if distance < radius:
+			var influence := 1.0 - distance / radius
 			var tangent := Vector3(-offset.z, 0.0, offset.x).normalized()
-			force += tangent * (22.0 * influence)
-			force -= offset.normalized() * (9.0 * influence)
-			force.y += 5.0 * influence
-	return force.limit_length(26.0)
+			if tangent.length_squared() < 0.01:
+				tangent = Vector3(cos(elapsed), 0.0, sin(elapsed))
+			force += tangent * ((34.0 if weather_state == WeatherState.TORNADO else 24.0) * influence)
+			if distance > 0.1:
+				force -= offset.normalized() * (14.0 * influence)
+			force.y += (34.0 if weather_state == WeatherState.TORNADO else 17.0) * influence
+	return force.limit_length(58.0)
 
 
 func _apply_disaster_forces(delta: float) -> void:
@@ -530,10 +576,17 @@ func _apply_disaster_forces(delta: float) -> void:
 		if not player_node is Node3D:
 			continue
 		var player := player_node as Node3D
+		var player_force := get_wind_force(player.global_position)
+		if player is CharacterBody3D:
+			var player_body := player as CharacterBody3D
+			player_body.velocity += player_force * delta
+		elif player is RigidBody3D:
+			var player_rigid := player as RigidBody3D
+			player_rigid.apply_central_force(player_force * player_rigid.mass * 2.0)
 		var distance_to_storm := player.global_position.distance_to(_focus_position())
 		if weather_state == WeatherState.TORNADO:
 			distance_to_storm = Vector2((player.global_position - tornado.global_position).x, (player.global_position - tornado.global_position).z).length()
-		if distance_to_storm < 95.0 and player.has_method("apply_weather_damage"):
+		if distance_to_storm < 145.0 and player.has_method("apply_weather_damage"):
 			player.call("apply_weather_damage", 3.0 * delta)
 
 
@@ -556,11 +609,12 @@ func _update_disaster_damage(delta: float) -> void:
 	disaster_damage_timer -= delta
 	if disaster_damage_timer > 0.0:
 		return
-	disaster_damage_timer = 5.0 if weather_state == WeatherState.TORNADO else 9.0
-	var center := tornado.global_position if weather_state == WeatherState.TORNADO else _focus_position()
-	var radius := 115.0 if weather_state == WeatherState.TORNADO else 175.0
+	disaster_damage_timer = 0.55
+	var center := tornado.global_position + Vector3(0.0, -70.0, 0.0) if weather_state == WeatherState.TORNADO else _focus_position()
+	var radius := 190.0 if weather_state == WeatherState.TORNADO else 250.0
+	var approach_margin := 5.0 # começa a quebrar 5 metros antes da borda de alcance
 	var closest: Node3D = null
-	var closest_distance := radius
+	var closest_distance := radius + approach_margin
 	for structure_node in get_tree().get_nodes_in_group("weather_destructible"):
 		var structure := structure_node as Node3D
 		if structure == null or damaged_structures.has(structure):
