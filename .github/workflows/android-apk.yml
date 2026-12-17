@@ -65,6 +65,33 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
+      - name: Download selected CC0 environment materials
+        run: |
+          set -euo pipefail
+          mkdir -p assets/materials
+          fetch_material() {
+            local asset_id="$1"
+            local short_name="$2"
+            local archive="/tmp/${asset_id}_1K-JPG.zip"
+            local unpack="/tmp/${asset_id}_unpacked"
+            curl -fL --retry 3 --retry-delay 2 "https://ambientcg.com/get?file=${asset_id}_1K-JPG.zip" -o "$archive"
+            mkdir -p "$unpack"
+            unzip -oq "$archive" -d "$unpack"
+            local color normal roughness
+            color="$(find "$unpack" -type f -iname '*_Color.jpg' | head -n 1)"
+            normal="$(find "$unpack" -type f -iname '*_NormalGL.jpg' | head -n 1 || true)"
+            roughness="$(find "$unpack" -type f -iname '*_Roughness.jpg' | head -n 1 || true)"
+            if [ -z "$color" ]; then echo "Color map ausente para $asset_id"; find "$unpack" -type f; exit 1; fi
+            cp "$color" "assets/materials/${short_name}_color.jpg"
+            if [ -n "$normal" ]; then cp "$normal" "assets/materials/${short_name}_normal.jpg"; fi
+            if [ -n "$roughness" ]; then cp "$roughness" "assets/materials/${short_name}_roughness.jpg"; fi
+          }
+          fetch_material Asphalt002 asphalt
+          fetch_material Grass001 grass
+          fetch_material Concrete034 concrete
+          fetch_material Bricks001 bricks
+          ls -lh assets/materials/
+
       - name: Import Godot project
         run: godot --headless --editor --path . --quit
 
