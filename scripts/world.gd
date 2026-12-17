@@ -110,16 +110,22 @@ func _load_pbr_material(asset_id: String, repeat_scale: Vector3, fallback_color:
     material.roughness = 0.96
     material.uv1_scale = repeat_scale
     var texture_prefix := "res://assets/materials/" + asset_id + "/" + asset_id + "_1K-JPG_"
-    var color_texture := load(texture_prefix + "Color.jpg") as Texture2D
-    if color_texture != null:
-        material.albedo_texture = color_texture
-    var normal_texture := load(texture_prefix + "NormalGL.jpg") as Texture2D
-    if normal_texture != null:
-        material.normal_enabled = true
-        material.normal_texture = normal_texture
-    var roughness_texture := load(texture_prefix + "Roughness.jpg") as Texture2D
-    if roughness_texture != null:
-        material.roughness_texture = roughness_texture
+    var color_path := texture_prefix + "Color.jpg"
+    if FileAccess.file_exists(color_path):
+        var color_texture := load(color_path) as Texture2D
+        if color_texture != null:
+            material.albedo_texture = color_texture
+    var normal_path := texture_prefix + "NormalGL.jpg"
+    if FileAccess.file_exists(normal_path):
+        var normal_texture := load(normal_path) as Texture2D
+        if normal_texture != null:
+            material.normal_enabled = true
+            material.normal_texture = normal_texture
+    var roughness_path := texture_prefix + "Roughness.jpg"
+    if FileAccess.file_exists(roughness_path):
+        var roughness_texture := load(roughness_path) as Texture2D
+        if roughness_texture != null:
+            material.roughness_texture = roughness_texture
     var ao_path := texture_prefix + "AmbientOcclusion.jpg"
     if FileAccess.file_exists(ao_path):
         var ao_texture := load(ao_path) as Texture2D
