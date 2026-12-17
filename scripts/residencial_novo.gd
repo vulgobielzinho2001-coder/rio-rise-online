@@ -23,6 +23,7 @@ var house_mats: Array[StandardMaterial3D] = []
 func _ready() -> void:
 	_make_materials()
 	_apply_downloaded_pbr_materials()
+	_build_sky_environment()
 	_build_ground()
 	_build_roads()
 	_build_blocks()
@@ -32,6 +33,36 @@ func _ready() -> void:
 	_build_favelas()
 	_build_connecting_avenue()
 	_spawn_flying_character()
+
+func _build_sky_environment() -> void:
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_material := PanoramaSkyMaterial.new()
+	var hdri_path := "res://assets/sky/kloppenheim_03_puresky_1k.hdr"
+	if ResourceLoader.exists(hdri_path):
+		sky_material.panorama = load(hdri_path) as Texture2D
+	else:
+		var fallback_sky := ProceduralSkyMaterial.new()
+		fallback_sky.sky_top_color = Color(0.20, 0.40, 0.68)
+		fallback_sky.sky_horizon_color = Color(0.72, 0.79, 0.86)
+		fallback_sky.ground_bottom_color = Color(0.22, 0.24, 0.20)
+		fallback_sky.ground_horizon_color = Color(0.62, 0.65, 0.60)
+		sky_material = fallback_sky
+	sky.sky_material = sky_material
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.48
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var world := WorldEnvironment.new()
+	world.environment = environment
+	add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
+	sun.light_energy = 0.85
+	sun.shadow_enabled = false
+	add_child(sun)
+
 
 func _mat(color: Color, roughness := 0.9) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
