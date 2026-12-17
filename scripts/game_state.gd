@@ -24,7 +24,7 @@ const CATALOG := {
     "drone_recon": {"name": "Drone de reconhecimento", "price": 4500, "store": "electronics"},
     "carro_popular": {"name": "Carro popular", "price": 18000, "store": "dealership", "model": "hatchback_popular", "vehicle": true, "speed": 14.0},
     "sedan_medio": {"name": "Sedã médio", "price": 32000, "store": "dealership", "model": "sedan_medio", "vehicle": true, "speed": 16.0},
-    "suv_luxo": {"name": "SUV de luxo", "price": 68000, "store": "dealership", "model": "suv_luxo", "vehicle": true, "speed": 15.0},
+    "suv_luxo": {"name": "SUV de luxo", "price": 68000, "store": "dealership", "model": "suv_luxo", "vehicle": true, "speed": 15.0},\n    "sedan_luxo": {"name": "Sedã de luxo", "price": 95000, "store": "dealership", "model": "sedan_luxo", "vehicle": true, "speed": 17.0},
     "moto_esportiva": {"name": "Moto esportiva", "price": 28000, "store": "mobility", "model": "moto_esportiva", "vehicle": true, "speed": 20.0},
     "moto_urbana": {"name": "Moto urbana", "price": 16000, "store": "mobility", "model": "moto_urbana", "vehicle": true, "speed": 16.0},
 }
