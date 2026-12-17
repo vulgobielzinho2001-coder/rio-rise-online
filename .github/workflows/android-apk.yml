@@ -88,13 +88,17 @@ jobs:
             curl -fL --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 5 --retry-all-errors "https://ambientcg.com/get?file=${archive}" -o "/tmp/${archive}"
             mkdir -p "assets/materials/${asset}"
             unzip -oq "/tmp/${archive}" -d "assets/materials/${asset}"
-            for map in Color NormalGL Roughness AmbientOcclusion; do
+            for map in Color NormalGL; do
               source="$(find "assets/materials/${asset}" -type f -name "${asset}_1K-JPG_${map}.jpg" -print -quit)"
               if [ -n "$source" ] && [ "$source" != "assets/materials/${asset}/${asset}_1K-JPG_${map}.jpg" ]; then
                 cp "$source" "assets/materials/${asset}/"
               fi
             done
+            # Mantém apenas albedo e normal 1K; roughness/AO/displacement
+            # e mapas duplicados aumentam o APK sem benefício proporcional no mobile.
+            find "assets/materials/${asset}" -type f -name "*.jpg" ! -name "${asset}_1K-JPG_Color.jpg" ! -name "${asset}_1K-JPG_NormalGL.jpg" -delete
             test -s "assets/materials/${asset}/${asset}_1K-JPG_Color.jpg"
+            test -s "assets/materials/${asset}/${asset}_1K-JPG_NormalGL.jpg"
           done
           find assets/materials -type f \( -name "*.blend" -o -name "*.tres" -o -name "*.png" \) -delete
           find assets -type f -name "*.blend" -delete
