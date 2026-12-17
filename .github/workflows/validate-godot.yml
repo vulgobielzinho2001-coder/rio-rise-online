@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          godot --headless --editor --path . --quit 2>&1 | tee editor-validation.log
+          godot --headless --editor --path . --import --quit 2>&1 | tee editor-validation.log
           if grep -E "SCRIPT ERROR:|ERROR:" editor-validation.log | grep -v "Blender path is invalid or not set"; then
             echo "Godot reported script or project errors during import."
             exit 1
