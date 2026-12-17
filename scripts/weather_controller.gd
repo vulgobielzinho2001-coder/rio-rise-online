@@ -16,6 +16,9 @@ var wind_direction := Vector3(1.0, 0.0, 0.0)
 var wind_strength := 0.0
 var lightning_flash := 0.0
 var lightning_timer := 8.0
+var lightning_bolt: MeshInstance3D
+var lightning_bolt_timer := 0.0
+var thunder_player: AudioStreamPlayer3D
 var rng := RandomNumberGenerator.new()
 
 var world_environment: WorldEnvironment
@@ -49,6 +52,7 @@ func _ready() -> void:
 	_build_sky_objects()
 	_build_rain()
 	_build_hail()
+	_build_lightning()
 	_update_weather_parameters()
 	last_applied_weather_state = weather_state
 	_update_weather_followers()
@@ -504,12 +508,98 @@ func _update_weather_followers() -> void:
 		tornado.global_position = focus + Vector3(0.0, 70.0, 0.0)
 
 
+
+func _build_lightning() -> void:
+	# Raio procedural em zigue-zague com ramificações; sem textura ou modelo externo.
+	var bolt_mesh := ImmediateMesh.new()
+	lightning_bolt = MeshInstance3D.new()
+	lightning_bolt.name = "VisibleLightningBolt"
+	lightning_bolt.mesh = bolt_mesh
+	var bolt_material := StandardMaterial3D.new()
+	bolt_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bolt_material.albedo_color = Color(0.72, 0.88, 1.0, 1.0)
+	bolt_material.emission_enabled = true
+	bolt_material.emission = Color(0.55, 0.78, 1.0)
+	bolt_material.emission_energy_multiplier = 5.0
+	lightning_bolt.material_override = bolt_material
+	lightning_bolt.visible = false
+	add_child(lightning_bolt)
+
+	thunder_player = AudioStreamPlayer3D.new()
+	thunder_player.name = "ProceduralThunder"
+	thunder_player.volume_db = -7.0
+	thunder_player.max_distance = 900.0
+	thunder_player.unit_size = 80.0
+	thunder_player.stream = _make_thunder_stream()
+	add_child(thunder_player)
+
+func _make_thunder_stream() -> AudioStreamWAV:
+	# Ruído grave com queda gradual, sintetizado localmente para não depender de arquivos.
+	var sample_rate := 22050
+	var sample_count := sample_rate
+	var data := PackedByteArray()
+	data.resize(sample_count * 2)
+	var noise_rng := RandomNumberGenerator.new()
+	noise_rng.randomize()
+	var low_pass := 0.0
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var envelope := exp(-t * 2.8) * minf(t * 18.0, 1.0)
+		low_pass = lerpf(low_pass, noise_rng.randf_range(-1.0, 1.0), 0.075)
+		var rumble := low_pass * 0.72 + sin(t * TAU_VALUE * 48.0) * 0.18 + sin(t * TAU_VALUE * 31.0) * 0.10
+		var sample_value := int(clampf(rumble * envelope * 17000.0, -32768.0, 32767.0))
+		data.encode_s16(i * 2, sample_value)
+	var stream := AudioStreamWAV.new()
+	stream.data = data
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	return stream
+
+func _show_lightning_bolt() -> void:
+	if lightning_bolt == null:
+		return
+	var focus := _focus_position()
+	var strike_x := rng.randf_range(-85.0, 85.0)
+	var strike_z := rng.randf_range(-85.0, 85.0)
+	var start := focus + Vector3(strike_x, 125.0, strike_z)
+	var finish := focus + Vector3(strike_x + rng.randf_range(-18.0, 18.0), 1.5, strike_z + rng.randf_range(-18.0, 18.0))
+	var mesh := lightning_bolt.mesh as ImmediateMesh
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	var points: Array[Vector3] = [start]
+	var segments := 13
+	for i in range(1, segments):
+		var ratio := float(i) / float(segments)
+		var point := start.lerp(finish, ratio)
+		point.x += rng.randf_range(-10.0, 10.0)
+		point.z += rng.randf_range(-10.0, 10.0)
+		points.append(point)
+	points.append(finish)
+	for i in range(points.size() - 1):
+		mesh.surface_add_vertex(points[i])
+		mesh.surface_add_vertex(points[i + 1])
+		if i in [3, 6, 9]:
+			var branch_end := points[i] + Vector3(rng.randf_range(-18.0, 18.0), -rng.randf_range(12.0, 25.0), rng.randf_range(-18.0, 18.0))
+			mesh.surface_add_vertex(points[i])
+			mesh.surface_add_vertex(branch_end)
+	mesh.surface_end()
+	lightning_bolt.visible = true
+	lightning_bolt_timer = 0.24
+	if thunder_player != null:
+		thunder_player.global_position = finish
+		thunder_player.play()
+
 func _update_lightning(delta: float) -> void:
 	lightning_timer -= delta
 	lightning_flash = maxf(0.0, lightning_flash - delta)
+	lightning_bolt_timer = maxf(0.0, lightning_bolt_timer - delta)
+	if lightning_bolt != null and lightning_bolt_timer <= 0.0:
+		lightning_bolt.visible = false
 	if weather_state >= WeatherState.STORM and lightning_timer <= 0.0:
-		lightning_timer = rng.randf_range(5.0, 14.0)
-		lightning_flash = 0.18
+		lightning_timer = rng.randf_range(3.5, 9.0)
+		lightning_flash = 0.24
+		_show_lightning_bolt()
 	var time_of_day := fposmod(elapsed / DAY_LENGTH_SECONDS, 1.0)
 	var daylight := maxf(0.0, sin((time_of_day - 0.25) * TAU_VALUE))
 	var night := 1.0 - daylight
