@@ -19,3 +19,5 @@ Modelos de construções integrados:
 
 Compatibilidade declarada pelo projeto de origem: Godot 4, GLB/glTF 2.0.
 Os modelos do kit têm até 1.500 triângulos por peça e não dependem de texturas externas.
+
+As construções GLB são distribuídas entre a capital e as quatro cidades regionais; estradas e gramado foram preservados nesta etapa.
