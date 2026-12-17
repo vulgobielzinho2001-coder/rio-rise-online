@@ -1,12 +1,8 @@
 config_version=5
 
 [application]
-config/name="RP"
-run/main_scene="res://scenes/main.tscn"
-
-[autoload]
-RPState="*res://scripts/game_state.gd"
-RPNetwork="*res://scripts/network_manager.gd"
+config/name="Nova Cidade RP"
+run/main_scene="res://scenes/residencial_novo.tscn"
 
 [display]
 window/size/viewport_width=1280
@@ -16,4 +12,5 @@ window/stretch/mode="canvas_items"
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-environment/defaults/default_clear_color=Color(0.42, 0.62, 0.78, 1)
+environment/defaults/default_clear_color=Color(0.55, 0.68, 0.78, 1)
+textures/default_filters/use_nearest_mipmap_filter=false
