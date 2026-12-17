@@ -156,7 +156,7 @@ func _make_dirt_material() -> StandardMaterial3D:
 
 func _make_asphalt_material() -> StandardMaterial3D:
     if _asphalt_material_cache == null:
-        _asphalt_material_cache = _load_pbr_material("Asphalt001", Vector3(18.0, 4.0, 1.0), Color(0.12, 0.13, 0.14))
+        _asphalt_material_cache = _load_pbr_material("Asphalt026B", Vector3(18.0, 4.0, 1.0), Color(0.12, 0.13, 0.14))
     return _asphalt_material_cache
 
 func _make_highway_material() -> StandardMaterial3D:
@@ -174,14 +174,14 @@ func _make_facade_material() -> StandardMaterial3D:
 
 func _make_brick_material() -> StandardMaterial3D:
     if _brick_material_cache == null:
-        _brick_material_cache = _load_pbr_material("Bricks104", Vector3(1.0, 1.0, 1.0), Color(0.62, 0.31, 0.20))
+        _brick_material_cache = _load_pbr_material("Bricks073C", Vector3(1.0, 1.0, 1.0), Color(0.62, 0.31, 0.20))
         _brick_material_cache.uv1_triplanar = true
         _brick_material_cache.uv1_triplanar_sharpness = 0.5
     return _brick_material_cache
 
 func _make_roof_material() -> StandardMaterial3D:
     if _roof_material_cache == null:
-        _roof_material_cache = _load_pbr_material("RoofingTiles013A", Vector3(1.0, 1.0, 1.0), Color(0.34, 0.30, 0.27))
+        _roof_material_cache = _load_pbr_material("RoofingTiles015B", Vector3(1.0, 1.0, 1.0), Color(0.34, 0.30, 0.27))
         _roof_material_cache.uv1_triplanar = true
         _roof_material_cache.uv1_triplanar_sharpness = 0.5
     return _roof_material_cache
@@ -195,7 +195,7 @@ func _make_wood_material() -> StandardMaterial3D:
 
 func _make_concrete_material() -> StandardMaterial3D:
     if _concrete_material_cache == null:
-        _concrete_material_cache = _load_pbr_material("Concrete024", Vector3(1.0, 1.0, 1.0), Color(0.48, 0.49, 0.47))
+        _concrete_material_cache = _load_pbr_material("Concrete042A", Vector3(1.0, 1.0, 1.0), Color(0.48, 0.49, 0.47))
         _concrete_material_cache.uv1_triplanar = true
         _concrete_material_cache.uv1_triplanar_sharpness = 0.5
     return _concrete_material_cache
