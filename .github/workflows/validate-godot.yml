@@ -16,25 +16,6 @@ jobs:
           curl -fL --retry 5 --retry-delay 3 --retry-all-errors https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
           unzip -q godot.zip
           sudo install -m 0755 Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
-      - name: Install optional CC0 PBR materials (1K JPG)
-        continue-on-error: true
-        run: |
-          mkdir -p assets/materials
-          for asset in Road015A Asphalt026B Grass001 Ground003 Plaster001 Bricks073C Concrete042A Wood001 RoofingTiles015B; do
-            archive="${asset}_1K-JPG.zip"
-            echo "Tentando obter material CC0: ${archive}"
-            if curl -fL --connect-timeout 10 --max-time 45 --retry 1 --retry-delay 2 "https://ambientcg.com/get?file=${archive}" -o "/tmp/${archive}"; then
-              mkdir -p "assets/materials/${asset}"
-              if unzip -oq "/tmp/${archive}" -d "assets/materials/${asset}"; then
-                # Flatten every PBR map into the exact path referenced by the
-                # material resource. Files already in the destination are left alone.
-                find "assets/materials/${asset}" -mindepth 2 -type f -iname "${asset}_1K-JPG_*.jpg" -exec cp -f {} "assets/materials/${asset}/" \;
-              fi
-            else
-              echo "::warning::Servidor de materiais indisponível; Godot usará materiais de fallback."
-            fi
-          done
-
       - name: Import and parse project
         shell: bash
         run: |
