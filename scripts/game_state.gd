@@ -11,6 +11,10 @@ var active_account := ""
 var character_name := ""
 var character_style := "Estilo casual"
 var character_gender := "male"
+
+func set_character_gender(value: String) -> void:
+    character_gender = "female" if value.to_lower() == "female" else "male"
+    save_game()
 const MAX_CURRENCY := 2000000000
 const MAX_ITEM_COUNT := 999
 const CATALOG := {
@@ -251,7 +255,7 @@ func get_inventory_count() -> int:
     return total
 
 func save_game() -> void:
-    var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings, "jobs_completed": jobs_completed, "job_earnings": job_earnings, "daily_reward_last_claim": daily_reward_last_claim, "daily_reward_streak": daily_reward_streak, "daily_reward_total": daily_reward_total, "bank_balance": bank_balance, "bank_transactions": bank_transactions, "parked_car_position": [parked_car_position.x, parked_car_position.y, parked_car_position.z], "player_position": [player_position.x, player_position.y, player_position.z], "vehicle_fuel": vehicle_fuel, "vehicle_health": vehicle_health, "garage_car_stored": garage_car_stored, "owns_home": owns_home, "family_name": family_name, "family_treasury": family_treasury}
+    var data := {"money": money, "inventory": inventory, "deliveries_completed": deliveries_completed, "delivery_earnings": delivery_earnings, "jobs_completed": jobs_completed, "job_earnings": job_earnings, "daily_reward_last_claim": daily_reward_last_claim, "daily_reward_streak": daily_reward_streak, "daily_reward_total": daily_reward_total, "bank_balance": bank_balance, "bank_transactions": bank_transactions, "parked_car_position": [parked_car_position.x, parked_car_position.y, parked_car_position.z], "player_position": [player_position.x, player_position.y, player_position.z], "vehicle_fuel": vehicle_fuel, "vehicle_health": vehicle_health, "garage_car_stored": garage_car_stored, "owns_home": owns_home, "family_name": family_name, "family_treasury": family_treasury, "character_gender": character_gender}
     var file := FileAccess.open(save_path, FileAccess.WRITE)
     if file == null:
         push_warning("Não foi possível salvar o progresso.")
@@ -289,6 +293,7 @@ func load_game() -> void:
     owns_home = bool(parsed.get("owns_home", false))
     family_name = str(parsed.get("family_name", ""))
     family_treasury = clampi(int(parsed.get("family_treasury", 0)), 0, MAX_CURRENCY)
+    character_gender = "female" if str(parsed.get("character_gender", "male")) == "female" else "male"
     deliveries_completed = maxi(0, int(parsed.get("deliveries_completed", 0)))
     delivery_earnings = maxi(0, int(parsed.get("delivery_earnings", 0)))
     jobs_completed = clampi(int(parsed.get("jobs_completed", 0)), 0, 1000000)
