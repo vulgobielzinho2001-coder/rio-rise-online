@@ -26,7 +26,6 @@ func _ready() -> void:
 	name = "PersonagemVooTeste"
 	add_to_group("weather_focus")
 	add_to_group("weather_test_controller")
-	add_to_group("rp_players")
 	floor_stop_on_slope = false
 	_build_avatar()
 	_build_camera()
@@ -53,10 +52,6 @@ func _physics_process(delta: float) -> void:
 		move -= Vector3.UP
 	var desired_velocity: Vector3 = move.normalized() * FLY_SPEED if move.length() > 0.01 else Vector3.ZERO
 	velocity = velocity.move_toward(desired_velocity, 28.0 * delta)
-	var weather: Node = get_tree().get_first_node_in_group("weather_controller")
-	if weather != null:
-		var wind_force: Vector3 = weather.call("get_wind_force", global_position) as Vector3
-		velocity += wind_force * delta
 	velocity = velocity.limit_length(FLY_SPEED + 20.0)
 	move_and_slide()
 	if speed_label:
