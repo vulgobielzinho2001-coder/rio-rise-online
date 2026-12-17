@@ -62,3 +62,7 @@ jobs:
             echo "Godot reported an obsolete material property assignment."
             exit 1
           fi
+          if grep -E "PBR color map (could not be loaded|missing)" editor-validation.log runtime-validation.log; then
+            echo "Godot could not load one or more required PBR color textures."
+            exit 1
+          fi
