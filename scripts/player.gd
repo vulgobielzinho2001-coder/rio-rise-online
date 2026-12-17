@@ -10,6 +10,8 @@ var touch_jump := false
 var vehicle_mode := false
 var vehicle_visual: Node3D
 var character_visual: Node3D
+var character_animation_player: AnimationPlayer
+var current_character_animation := ""
 var drone_mode := false
 var flight_mode := false
 var touch_flight_vertical := 0.0
@@ -48,10 +50,31 @@ func _load_imported_character() -> void:
     imported_character.position = Vector3.ZERO
     imported_character.scale = Vector3.ONE
     add_child(imported_character)
-    _make_model_matte(imported_character)
+    # Preserve the model's imported materials and textures; do not flatten its shading.
     if is_instance_valid(character_visual):
         character_visual.visible = false
     character_visual = imported_character
+    var animation_players := imported_character.find_children("*", "AnimationPlayer", true, false)
+    if not animation_players.is_empty():
+        character_animation_player = animation_players[0] as AnimationPlayer
+        if character_animation_player != null and character_animation_player.has_animation("idle"):
+            current_character_animation = "idle"
+            character_animation_player.play("idle")
+    if character_animation_player == null:
+        push_warning("O modelo do personagem foi carregado sem AnimationPlayer.")
+
+func _update_character_animation() -> void:
+    if character_animation_player == null or vehicle_mode or not is_instance_valid(character_visual):
+        return
+    var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+    var next_animation := "idle"
+    if is_on_floor() and horizontal_speed > 0.35:
+        next_animation = "sprint" if (Input.is_action_pressed("ui_accept") or touch_run) else "walk"
+    if next_animation == current_character_animation:
+        return
+    if character_animation_player.has_animation(next_animation):
+        current_character_animation = next_animation
+        character_animation_player.play(next_animation, 0.18)
 
 func _build_vehicle_visual() -> void:
     vehicle_visual = Node3D.new()
@@ -187,6 +210,7 @@ func _physics_process(delta: float) -> void:
     touch_jump = false
     var impact_speed := Vector2(velocity.x, velocity.z).length()
     move_and_slide()
+    _update_character_animation()
     var hit_wall := false
     if vehicle_mode:
         for collision_index in range(get_slide_collision_count()):
