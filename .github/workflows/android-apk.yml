@@ -91,9 +91,9 @@ jobs:
               source="$(find "assets/materials/${asset}" -type f -name "${asset}_1K-JPG_${map}.jpg" -print -quit)"
               if [ -n "$source" ] && [ "$source" != "assets/materials/${asset}/${asset}_1K-JPG_${map}.jpg" ]; then cp "$source" "assets/materials/${asset}/"; fi
             done
-          # Os ZIPs ambientCG também trazem projetos Blender e presets .tres
-          # com caminhos externos; manter apenas os mapas JPG usados pelo jogo.
-          find "assets/materials/${asset}" -type f \( -name "*.blend" -o -name "*.tres" -o -name "*.png" \) -delete
+          # Remover fontes auxiliares que fazem o importador tentar abrir Blender.
+          find assets/materials -type f \( -name "*.blend" -o -name "*.tres" -o -name "*.png" \) -delete
+          find assets -type f -name "*.blend" -delete
             test -s "assets/materials/${asset}/${asset}_1K-JPG_Color.jpg"
           done
           echo "Materiais PBR baixados e conferidos."
