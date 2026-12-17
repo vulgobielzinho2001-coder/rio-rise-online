@@ -54,9 +54,12 @@ fetch_with_fallback asphalt Asphalt016 Asphalt003 Asphalt022
 fetch_with_fallback concrete Concrete034 Concrete006
 fetch_with_fallback grass Grass001 Grass003
 fetch_with_fallback bricks Bricks001 Bricks002
+# Favela facades: aged plaster, exposed brick, and two distinct corrugated-metal roof finishes.
 fetch_with_fallback favela_plaster Concrete012 Concrete035 Concrete046
+fetch_with_fallback favela_worn_plaster Concrete040 Concrete021 Concrete046
 fetch_with_fallback favela_brick Bricks039 Bricks061
-fetch_with_fallback favela_roof CorrugatedSteel007B CorrugatedSteel009 CorrugatedSteel006A
+fetch_with_fallback favela_roof CorrugatedSteel009 CorrugatedSteel007B CorrugatedSteel006A
+fetch_with_fallback favela_roof_painted CorrugatedSteel007B CorrugatedSteel006B CorrugatedSteel009
 fetch_with_fallback bark Bark001 Bark002
 
 cat > assets/materials/ASSET_CREDITS.txt <<'EOF'
@@ -67,9 +70,9 @@ Eight ambientCG materials are selected under CC0 1.0:
 - Grass001: grass and terrain
 - Bricks001: house and favela facade variation
 - Bark001: tree trunks
-- Concrete012 / Concrete035: weathered favela plaster
-- Bricks039: exposed masonry on house facades
-- CorrugatedSteel007B: corrugated metal roofs
+- Concrete012 / Concrete035 / Concrete040 / Concrete021: varied weathered favela plaster
+- Bricks039 / Bricks061: exposed masonry on house facades
+- CorrugatedSteel009 / CorrugatedSteel007B / CorrugatedSteel006B: dark and painted corrugated metal roofs
 Source: https://ambientcg.com
 License: https://docs.ambientcg.com/knowledge-base/license/
 EOF
