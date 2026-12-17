@@ -45,6 +45,7 @@ func _ready() -> void:
     _make_streets()
     _make_neighborhood()
     _make_nova_aurora()
+    _make_vehicle_dealerships()
     _make_crosswalks()
     _make_traffic_lights()
     _make_player_parking_spots()
@@ -361,7 +362,8 @@ func _create_traffic_vehicle(route: Array, paint: Color, speed: float, index: in
     car.name = "TrafficVehicle_" + str(index + 1)
     car.position = route[0]
     add_child(car)
-    var vehicle_path := "res://assets/3d/vehicles/taxi.glb" if index % 4 == 0 else "res://assets/3d/vehicles/sedan.glb"
+    var traffic_models: Array[String] = ["res://assets/3d/vehicles/taxi.glb", "res://assets/3d/vehicles/hatchback_popular.glb", "res://assets/3d/vehicles/sedan_medio.glb", "res://assets/3d/vehicles/suv_luxo.glb"]
+    var vehicle_path := traffic_models[index % traffic_models.size()]
     var sedan_scene := load(vehicle_path) as PackedScene
     if sedan_scene != null:
         var sedan := sedan_scene.instantiate() as Node3D
@@ -475,11 +477,11 @@ func _create_street_parked_car(slot: Vector3, paint: Color, index: int) -> void:
     car.position = slot
     car.rotation.y = PI * 0.5
     add_child(car)
-    var sedan_scene := load("res://assets/3d/vehicles/sedan.glb") as PackedScene
+    var parked_models: Array[String] = ["res://assets/3d/vehicles/hatchback_popular.glb", "res://assets/3d/vehicles/sedan_medio.glb", "res://assets/3d/vehicles/suv_luxo.glb"]
+    var sedan_scene := load(parked_models[index % parked_models.size()]) as PackedScene
     if sedan_scene != null:
         var sedan := sedan_scene.instantiate() as Node3D
         if sedan != null:
-            sedan.scale = Vector3(1.15, 1.15, 1.15)
             car.add_child(sedan)
             return
     _box(car, Vector3(0, 0.62, 0), Vector3(1.8, 0.62, 3.5), paint)
@@ -1178,6 +1180,18 @@ func toggle_nearby_building(player: CharacterBody3D) -> void:
         active_building = "a loja de eletrônicos"
         player.velocity = Vector3.ZERO
         RPState.notification.emit("Bem-vindo à loja de eletrônicos.")
+    elif player_flat.distance_to(Vector2(82.0, 130.0)) <= 18.0:
+        player_building_return = player.global_position
+        player.global_position = Vector3(82, 1.0, 132)
+        active_building = "a concessionária"
+        player.velocity = Vector3.ZERO
+        RPState.notification.emit("Bem-vindo à concessionária. Abra VEÍCULOS para comprar.")
+    elif player_flat.distance_to(Vector2(82.0, 190.0)) <= 18.0:
+        player_building_return = player.global_position
+        player.global_position = Vector3(82, 1.0, 192)
+        active_building = "a loja de motos e mobilidade"
+        player.velocity = Vector3.ZERO
+        RPState.notification.emit("Bem-vindo à loja de motos e mobilidade. Abra LOJA DE MOTOS para comprar.")
     elif player_flat.distance_to(Vector2(house_door.x, house_door.z)) <= 7.0:
         if not RPState.owns_home:
             RPState.notification.emit("Esta casa está à venda por R$ 12.000. Use COMPRAR CASA para adquirir.")
@@ -1188,7 +1202,7 @@ func toggle_nearby_building(player: CharacterBody3D) -> void:
         player.velocity = Vector3.ZERO
         RPState.notification.emit("Você entrou em casa.")
     else:
-        RPState.notification.emit("Chegue perto da porta da loja ou da casa para entrar.")
+        RPState.notification.emit("Chegue perto da porta de uma loja ou da casa para entrar.")
 
 func buy_home(player: CharacterBody3D) -> void:
     if RPState.owns_home:
@@ -1265,14 +1279,14 @@ func _make_parked_car() -> void:
     car.position = car_position
     car.visible = not RPState.garage_car_stored
     add_child(car)
-    var sedan_scene := load("res://assets/3d/vehicles/sedan.glb") as PackedScene
+    var sedan_scene := load(_get_owned_vehicle_model_path()) as PackedScene
+    if sedan_scene == null:
+        sedan_scene = load("res://assets/3d/vehicles/sedan.glb") as PackedScene
     if sedan_scene != null:
         var sedan := sedan_scene.instantiate() as Node3D
         if sedan != null:
-            sedan.position.y = 0.15
-            sedan.scale = Vector3(1.35, 1.35, 1.35)
             car.add_child(sedan)
-            _label(car, Vector3(0, 2.2, 0), "CARRO", 18, Color(1, 1, 1))
+            _label(car, Vector3(0, 2.2, 0), "MEU VEÍCULO", 18, Color(1, 1, 1))
             return
     _box(car, Vector3(0, 0.75, 0), Vector3(2.0, 0.75, 4.0), Color(0.12, 0.30, 0.62))
     _box(car, Vector3(0, 1.35, -0.25), Vector3(1.55, 0.75, 2.0), Color(0.28, 0.48, 0.61))
@@ -2122,3 +2136,57 @@ func _make_regional_highways(city_centers: Array[Vector3]) -> void:
             barrier_material.albedo_color = Color(0.48, 0.49, 0.47)
             barrier.material_override = barrier_material
             add_child(barrier)
+
+
+func _get_owned_vehicle_model_path() -> String:
+    for item_id in RPState.CATALOG.keys():
+        var product: Dictionary = RPState.CATALOG[item_id]
+        if bool(product.get("vehicle", false)) and int(RPState.inventory.get(item_id, 0)) > 0:
+            return "res://assets/3d/vehicles/" + str(product.get("model", "sedan_medio")) + ".glb"
+    return "res://assets/3d/vehicles/sedan_medio.glb"
+
+
+func is_near_vehicle_dealership(player: CharacterBody3D) -> bool:
+    return Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(82.0, 130.0)) <= 22.0
+
+
+func is_near_mobility_shop(player: CharacterBody3D) -> bool:
+    return Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(82.0, 190.0)) <= 22.0
+
+
+func _spawn_vehicle_display(asset_path: String, position: Vector3, scale_factor: float = 1.0) -> void:
+    var packed := load(asset_path) as PackedScene
+    if packed == null:
+        push_warning("Modelo de exposição não encontrado: " + asset_path)
+        return
+    var model := packed.instantiate() as Node3D
+    if model == null:
+        return
+    model.position = position
+    model.scale = Vector3.ONE * scale_factor
+    add_child(model)
+
+
+func _make_vehicle_dealerships() -> void:
+    # Concessionária: estrutura comercial e veículos expostos em escala de rua.
+    _city_asset("res://assets/3d/city_kit/comercial/loja_simples.glb", Vector3(82, 0, 130), 6.0, Vector3(30, 20, 24), -1.0)
+    _box(self, Vector3(82, 0.07, 130), Vector3(30, 0.14, 26), Color(0.28, 0.30, 0.32))
+    _box(self, Vector3(82, 0.18, 130), Vector3(26, 0.08, 22), Color(0.16, 0.18, 0.20))
+    _label(self, Vector3(82, 6.0, 116), "CONCESSIONÁRIA RIO RISE", 30, Color(0.95, 0.84, 0.58))
+    for i in range(3):
+        var x := 72.0 + float(i) * 10.0
+        _box(self, Vector3(x, 0.22, 134), Vector3(7.0, 0.18, 7.0), Color(0.40, 0.42, 0.44))
+    _spawn_vehicle_display("res://assets/3d/vehicles/hatchback_popular.glb", Vector3(72, 0.32, 134))
+    _spawn_vehicle_display("res://assets/3d/vehicles/sedan_medio.glb", Vector3(82, 0.32, 134))
+    _spawn_vehicle_display("res://assets/3d/vehicles/suv_luxo.glb", Vector3(92, 0.32, 134))
+
+    # Loja de motos e mobilidade: motos, bicicletas e equipamentos sobre suportes.
+    _city_asset("res://assets/3d/city_kit/comercial/oficina.glb", Vector3(82, 0, 190), 6.0, Vector3(30, 20, 24), -1.0)
+    _box(self, Vector3(82, 0.07, 190), Vector3(30, 0.14, 26), Color(0.30, 0.31, 0.32))
+    _label(self, Vector3(82, 6.0, 176), "MOTOS E MOBILIDADE", 28, Color(0.95, 0.84, 0.58))
+    _spawn_vehicle_display("res://assets/3d/vehicles/moto_esportiva.glb", Vector3(72, 0.15, 193))
+    _spawn_vehicle_display("res://assets/3d/vehicles/moto_urbana.glb", Vector3(82, 0.15, 193))
+    _spawn_vehicle_display("res://assets/3d/vehicles/bicicleta.glb", Vector3(92, 0.15, 193))
+    _spawn_vehicle_display("res://assets/3d/vehicles/patinete_eletrico.glb", Vector3(72, 0.15, 202))
+    _spawn_vehicle_display("res://assets/3d/vehicles/skateboard.glb", Vector3(82, 0.15, 202))
+    _spawn_vehicle_display("res://assets/3d/vehicles/patins.glb", Vector3(92, 0.15, 202))
