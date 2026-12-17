@@ -741,18 +741,45 @@ func _add_lightning_segment(point_a: Vector3, point_b: Vector3, radius: float) -
 	var segment_length := direction.length()
 	if segment_length < 0.1:
 		return
-	var segment_mesh := CylinderMesh.new()
-	segment_mesh.top_radius = radius * 0.72
-	segment_mesh.bottom_radius = radius
-	segment_mesh.height = segment_length
-	segment_mesh.radial_segments = 5
-	var segment := MeshInstance3D.new()
-	segment.mesh = segment_mesh
-	segment.material_override = lightning_segment_material
-	segment.position = (point_a + point_b) * 0.5
-	segment.quaternion = Quaternion(Vector3.UP, direction.normalized())
-	lightning_bolt.add_child(segment)
-	lightning_segment_nodes.append(segment)
+	# Halo azul largo por trás do núcleo branco: dá volume ao raio sem uma linha fina.
+	var glow_mesh := CylinderMesh.new()
+	glow_mesh.top_radius = radius * 2.8
+	glow_mesh.bottom_radius = radius * 3.4
+	glow_mesh.height = segment_length * 1.015
+	glow_mesh.radial_segments = 7
+	var glow_material := StandardMaterial3D.new()
+	glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow_material.albedo_color = Color(0.20, 0.48, 1.0, 0.34)
+	glow_material.emission_enabled = true
+	glow_material.emission = Color(0.12, 0.38, 1.0)
+	glow_material.emission_energy_multiplier = 4.0
+	var glow := MeshInstance3D.new()
+	glow.mesh = glow_mesh
+	glow.material_override = glow_material
+	glow.position = (point_a + point_b) * 0.5
+	glow.quaternion = Quaternion(Vector3.UP, direction.normalized())
+	lightning_bolt.add_child(glow)
+	lightning_segment_nodes.append(glow)
+
+	var core_mesh := CylinderMesh.new()
+	core_mesh.top_radius = radius * 1.05
+	core_mesh.bottom_radius = radius * 1.35
+	core_mesh.height = segment_length
+	core_mesh.radial_segments = 6
+	var core_material := StandardMaterial3D.new()
+	core_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	core_material.albedo_color = Color(0.92, 0.97, 1.0)
+	core_material.emission_enabled = true
+	core_material.emission = Color(0.72, 0.88, 1.0)
+	core_material.emission_energy_multiplier = 7.0
+	var core := MeshInstance3D.new()
+	core.mesh = core_mesh
+	core.material_override = core_material
+	core.position = (point_a + point_b) * 0.5
+	core.quaternion = Quaternion(Vector3.UP, direction.normalized())
+	lightning_bolt.add_child(core)
+	lightning_segment_nodes.append(core)
 
 func _show_lightning_bolt() -> void:
 	if lightning_bolt == null:
@@ -782,11 +809,16 @@ func _show_lightning_bolt() -> void:
 		mesh.surface_add_vertex(points[i])
 		mesh.surface_add_vertex(points[i + 1])
 		_add_lightning_segment(points[i], points[i + 1], 0.72)
-		if i in [3, 7, 11]:
-			var branch_end := points[i] + Vector3(rng.randf_range(-22.0, 22.0), -rng.randf_range(18.0, 34.0), rng.randf_range(-22.0, 22.0))
+		if i in [2, 5, 8, 11, 13]:
+			var branch_end := points[i] + Vector3(rng.randf_range(-30.0, 30.0), -rng.randf_range(16.0, 42.0), rng.randf_range(-30.0, 30.0))
 			mesh.surface_add_vertex(points[i])
 			mesh.surface_add_vertex(branch_end)
-			_add_lightning_segment(points[i], branch_end, 0.38)
+			_add_lightning_segment(points[i], branch_end, 0.82)
+			if i in [5, 11]:
+				var twig_end := branch_end + Vector3(rng.randf_range(-14.0, 14.0), -rng.randf_range(8.0, 18.0), rng.randf_range(-14.0, 14.0))
+				mesh.surface_add_vertex(branch_end)
+				mesh.surface_add_vertex(twig_end)
+				_add_lightning_segment(branch_end, twig_end, 0.42)
 	mesh.surface_end()
 	lightning_bolt.visible = true
 	lightning_bolt_timer = 0.42
