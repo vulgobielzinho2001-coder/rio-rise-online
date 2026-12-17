@@ -60,15 +60,14 @@ func _build_avatar() -> void:
 func _build_camera() -> void:
 	var camera := Camera3D.new()
 	camera.name = "CameraVoo"
-	camera.position = Vector3(0, 8, 19)
-	camera.rotation_degrees = Vector3(-20, 0, 0)
+	# Câmera atrás e acima do personagem, apontada para BAIXO.
+	# Em Godot, rotação X positiva inclina a direção -Z para o chão.
+	camera.position = Vector3(0, 28, 42)
+	camera.rotation_degrees = Vector3(48, 0, 0)
 	camera.fov = 70.0
 	add_child(camera)
-	# Ativa a câmera depois que ela entra na árvore da cena.
+	# Torna a câmera atual somente depois de adicioná-la à árvore.
 	camera.make_current()
-	# Enquadramento alto e inclinado para mostrar o terreno e a cidade.
-	camera.position = Vector3(0, 24, 42)
-	camera.rotation_degrees = Vector3(-32, 0, 0)
 
 func _build_touch_controls() -> void:
 	var layer := CanvasLayer.new()
