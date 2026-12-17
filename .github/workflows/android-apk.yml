@@ -133,7 +133,9 @@ jobs:
 
       - name: Package Godot project ZIP
         run: |
-          zip -qr build/Rio-Rise-Online-Project.zip . -x '.git/*' 'build/*' '.godot/*'
+          # Exclude the temporary Godot editor/export-template downloads; only
+          # source files, game assets and the required PBR maps belong in this ZIP.
+          zip -qr build/Rio-Rise-Online-Project.zip . -x '.git/*' 'build/*' '.godot/*' 'godot.zip' 'templates.tpz' 'templates/*' 'Godot_v4.8-stable_linux.x86_64' 'android-import.log' 'android-export.log'
 
       - name: Upload project ZIP
         uses: actions/upload-artifact@v4
