@@ -12,6 +12,8 @@ var touch_look_id := -1
 var look_last_position := Vector2.ZERO
 var controls := {"up": false, "down": false}
 var speed_label: Label
+var health_label: Label
+var weather_health := 100.0
 var camera_pivot: Node3D
 var camera_pitch := deg_to_rad(-45.0)
 var camera_yaw := 0.0
@@ -24,6 +26,7 @@ func _ready() -> void:
 	name = "PersonagemVooTeste"
 	add_to_group("weather_focus")
 	add_to_group("weather_test_controller")
+	add_to_group("rp_players")
 	floor_stop_on_slope = false
 	_build_avatar()
 	_build_camera()
@@ -141,6 +144,13 @@ func _build_touch_controls() -> void:
 	speed_label.add_theme_font_size_override("font_size", 18)
 	speed_label.add_theme_color_override("font_color", Color.WHITE)
 	panel.add_child(speed_label)
+
+	health_label = Label.new()
+	health_label.text = "VIDA  •  100/100"
+	health_label.position = Vector2(18, 42)
+	health_label.add_theme_font_size_override("font_size", 16)
+	health_label.add_theme_color_override("font_color", Color(0.78, 1.0, 0.82))
+	panel.add_child(health_label)
 
 	var hint := Label.new()
 	hint.text = "ARRASTE O LADO DIREITO PARA GIRAR A CÂMERA"
@@ -309,3 +319,15 @@ func _on_weather_time_pressed(hour: float) -> void:
 	var weather := get_tree().get_first_node_in_group("weather_controller")
 	if weather != null:
 		weather.call("admin_set_time", self, hour)
+
+
+func apply_weather_damage(amount: float) -> void:
+	weather_health = maxf(0.0, weather_health - maxf(0.0, amount))
+	if health_label != null:
+		health_label.text = "VIDA  •  %d/100" % int(ceil(weather_health))
+	if weather_health <= 0.0:
+		# No personagem de inspeção, a vida se recupera para permitir continuar o teste.
+		weather_health = 100.0
+		global_position = Vector3(0.0, 12.0, 0.0)
+		if health_label != null:
+			health_label.text = "VIDA  •  100/100"
