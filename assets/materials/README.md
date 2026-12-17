@@ -6,6 +6,7 @@ Texturas externas usadas no projeto (resolução 1K, formato JPG):
 - Grass001 — gramado e áreas verdes.
 - Concrete034 — concreto, calçadas e fachadas.
 - Bricks001 — variação de alvenaria em casas e morros.
+- Bark001 — textura dos troncos das árvores.
 
 Fonte: ambientCG (https://ambientcg.com/). Todos esses materiais são disponibilizados sob licença CC0, permitindo uso e redistribuição sem atribuição.
 
