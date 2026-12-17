@@ -79,7 +79,7 @@ func _clear_layout() -> void:
 
 func _show_account_screen() -> void:
     _clear_layout()
-    _add_heading("RIO RISE ONLINE", "Crie sua conta de teste para começar.")
+    _add_heading("RIO RISE ONLINE", "Entre como convidado ou acesse uma conta já existente.")
     var note := Label.new()
     note.text = "MODO DE TESTE OFFLINE\nOs dados ficam salvos somente neste aparelho. Login Google e multiplayer online ainda não estão ativos."
     note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -95,9 +95,9 @@ func _show_account_screen() -> void:
     layout.add_child(account_input)
 
     var create_button := Button.new()
-    create_button.text = "CRIAR CONTA DE TESTE"
+    create_button.text = "JOGAR COMO CONVIDADO"
     create_button.custom_minimum_size.y = 50
-    create_button.pressed.connect(_create_local_account)
+    create_button.pressed.connect(_enter_as_guest)
     layout.add_child(create_button)
 
     var login_button := Button.new()
@@ -106,7 +106,17 @@ func _show_account_screen() -> void:
     login_button.pressed.connect(_continue_local_account)
     layout.add_child(login_button)
 
-    _add_status("Primeiro crie a conta. Depois você criará o personagem e entrará na cidade.")
+    _add_status("A criação de contas está temporariamente desativada. Entre como convidado para criar seu personagem e jogar.")
+
+func _enter_as_guest() -> void:
+    # A criação de contas fica temporariamente fora da tela.
+    # O modo convidado cria um perfil local simples para não bloquear a entrada no jogo.
+    selected_account = "convidado_" + str(Time.get_unix_time_from_system())
+    local_accounts[selected_account] = {"character_name": ""}
+    if not _save_local_accounts():
+        local_accounts.erase(selected_account)
+        return
+    _show_character_screen()
 
 func _create_local_account() -> void:
     var account_name := account_input.text.strip_edges().to_lower() if is_instance_valid(account_input) else ""
@@ -131,7 +141,7 @@ func _create_local_account() -> void:
 func _continue_local_account() -> void:
     var account_name := account_input.text.strip_edges().to_lower() if is_instance_valid(account_input) else ""
     if not local_accounts.has(account_name):
-        _set_status("Conta não encontrada neste aparelho. Crie uma conta de teste primeiro.")
+        _set_status("Conta não encontrada neste aparelho. Entre como convidado enquanto a criação de contas está desativada.")
         return
     selected_account = account_name
     var record: Dictionary = local_accounts.get(selected_account, {})
