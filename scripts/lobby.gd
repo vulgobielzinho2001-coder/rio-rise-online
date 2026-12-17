@@ -13,6 +13,7 @@ var stage_time := 0.0
 var status_text: Label
 var play_button: Button
 var entry_overlay: ColorRect
+var lobby_ui_layer: CanvasLayer
 var is_queueing := false
 
 const COLOR_BG := Color(0.012, 0.022, 0.052)
@@ -196,7 +197,9 @@ func _build_character_preview() -> void:
 
 func _build_interface() -> void:
 	var layer := CanvasLayer.new()
+	layer.name = "LobbyUILayer"
 	layer.layer = 2
+	lobby_ui_layer = layer
 	add_child(layer)
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -342,19 +345,20 @@ func _run_lobby_entry_countdown() -> void:
 	entry_overlay.color = Color(0.005, 0.012, 0.03, 0.94)
 	entry_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	entry_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	var layer := get_node_or_null("CanvasLayer")
-	if layer != null:
-		layer.add_child(entry_overlay)
+	if lobby_ui_layer != null:
+		lobby_ui_layer.add_child(entry_overlay)
 	var title := Label.new()
 	title.text = "VAYRON ROYALE"
-	title.position = Vector2(420, 220)
+	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	title.position = Vector2(-220, -105)
 	title.size = Vector2(440, 60)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 34)
 	title.add_theme_color_override("font_color", COLOR_CYAN)
 	entry_overlay.add_child(title)
 	var countdown := Label.new()
-	countdown.position = Vector2(520, 300)
+	countdown.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	countdown.position = Vector2(-120, -15)
 	countdown.size = Vector2(240, 100)
 	countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	countdown.add_theme_font_size_override("font_size", 76)
