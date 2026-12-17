@@ -32,6 +32,7 @@ var territory_war_label: Label
 var action_button_index := 0
 var action_menu_panel: PanelContainer
 var action_grid: GridContainer
+var character_panel: PanelContainer
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(mission_status_label) or not is_instance_valid(world) or not is_instance_valid(player):
@@ -236,12 +237,14 @@ func _build_ui() -> void:
     _add_action_button(root, "COMPRAR CASA", Vector2(-105, -655), "home")
     _add_action_button(root, "CONVERSAR", Vector2(-105, -730), "talk")
     _add_action_button(root, "TRABALHO", Vector2(-250, -730), "job")
+    _add_action_button(root, "PERSONAGEM", Vector2.ZERO, "character")
     _build_minimap(root)
     _build_shop(root)
     _build_career(root)
     _build_bank(root)
     _build_phone(root)
     _build_navigation(root)
+    _build_character_panel(root)
 
 func _add_action_button(root: Control, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
@@ -347,6 +350,8 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
         "talk":
             button.pressed.connect(_talk_to_pedestrian)
         "job":
+        "character":
+            button.pressed.connect(_toggle_character_panel)
             button.pressed.connect(_start_pedestrian_job)
 
 func _build_shop(root: Control) -> void:
@@ -1012,3 +1017,60 @@ func _on_camera_look_input(event: InputEvent) -> void:
         camera_look_touch = 0 if event.pressed else -1
     elif event is InputEventMouseMotion and camera_look_touch == 0 and is_instance_valid(player):
         player.apply_camera_drag(event.relative)
+
+
+func _build_character_panel(root: Control) -> void:
+    character_panel = PanelContainer.new()
+    character_panel.name = "CharacterSelection"
+    character_panel.set_anchors_preset(Control.PRESET_CENTER)
+    character_panel.position = Vector2(-155, -105)
+    character_panel.custom_minimum_size = Vector2(310, 210)
+    character_panel.size = Vector2(310, 210)
+    character_panel.visible = false
+    character_panel.z_index = 120
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.025, 0.045, 0.065, 0.98)
+    style.border_color = Color(0.20, 0.62, 0.78, 1.0)
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(14)
+    style.content_margin_left = 14.0
+    style.content_margin_right = 14.0
+    style.content_margin_top = 12.0
+    style.content_margin_bottom = 12.0
+    character_panel.add_theme_stylebox_override("panel", style)
+    root.add_child(character_panel)
+    var layout := VBoxContainer.new()
+    layout.add_theme_constant_override("separation", 10)
+    character_panel.add_child(layout)
+    var heading := Label.new()
+    heading.text = "ESCOLHER PERSONAGEM"
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 17)
+    layout.add_child(heading)
+    var male_button := Button.new()
+    male_button.text = "PERSONAGEM MASCULINO"
+    male_button.custom_minimum_size = Vector2(270, 42)
+    male_button.pressed.connect(func(): _set_character_gender("male"))
+    layout.add_child(male_button)
+    var female_button := Button.new()
+    female_button.text = "PERSONAGEM FEMININO"
+    female_button.custom_minimum_size = Vector2(270, 42)
+    female_button.pressed.connect(func(): _set_character_gender("female"))
+    layout.add_child(female_button)
+    var close_button := Button.new()
+    close_button.text = "FECHAR"
+    close_button.custom_minimum_size = Vector2(270, 36)
+    close_button.pressed.connect(func(): character_panel.visible = false)
+    layout.add_child(close_button)
+
+func _toggle_character_panel() -> void:
+    if is_instance_valid(character_panel):
+        character_panel.visible = not character_panel.visible
+
+func _set_character_gender(value: String) -> void:
+    RPState.set_character_gender(value)
+    if is_instance_valid(player):
+        player.call("refresh_character_model")
+    if is_instance_valid(character_panel):
+        character_panel.visible = false
+    RPState.notification.emit("Personagem atualizado.")
