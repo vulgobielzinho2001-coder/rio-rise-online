@@ -50,7 +50,7 @@ fetch_with_fallback() {
   return 0
 }
 
-fetch_with_fallback asphalt Asphalt002 Asphalt006
+fetch_with_fallback asphalt Asphalt016 Asphalt003 Asphalt022
 fetch_with_fallback concrete Concrete034 Concrete006
 fetch_with_fallback grass Grass001 Grass003
 fetch_with_fallback bricks Bricks001 Bricks002
@@ -59,7 +59,7 @@ fetch_with_fallback bark Bark001 Bark002
 cat > assets/materials/ASSET_CREDITS.txt <<'EOF'
 Visual materials downloaded during CI for Nova Cidade RP.
 Five ambientCG materials are selected under CC0 1.0:
-- Asphalt002: road surface
+- Asphalt016: road surface (rough, non-metallic street finish)
 - Concrete034: sidewalks and concrete structures
 - Grass001: grass and terrain
 - Bricks001: house and favela facade variation
