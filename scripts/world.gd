@@ -945,9 +945,8 @@ func _city_asset(scene_path: String, pos: Vector3, model_scale: float, collision
     collision.position.y = collision_size.y * 0.5
     building.add_child(collision)
 
-func _fit_building_model(model: Node3D, target_size: Vector3, requested_scale: float = 1.0) -> void:
-    # Usa a escala de catálogo do modelo e só reduz quando ultrapassa o lote.
-    # Mantém a proporção 3D sem encolher prédios apenas para preencher um volume de colisão.
+func _get_model_visual_bounds(model: Node3D) -> AABB:
+    # Mede todas as malhas no espaço local do nó raiz, sem depender do tamanho da colisão.
     var combined_bounds := AABB()
     var has_bounds := false
     var pending: Array[Node] = [model]
@@ -963,19 +962,32 @@ func _fit_building_model(model: Node3D, target_size: Vector3, requested_scale: f
                 combined_bounds = combined_bounds.merge(local_bounds)
         for child in current.get_children():
             pending.append(child)
-    if not has_bounds or minf(combined_bounds.size.x, minf(combined_bounds.size.y, combined_bounds.size.z)) <= 0.001:
+    return combined_bounds if has_bounds else AABB()
+
+func _fit_building_model(model: Node3D, target_size: Vector3, requested_scale: float = 1.0) -> void:
+    # IMPORTANTE: target_size serve apenas como referência para colisão/lote.
+    # Nunca usamos o tamanho da colisão para reduzir visualmente o modelo.
+    # A escala explícita do catálogo é preservada para impedir casas, lojas e hospitais minúsculos.
+    var combined_bounds := _get_model_visual_bounds(model)
+    if minf(combined_bounds.size.x, minf(combined_bounds.size.y, combined_bounds.size.z)) <= 0.001:
         push_warning("Não foi possível medir o modelo de construção: " + model.name)
         return
-    var base_scale := maxf(requested_scale, 0.001)
-    var fit_x := target_size.x / (combined_bounds.size.x * base_scale)
-    var fit_y := target_size.y / (combined_bounds.size.y * base_scale)
-    var fit_z := target_size.z / (combined_bounds.size.z * base_scale)
-    var uniform_scale := base_scale * minf(1.0, minf(fit_x, minf(fit_y, fit_z)))
-    model.scale = Vector3.ONE * uniform_scale
+    var preserved_scale := maxf(requested_scale, 0.001)
+    model.scale = Vector3.ONE * preserved_scale
     model.position = Vector3(
-        -combined_bounds.get_center().x * uniform_scale,
-        -combined_bounds.position.y * uniform_scale,
-        -combined_bounds.get_center().z * uniform_scale
+        -combined_bounds.get_center().x * preserved_scale,
+        -combined_bounds.position.y * preserved_scale,
+        -combined_bounds.get_center().z * preserved_scale
+    )
+
+func _building_collision_dimensions(model: Node3D, requested_size: Vector3, requested_scale: float) -> Vector3:
+    # A colisão acompanha a dimensão real do modelo; ela não determina a escala visual.
+    var bounds := _get_model_visual_bounds(model)
+    var scale_value := maxf(requested_scale, 0.001)
+    return Vector3(
+        maxf(requested_size.x, bounds.size.x * scale_value),
+        maxf(requested_size.y, bounds.size.y * scale_value),
+        maxf(requested_size.z, bounds.size.z * scale_value)
     )
 
 
@@ -2102,11 +2114,12 @@ func _regional_asset(parent: Node3D, scene_path: String, pos: Vector3, model_sca
         return
     body.add_child(model)
     _fit_building_model(model, collision_size, model_scale)
+    var actual_collision_size := _building_collision_dimensions(model, collision_size, model_scale)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
-    shape.size = collision_size
+    shape.size = actual_collision_size
     collision.shape = shape
-    collision.position.y = collision_size.y * 0.5
+    collision.position.y = actual_collision_size.y * 0.5
     body.add_child(collision)
 
 func _regional_prop(parent: Node3D, scene_path: String, pos: Vector3, model_scale: float, yaw: float = 0.0) -> void:
