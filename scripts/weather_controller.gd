@@ -32,10 +32,14 @@ var rain_process: ParticleProcessMaterial
 var hail_particles: GPUParticles3D
 var hail_process: ParticleProcessMaterial
 var tornado: MeshInstance3D
+var weather_noise_texture: ImageTexture
+var rain_streak_texture: ImageTexture
+var hail_speckle_texture: ImageTexture
 
 func _ready() -> void:
 	add_to_group("weather_controller")
 	rng.randomize()
+	_build_weather_textures()
 	_build_environment()
 	_build_sky_objects()
 	_build_rain()
@@ -53,6 +57,37 @@ func _process(delta: float) -> void:
 	_update_weather_parameters()
 	_update_lightning(delta)
 	_update_weather_effects(delta)
+
+
+func _build_weather_textures() -> void:
+	# Texturas procedurais pequenas: não dependem de arquivos externos e pesam pouco no APK.
+	weather_noise_texture = _make_noise_image_texture(128, 128, 731, true)
+	rain_streak_texture = _make_streak_image_texture()
+	hail_speckle_texture = _make_noise_image_texture(64, 64, 194, false)
+
+func _make_noise_image_texture(width: int, height: int, seed_value: int, cloudy: bool) -> ImageTexture:
+	var image := Image.create(width, height, false, Image.FORMAT_RGBA8)
+	var random := RandomNumberGenerator.new()
+	random.seed = seed_value
+	for y in range(height):
+		for x in range(width):
+			var wave := (sin(float(x) * 0.13) + cos(float(y) * 0.11) + sin(float(x + y) * 0.07)) / 6.0 + 0.5
+			var grain := random.randf_range(-0.22, 0.22)
+			var value := clampf(wave + grain, 0.0, 1.0)
+			if not cloudy:
+				value = clampf(0.55 + grain * 1.8, 0.0, 1.0)
+			image.set_pixel(x, y, Color(value, value, value, clampf(value * 0.9, 0.08, 0.9)))
+	return ImageTexture.create_from_image(image)
+
+func _make_streak_image_texture() -> ImageTexture:
+	var image := Image.create(16, 64, false, Image.FORMAT_RGBA8)
+	for y in range(64):
+		var edge := minf(float(y) / 8.0, float(63 - y) / 8.0, 1.0)
+		for x in range(16):
+			var across := 1.0 - absf(float(x) - 7.5) / 8.0
+			var alpha := clampf(edge * across * 0.72, 0.0, 0.72)
+			image.set_pixel(x, y, Color(0.78, 0.88, 1.0, alpha))
+	return ImageTexture.create_from_image(image)
 
 func _build_environment() -> void:
 	environment = Environment.new()
@@ -143,7 +178,10 @@ func _build_sky_objects() -> void:
 	funnel_mesh.bottom_radius = 2.5
 	funnel_mesh.height = 105.0
 	var funnel_material := StandardMaterial3D.new()
-	funnel_material.albedo_color = Color(0.34, 0.36, 0.39, 0.42)
+	funnel_material.albedo_color = Color(0.42, 0.45, 0.48, 0.58)
+	funnel_material.albedo_texture = weather_noise_texture
+	funnel_material.uv1_scale = Vector3(2.5, 5.0, 1.0)
+	funnel_material.roughness = 1.0
 	funnel_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	funnel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	tornado = MeshInstance3D.new()
@@ -165,6 +203,13 @@ func _build_rain() -> void:
 	rain_process.scale_max = 1.0
 	var drop_mesh := BoxMesh.new()
 	drop_mesh.size = Vector3(0.035, 1.3, 0.035)
+	var drop_material := StandardMaterial3D.new()
+	drop_material.albedo_color = Color(0.72, 0.82, 0.92, 0.72)
+	drop_material.albedo_texture = rain_streak_texture
+	drop_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	drop_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	drop_material.roughness = 1.0
+	drop_mesh.material = drop_material
 	rain = GPUParticles3D.new()
 	rain.amount = 240
 	rain.lifetime = 1.4
@@ -191,7 +236,9 @@ func _build_hail() -> void:
 	ice_mesh.height = 0.32
 	var ice_material := StandardMaterial3D.new()
 	ice_material.albedo_color = Color(0.82, 0.9, 1.0)
-	ice_material.roughness = 0.28
+	ice_material.albedo_texture = hail_speckle_texture
+	ice_material.roughness = 0.88
+	ice_material.metallic = 0.0
 	hail_particles = GPUParticles3D.new()
 	hail_particles.amount = 130
 	hail_particles.lifetime = 2.0
