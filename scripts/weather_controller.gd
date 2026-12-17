@@ -290,13 +290,20 @@ func _update_clouds(delta: float) -> void:
 			cover = 0.96
 	cloud_material.albedo_color = Color(0.86, 0.89, 0.94, cover)
 	var drift := 2.0 + wind_strength * 0.55
+	var focus := _focus_position()
 	for cloud in clouds:
 		cloud.position.x += wind_direction.x * drift * delta
 		cloud.position.z += wind_direction.z * drift * delta
-		if cloud.position.x > 380.0:
-			cloud.position.x = -380.0
-		elif cloud.position.x < -380.0:
-			cloud.position.x = 380.0
+		# Mantém a cobertura de nuvens sobre a região onde o jogador está,
+		# inclusive quando ele atravessa a avenida entre as duas cidades.
+		if cloud.global_position.x > focus.x + 380.0:
+			cloud.global_position.x = focus.x - 380.0
+		elif cloud.global_position.x < focus.x - 380.0:
+			cloud.global_position.x = focus.x + 380.0
+		if cloud.global_position.z > focus.z + 300.0:
+			cloud.global_position.z = focus.z - 300.0
+		elif cloud.global_position.z < focus.z - 300.0:
+			cloud.global_position.z = focus.z + 300.0
 
 func _update_weather_parameters() -> void:
 	match weather_state:
