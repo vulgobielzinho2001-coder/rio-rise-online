@@ -24,6 +24,9 @@ var rng := RandomNumberGenerator.new()
 var world_environment: WorldEnvironment
 var environment: Environment
 var sky_material: ProceduralSkyMaterial
+var procedural_sky: Sky
+var clear_panorama_sky: Sky
+var cloudy_panorama_sky: Sky
 var sun: DirectionalLight3D
 var moon_light: DirectionalLight3D
 var moon: MeshInstance3D
@@ -110,7 +113,7 @@ func _build_environment() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	environment.ambient_light_energy = 0.62
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var sky := Sky.new()
+	procedural_sky = Sky.new()
 	sky_material = ProceduralSkyMaterial.new()
 	sky_material.sky_top_color = Color(0.20, 0.40, 0.68)
 	sky_material.sky_horizon_color = Color(0.72, 0.79, 0.86)
@@ -133,6 +136,31 @@ func _build_environment() -> void:
 	moon_light.light_energy = 0.0
 	moon_light.shadow_enabled = false
 	add_child(moon_light)
+
+
+func _make_panorama_sky(texture_path: String) -> Sky:
+	if not ResourceLoader.exists(texture_path):
+		return null
+	var panorama := load(texture_path) as Texture2D
+	if panorama == null:
+		return null
+	var material := PanoramaSkyMaterial.new()
+	material.panorama = panorama
+	var sky := Sky.new()
+	sky.sky_material = material
+	return sky
+
+func _select_sky_panorama(daylight: float) -> void:
+	# HDRI panoramas de 1K: céu fotográfico durante o dia; céu procedural à noite.
+	# O modo procedural continua como fallback caso o download/importação falhe.
+	if daylight < 0.34:
+		environment.sky = procedural_sky
+	elif weather_state >= WeatherState.CLOUDY and cloudy_panorama_sky != null:
+		environment.sky = cloudy_panorama_sky
+	elif clear_panorama_sky != null:
+		environment.sky = clear_panorama_sky
+	else:
+		environment.sky = procedural_sky
 
 func _build_sky_objects() -> void:
 	var moon_mesh := SphereMesh.new()
@@ -401,6 +429,7 @@ func _update_day_night() -> void:
 	var time_of_day := fposmod(elapsed / DAY_LENGTH_SECONDS, 1.0)
 	var daylight := maxf(0.0, sin((time_of_day - 0.25) * TAU_VALUE))
 	var night := 1.0 - daylight
+	_select_sky_panorama(daylight)
 	sun.rotation_degrees = Vector3(90.0 - time_of_day * 360.0, -32.0, 0.0)
 	moon_light.rotation_degrees = sun.rotation_degrees + Vector3(180.0, 0.0, 0.0)
 	sun.light_energy = 0.025 + daylight * 1.05
