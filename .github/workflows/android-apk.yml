@@ -1,8 +1,5 @@
 name: Build Android APK
 
-permissions:
-  contents: write
-
 on:
   workflow_dispatch:
   push:
@@ -100,22 +97,6 @@ jobs:
             test -s "assets/materials/${asset}/${asset}_1K-JPG_Color.jpg"
           done
           echo "Materiais PBR baixados e conferidos."
-
-      - name: Install realistic CC0 architectural models
-        run: bash scripts/install_realistic_city_models.sh
-
-      - name: Commit installed architectural models to project branch
-        if: github.ref == 'refs/heads/feature/70km-five-cities-neighborhoods'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/3d/buildings/suburban-house-a.glb assets/3d/city_kit/residencial assets/3d/city_kit/comercial
-          if ! git diff --cached --quiet; then
-            git commit -m "Install realistic CC0 houses, apartments and shops"
-            git push origin HEAD:${GITHUB_REF_NAME}
-          else
-            echo "Os modelos realistas já estão no branch."
-          fi
 
       - name: Import Godot project
         shell: bash
