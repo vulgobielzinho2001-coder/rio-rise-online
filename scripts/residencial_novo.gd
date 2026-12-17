@@ -114,15 +114,25 @@ func _build_house(pos: Vector3, style: int) -> void:
 	# Janelas frontais.
 	for x in [-4.6, 4.6]:
 		_box(root, Vector3(2.4, 1.7, 0.16), Vector3(x, 3.5, 3.66), window_mat)
-	# Muros baixos e jardim frontal.
+	# Algumas casas recebem segundo pavimento e varanda para quebrar a repetição.
+	if posmod(style, 2) == 1:
+		_box(root, Vector3(11.5, 4.0, 7.0), Vector3(0.8, 8.3, -3.0), body_mat)
+		_box(root, Vector3(12.2, 0.55, 7.6), Vector3(0.8, 10.55, -3.0), roof_mat)
+		_box(root, Vector3(7.2, 0.22, 2.0), Vector3(0.8, 6.5, 4.3), concrete)
+		_box(root, Vector3(7.2, 0.9, 0.18), Vector3(0.8, 7.05, 5.2), gate_mat)
+		for x in [-1.8, 3.4]:
+			_box(root, Vector3(1.8, 1.5, 0.16), Vector3(x, 8.8, 0.62), window_mat)
+	# Muros baixos, jardim frontal e entrada de pedestres.
 	_box(root, Vector3(21, 1.0, 0.5), Vector3(0, 0.55, 12.5), wall_mat)
 	_box(root, Vector3(0.5, 1.0, 25), Vector3(-10.5, 0.55, 0), wall_mat)
 	_box(root, Vector3(0.5, 1.0, 25), Vector3(10.5, 0.55, 0), wall_mat)
 	_box(root, Vector3(4.0, 0.16, 3.0), Vector3(6.0, 0.2, 8.3), garden_mat)
+	_box(root, Vector3(1.4, 0.12, 3.2), Vector3(0, 0.18, 11.0), concrete)
 
 func _build_park() -> void:
 	var park := Node3D.new()
-	park.position = Vector3(-BLOCK_SIZE, 0, -BLOCK_SIZE)
+	# A praça ocupa o bloco reservado, dentro da malha urbana e fora do cruzamento.
+	park.position = Vector3(-BLOCK_SIZE * 0.5, 0, -BLOCK_SIZE * 0.5)
 	add_child(park)
 	_box(park, Vector3(76, 0.3, 76), Vector3.ZERO, grass)
 	_box(park, Vector3(8, 0.2, 76), Vector3.ZERO + Vector3(0, 0.22, 0), concrete)
@@ -130,7 +140,13 @@ func _build_park() -> void:
 	for x in [-27.0, 27.0]:
 		for z in [-27.0, 27.0]:
 			_tree(park, Vector3(x, 0, z))
+	# Caminhos e área central de convivência.
+	_box(park, Vector3(4, 0.18, 54), Vector3(0, 0.28, 0), concrete)
+	_box(park, Vector3(54, 0.18, 4), Vector3(0, 0.29, 0), concrete)
+	_box(park, Vector3(12, 0.28, 10), Vector3(0, 0.38, 0), garden_mat)
 	_box(park, Vector3(10, 0.8, 4), Vector3(0, 0.7, 20), _mat(Color(0.42, 0.28, 0.16)))
+	for x in [-15.0, 15.0]:
+		_box(park, Vector3(4.5, 0.55, 1.0), Vector3(x, 0.55, -13), wall_mat)
 
 func _tree(parent: Node3D, pos: Vector3) -> void:
 	var trunk := _mat(Color(0.28, 0.17, 0.1))
