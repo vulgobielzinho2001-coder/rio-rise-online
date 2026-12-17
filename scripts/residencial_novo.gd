@@ -485,15 +485,15 @@ func _build_favela(center: Vector3, district_name: String, base_color: Color) ->
 	var wall := _mat(Color(0.57, 0.53, 0.46))
 	var roof := _mat(Color(0.25, 0.24, 0.22))
 	var glass := _mat(Color(0.12, 0.27, 0.31), 0.25)
-	_apply_pbr(wall, "res://assets/materials/concrete", Vector3(4, 4, 4))
-	_apply_pbr(roof, "res://assets/materials/concrete", Vector3(6, 6, 6))
+	_apply_pbr(wall, "res://assets/materials/favela_plaster", Vector3(3.5, 3.5, 3.5))
+	_apply_pbr(roof, "res://assets/materials/favela_roof", Vector3(5, 5, 5))
 	var colors: Array[StandardMaterial3D] = [
 		_mat(base_color), _mat(Color(0.72, 0.66, 0.53)),
 		_mat(Color(0.56, 0.61, 0.57)), _mat(Color(0.68, 0.54, 0.43)),
 		_mat(Color(0.76, 0.72, 0.61))
 	]
 	for color_index in range(colors.size()):
-		var facade_texture := "res://assets/materials/bricks" if color_index == 0 or color_index == 3 else "res://assets/materials/concrete"
+		var facade_texture := "res://assets/materials/favela_brick" if color_index == 0 or color_index == 3 else "res://assets/materials/favela_plaster"
 		_apply_pbr(colors[color_index], facade_texture, Vector3(2.5, 2.5, 2.5))
 	# Encosta larga com três terraços; alturas graduais criam leitura de morro.
 	_box(area, Vector3(340, 1.2, 270), Vector3(0, 0.1, 0), earth)
