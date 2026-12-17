@@ -82,7 +82,7 @@ jobs:
           mkdir -p assets/materials
           # Todos os materiais abaixo são obrigatórios: o APK não será publicado
           # com chão ou fachadas lisas caso o servidor de texturas falhe.
-          for asset in Road015A Asphalt001 Grass001 Ground003 Plaster001 Bricks104 Concrete024 Wood001 RoofingTiles013A; do
+          for asset in Road015A Asphalt026B Grass001 Ground003 Plaster001 Bricks073C Concrete042A Wood001 RoofingTiles015B; do
             archive="${asset}_1K-JPG.zip"
             echo "Baixando material CC0 1K: ${archive}"
             curl -fL --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 5 --retry-all-errors "https://ambientcg.com/get?file=${archive}" -o "/tmp/${archive}"
@@ -104,7 +104,7 @@ jobs:
           find assets -type f -name "*.blend" -delete
           echo "Materiais PBR obrigatórios instalados:"
           du -sh assets/materials
-          for asset in Road015A Asphalt001 Grass001 Ground003 Plaster001 Bricks104 Concrete024 Wood001 RoofingTiles013A; do
+          for asset in Road015A Asphalt026B Grass001 Ground003 Plaster001 Bricks073C Concrete042A Wood001 RoofingTiles015B; do
             test -s "assets/materials/${asset}/${asset}_1K-JPG_Color.jpg"
           done
 
