@@ -23,7 +23,7 @@ var house_mats: Array[StandardMaterial3D] = []
 func _ready() -> void:
 	_make_materials()
 	_apply_downloaded_pbr_materials()
-	_build_sky_environment()
+	_build_weather_system()
 	_build_ground()
 	_build_roads()
 	_build_blocks()
@@ -34,34 +34,11 @@ func _ready() -> void:
 	_build_connecting_avenue()
 	_spawn_flying_character()
 
-func _build_sky_environment() -> void:
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	var hdri_path := "res://assets/sky/kloppenheim_03_puresky_1k.hdr"
-	if ResourceLoader.exists(hdri_path):
-		var panorama_material := PanoramaSkyMaterial.new()
-		panorama_material.panorama = load(hdri_path) as Texture2D
-		sky.sky_material = panorama_material
-	else:
-		var fallback_sky := ProceduralSkyMaterial.new()
-		fallback_sky.sky_top_color = Color(0.20, 0.40, 0.68)
-		fallback_sky.sky_horizon_color = Color(0.72, 0.79, 0.86)
-		fallback_sky.ground_bottom_color = Color(0.22, 0.24, 0.20)
-		fallback_sky.ground_horizon_color = Color(0.62, 0.65, 0.60)
-		sky.sky_material = fallback_sky
-	environment.sky = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.48
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var world := WorldEnvironment.new()
-	world.environment = environment
-	add_child(world)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
-	sun.light_energy = 0.85
-	sun.shadow_enabled = false
-	add_child(sun)
+func _build_weather_system() -> void:
+	var weather := Node3D.new()
+	weather.name = "WeatherController"
+	weather.set_script(load("res://scripts/weather_controller.gd"))
+	add_child(weather)
 
 
 func _mat(color: Color, roughness := 0.9) -> StandardMaterial3D:
@@ -101,6 +78,14 @@ func _apply_downloaded_pbr_materials() -> void:
 	for i in range(house_mats.size()):
 		var texture_base := "res://assets/materials/bricks" if i == 2 else "res://assets/materials/concrete"
 		_apply_pbr(house_mats[i], texture_base, Vector3(3, 3, 3))
+
+func set_weather_wetness(amount: float) -> void:
+	if asphalt == null:
+		return
+	var wetness: float = clampf(amount, 0.0, 1.0)
+	asphalt.roughness = lerpf(0.92, 0.28, wetness)
+	asphalt.metallic = wetness * 0.12
+
 
 func _apply_pbr(material: StandardMaterial3D, base_path: String, tiling: Vector3) -> void:
 	var color_path := base_path + "_color.jpg"
@@ -395,6 +380,18 @@ func _build_city_streetscape(parent: Node3D) -> void:
 		for stripe in range(5):
 			var z: float = float(offset) - 5.0 + float(stripe) * 2.5
 			_box(parent, Vector3(7.0, 0.035, 1.0), Vector3(-40.0, 0.22, z), stripe_mat)
+
+	# Iluminação noturna econômica: quatro pontos por cidade, sem sombras dinâmicas.
+	for light_x in [-112.0, 112.0]:
+		for light_z in [-112.0, 112.0]:
+			var street_light := OmniLight3D.new()
+			street_light.position = Vector3(light_x, 6.0, light_z)
+			street_light.light_color = Color(1.0, 0.82, 0.62)
+			street_light.light_energy = 0.0
+			street_light.omni_range = 26.0
+			street_light.shadow_enabled = false
+			street_light.add_to_group("weather_street_lights")
+			parent.add_child(street_light)
 
 func trim_material() -> StandardMaterial3D:
 	return _mat(Color(0.78, 0.76, 0.68))
