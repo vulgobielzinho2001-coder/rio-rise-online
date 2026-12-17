@@ -244,9 +244,13 @@ func _build_bottom_bar() -> void:
 		modes.add_child(mode_button)
 		mode_buttons[mode_name] = mode_button
 
-	var play_button := _button(row, "JOGAR  ▶", _enter_map, true, 62)
+	var play_button := _button(row, "TREINO LOCAL", _start_local_training, true, 62)
 	play_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	play_button.custom_minimum_size.x = 220
+	play_button.custom_minimum_size.x = 170
+
+	var online_button := _button(row, "JOGAR ONLINE", _show_online_status, false, 62)
+	online_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	online_button.custom_minimum_size.x = 150
 
 	var extras := VBoxContainer.new()
 	extras.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -308,6 +312,9 @@ func _select_mode(mode_name: String) -> void:
 	selected_mode = mode_name
 	settings["mode"] = mode_name
 	_save_settings()
+	var session := get_parent().get_node_or_null("BattleRoyaleSession")
+	if session != null:
+		session.call("set_mode", mode_name)
 	for key in mode_buttons.keys():
 		var button: Button = mode_buttons[key]
 		button.button_pressed = str(key) == selected_mode
@@ -408,14 +415,39 @@ func _close_page() -> void:
 	page_panel.visible = false
 
 
+func _start_local_training() -> void:
+	var session := get_parent().get_node_or_null("BattleRoyaleSession")
+	if session == null or not bool(session.call("start_local_training")):
+		_show_online_status()
+		return
+	_enter_map()
+
+
+func _show_online_status() -> void:
+	_clear_page()
+	_add_page_text("PARTIDAS ONLINE", 20, Color(0.42, 0.82, 1.0))
+	_add_page_text("O modo escolhido é: " + selected_mode.to_upper(), 15, Color(1.0, 0.78, 0.40))
+	_add_page_text("O VAYRON ROYALE ainda não possui servidor autoritativo, contas conectadas, convites de equipe ou matchmaking implantado.")
+	_add_page_text("Não vamos inventar jogadores, filas ou partidas. Essa etapa exige conectar e testar a infraestrutura online.")
+	_add_page_text("Enquanto isso, TREINO LOCAL abre o mapa existente para testar movimentação e ambiente. O treino não concede pontos competitivos.")
+	var session := get_parent().get_node_or_null("BattleRoyaleSession")
+	if session != null:
+		_add_page_text("STATUS: " + str(session.get("session_status")), 12, Color(0.45, 0.85, 0.68))
+	page_panel.visible = true
+
+
 func _enter_map() -> void:
 	page_panel.visible = false
 	lobby_ui.visible = false
+	reopen_button.text = "VOLTAR AO LOBBY"
 	reopen_button.visible = true
 	_set_game_hud_visible(true)
 
 
 func _open_lobby() -> void:
+	var session := get_parent().get_node_or_null("BattleRoyaleSession")
+	if session != null:
+		session.call("return_to_lobby")
 	lobby_ui.visible = true
 	reopen_button.visible = false
 	_set_game_hud_visible(false)
