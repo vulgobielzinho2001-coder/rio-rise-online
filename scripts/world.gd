@@ -1688,7 +1688,7 @@ func get_clock_text() -> String:
     return "%02d:%02d" % [hours, minutes]
 
 func _make_building_model_materials(root: Node) -> void:
-    # Preserva integralmente cores e texturas originais dos GLBs.
+    # Preserva integralmente cores e texturas originais dos GLBs. Hospital e apartamentos usam mapas PBR incorporados.
     # Não aplica ruído procedural nas fachadas: isso causava o padrão cinza/manchado.
     if root is MeshInstance3D:
         var mesh_instance := root as MeshInstance3D
