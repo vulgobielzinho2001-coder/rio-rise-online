@@ -37,6 +37,7 @@ var hurricane_rings: Array[MeshInstance3D] = []
 var weather_noise_texture: ImageTexture
 var rain_streak_texture: ImageTexture
 var hail_speckle_texture: ImageTexture
+var last_applied_weather_state := -1
 
 func _ready() -> void:
 	add_to_group("weather_controller")
@@ -47,16 +48,22 @@ func _ready() -> void:
 	_build_rain()
 	_build_hail()
 	_update_weather_parameters()
+	last_applied_weather_state = weather_state
+	_update_weather_followers()
 
 func _process(delta: float) -> void:
 	elapsed += delta
 	weather_timer -= delta
 	if automatic_weather_enabled and weather_timer <= 0.0:
 		_choose_weather()
+	wind_direction = Vector3(cos(elapsed * 0.055), 0.0, sin(elapsed * 0.055)).normalized()
 	_update_disaster_damage(delta)
 	_update_day_night()
 	_update_clouds(delta)
-	_update_weather_parameters()
+	if weather_state != last_applied_weather_state:
+		_update_weather_parameters()
+		last_applied_weather_state = weather_state
+	_update_weather_followers()
 	_update_lightning(delta)
 	_update_weather_effects(delta)
 
@@ -372,7 +379,6 @@ func _update_clouds(delta: float) -> void:
 			cover = 0.78
 		WeatherState.STORM, WeatherState.HAIL, WeatherState.HURRICANE, WeatherState.TORNADO:
 			cover = 0.96
-	cloud_material.albedo_color = Color(0.86, 0.89, 0.94, cover)
 	var drift := 2.0 + wind_strength * 0.55
 	var focus := _focus_position()
 	for cloud in clouds:
@@ -405,8 +411,13 @@ func _update_weather_parameters() -> void:
 			wind_strength = 12.0
 		WeatherState.TORNADO:
 			wind_strength = 8.0
-	wind_direction = Vector3(cos(elapsed * 0.055), 0.0, sin(elapsed * 0.055)).normalized()
-	var focus := _focus_position()
+	cloud_material.albedo_color = Color(0.86, 0.89, 0.94, 0.18)
+	var cover := 0.18
+	match weather_state:
+		WeatherState.CLOUDY: cover = 0.62
+		WeatherState.RAIN: cover = 0.78
+		WeatherState.STORM, WeatherState.HAIL, WeatherState.HURRICANE, WeatherState.TORNADO: cover = 0.96
+	cloud_material.albedo_color = Color(0.86, 0.89, 0.94, cover)
 	var rain_amount := 0.0
 	var hail_active := weather_state == WeatherState.HAIL
 	if weather_state == WeatherState.RAIN:
@@ -422,15 +433,10 @@ func _update_weather_parameters() -> void:
 	hail_particles.global_position = focus + Vector3(0.0, 36.0, 0.0)
 	hail_process.direction = Vector3(wind_direction.x * 0.3, -1.0, wind_direction.z * 0.3).normalized()
 	rain.amount = 260 if rain_amount < 0.7 else 420
-	rain_process.direction = Vector3(wind_direction.x * 0.45, -1.0, wind_direction.z * 0.45).normalized()
 	rain_process.initial_velocity_min = 18.0 + rain_amount * 12.0
 	rain_process.initial_velocity_max = 24.0 + rain_amount * 15.0
 	tornado.visible = weather_state == WeatherState.TORNADO
 	hurricane_vortex.visible = weather_state == WeatherState.HURRICANE
-	hurricane_vortex.global_position = focus + Vector3(0.0, 7.0, 0.0)
-	rain.global_position = focus + Vector3(0.0, 32.0, 0.0)
-	if tornado.visible:
-		tornado.global_position = focus + Vector3(0.0, 52.0, 0.0)
 	var wetness := 0.0
 	if weather_state == WeatherState.RAIN:
 		wetness = 0.45
@@ -438,12 +444,24 @@ func _update_weather_parameters() -> void:
 		wetness = 0.75
 	elif weather_state == WeatherState.HURRICANE or weather_state == WeatherState.TORNADO:
 		wetness = 1.0
-	get_parent().call("set_weather_wetness", wetness)
+	if get_parent() != null and get_parent().has_method("set_weather_wetness"):
+		get_parent().call("set_weather_wetness", wetness)
 	var night_factor := 1.0 - maxf(0.0, sin((fposmod(elapsed / DAY_LENGTH_SECONDS, 1.0) - 0.25) * TAU_VALUE))
 	for street_light in get_tree().get_nodes_in_group("weather_street_lights"):
 		var light := street_light as OmniLight3D
 		if light != null:
 			light.light_energy = night_factor * 0.85
+
+func _update_weather_followers() -> void:
+	var focus := _focus_position()
+	rain.global_position = focus + Vector3(0.0, 32.0, 0.0)
+	hail_particles.global_position = focus + Vector3(0.0, 36.0, 0.0)
+	hail_process.direction = Vector3(wind_direction.x * 0.3, -1.0, wind_direction.z * 0.3).normalized()
+	rain_process.direction = Vector3(wind_direction.x * 0.45, -1.0, wind_direction.z * 0.45).normalized()
+	hurricane_vortex.global_position = focus + Vector3(0.0, 7.0, 0.0)
+	if tornado.visible:
+		tornado.global_position = focus + Vector3(0.0, 52.0, 0.0)
+
 
 func _update_lightning(delta: float) -> void:
 	lightning_timer -= delta
