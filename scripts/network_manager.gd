@@ -544,10 +544,22 @@ func _process_economy_action(peer_id: int, action: String, item_id: String, amou
     var position_data: Dictionary = peer_positions.get(peer_id, {})
     var player_position: Vector3 = position_data.get("position", Vector3(9999, 0, 9999))
     if action == "purchase" and RPState.CATALOG.has(item_id):
-        if Vector2(player_position.x, player_position.z).distance_to(Vector2(82.0, 68.0)) > 20.0:
-            message = "Aproxime-se da loja de eletrônicos para comprar."
+        var product: Dictionary = RPState.CATALOG[item_id]
+        var store := str(product.get("store", "electronics"))
+        var store_position := Vector2(82.0, 68.0)
+        var store_radius := 20.0
+        var store_message := "Aproxime-se da loja de eletrônicos para comprar."
+        if store == "dealership":
+            store_position = Vector2(82.0, 130.0)
+            store_radius = 22.0
+            store_message = "Aproxime-se da concessionária para comprar veículos."
+        elif store == "mobility":
+            store_position = Vector2(82.0, 190.0)
+            store_radius = 22.0
+            store_message = "Aproxime-se da loja de motos e mobilidade para comprar."
+        if Vector2(player_position.x, player_position.z).distance_to(store_position) > store_radius:
+            message = store_message
         else:
-            var product: Dictionary = RPState.CATALOG[item_id]
             var price := int(product.get("price", 0))
             if int(items.get(item_id, 0)) >= 999:
                 message = "Você já atingiu o limite desse produto na mochila."
