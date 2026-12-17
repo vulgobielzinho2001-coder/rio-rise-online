@@ -117,10 +117,17 @@ jobs:
           if section not in s:
               raise SystemExit("Seção Android ausente em export_presets.cfg")
           before, after = s.split(section, 1)
-          after = after.replace('keystore/debug=""', f'keystore/debug="{os.environ["RUNNER_TEMP"]}/debug.keystore"')
-          after = after.replace('keystore/debug_user=""', 'keystore/debug_user="androiddebugkey"')
-          after = after.replace('keystore/debug_password=""', 'keystore/debug_password="android"')
-          p.write_text(before + section + after)
+          options = after.splitlines()
+          required = {
+              "keystore/debug": f'"{os.environ["RUNNER_TEMP"]}/debug.keystore"',
+              "keystore/debug_user": '"androiddebugkey"',
+              "keystore/debug_password": '"android"',
+          }
+          for key, value in required.items():
+              prefix = key + "="
+              options = [line for line in options if not line.startswith(prefix)]
+              options.insert(0, prefix + value)
+          p.write_text(before + section + "\\n" + "\\n".join(options))
           PY
           mkdir -p build
           godot --headless --verbose --path . --export-debug "Android" build/RP-debug.apk
