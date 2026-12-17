@@ -453,6 +453,7 @@ func _build_favela(center: Vector3, district_name: String, base_color: Color) ->
 			var w := 10.0 if (col + row) % 3 == 0 else 12.0
 			var h := 6.0 + float((col * 2 + row) % 3)
 			var house := Node3D.new()
+			house.add_to_group("weather_destructible")
 			house.position = Vector3(x, elevation + 0.8, z)
 			area.add_child(house)
 			var body := colors[(col + row) % colors.size()]
@@ -486,6 +487,7 @@ func _build_midrise_neighborhood(parent: Node3D, city_name: String) -> void:
 	for index in range(spots.size()):
 		var building := Node3D.new()
 		building.position = spots[index]
+		building.add_to_group("weather_destructible")
 		parent.add_child(building)
 		var height := float(floor_count) * 3.4
 		var facade: Material = wall_colors[index % wall_colors.size()]
