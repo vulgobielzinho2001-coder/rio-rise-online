@@ -83,8 +83,9 @@ func set_weather_wetness(amount: float) -> void:
 	if asphalt == null:
 		return
 	var wetness: float = clampf(amount, 0.0, 1.0)
-	asphalt.roughness = lerpf(0.92, 0.28, wetness)
-	asphalt.metallic = wetness * 0.12
+	# Asfalto fosco mesmo molhado: evita reflexo plástico/brilho de tela.
+	asphalt.roughness = lerpf(0.98, 0.86, wetness)
+	asphalt.metallic = 0.0
 
 
 func _apply_pbr(material: StandardMaterial3D, base_path: String, tiling: Vector3) -> void:
