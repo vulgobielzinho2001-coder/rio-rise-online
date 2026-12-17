@@ -1,175 +1,308 @@
 extends Node3D
 
 const MATCH_SCENE := "res://scenes/match.tscn"
+const SCREEN_SIZE := Vector2(1280.0, 720.0)
 
 var selected_mode := "SOLO"
 var mode_buttons: Dictionary = {}
+var avatar_root: Node3D
+var avatar_torso: Node3D
+var avatar_arm_left: Node3D
+var avatar_arm_right: Node3D
+var stage_time := 0.0
+var status_text: Label
+
+const COLOR_BG := Color(0.012, 0.022, 0.052)
+const COLOR_PANEL := Color(0.018, 0.035, 0.075, 0.94)
+const COLOR_BLUE := Color(0.08, 0.62, 1.0)
+const COLOR_CYAN := Color(0.12, 0.9, 1.0)
+const COLOR_TEXT := Color(0.91, 0.95, 1.0)
+const COLOR_MUTED := Color(0.52, 0.64, 0.79)
 
 func _ready() -> void:
-	_build_stage()
+	_build_lobby_world()
 	_build_interface()
 
-func _build_stage() -> void:
+func _process(delta: float) -> void:
+	stage_time += delta
+	if avatar_root != null:
+		avatar_root.rotation.y = sin(stage_time * 0.32) * 0.12
+		avatar_root.position.y = 0.18 + sin(stage_time * 1.5) * 0.025
+	if avatar_torso != null:
+		avatar_torso.rotation.z = sin(stage_time * 1.1) * 0.012
+	if avatar_arm_left != null:
+		avatar_arm_left.rotation.z = -0.035 + sin(stage_time * 1.2) * 0.018
+	if avatar_arm_right != null:
+		avatar_arm_right.rotation.z = 0.035 - sin(stage_time * 1.2) * 0.018
+
+func _build_lobby_world() -> void:
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.025, 0.04, 0.09)
-	environment.ambient_light_color = Color(0.55, 0.62, 0.82)
-	environment.ambient_light_energy = 0.75
+	environment.background_color = Color(0.018, 0.035, 0.085)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.43, 0.57, 0.78)
+	environment.ambient_light_energy = 0.82
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.42
+	environment.glow_strength = 0.72
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.08, 0.18, 0.32)
+	environment.fog_density = 0.012
 	world.environment = environment
 	add_child(world)
 
-	var key_light := DirectionalLight3D.new()
-	key_light.rotation_degrees = Vector3(-38.0, -28.0, 0.0)
-	key_light.light_energy = 1.6
-	key_light.shadow_enabled = true
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-32.0, -28.0, 0.0)
+	sun.light_color = Color(0.62, 0.76, 1.0)
+	sun.light_energy = 1.05
+	sun.shadow_enabled = true
+	add_child(sun)
+
+	var key_light := OmniLight3D.new()
+	key_light.position = Vector3(0.0, 4.0, 1.0)
+	key_light.light_color = COLOR_CYAN
+	key_light.light_energy = 2.0
+	key_light.omni_range = 10.0
 	add_child(key_light)
 
-	var fill := OmniLight3D.new()
-	fill.position = Vector3(2.5, 3.0, 3.0)
-	fill.light_color = Color(0.15, 0.55, 1.0)
-	fill.light_energy = 2.2
-	fill.omni_range = 9.0
-	add_child(fill)
-
 	var camera := Camera3D.new()
-	camera.position = Vector3(0.0, 2.25, 8.2)
-	camera.fov = 43.0
+	camera.position = Vector3(0.0, 2.9, 9.7)
+	camera.fov = 42.0
 	add_child(camera)
-	camera.look_at(Vector3(0.0, 1.15, 0.0), Vector3.UP)
+	camera.look_at(Vector3(0.0, 1.55, -0.4), Vector3.UP)
 
-	var floor_mesh := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(30.0, 30.0)
-	floor_mesh.mesh = plane
-	floor_mesh.position.y = -0.08
-	var floor_material := StandardMaterial3D.new()
-	floor_material.albedo_color = Color(0.035, 0.055, 0.105)
-	floor_material.roughness = 0.82
-	floor_mesh.material_override = floor_material
-	add_child(floor_mesh)
+	_build_lobby_floor()
+	_build_skyline()
+	_build_portal_arch()
+	_build_character_preview()
 
-	var stage := MeshInstance3D.new()
-	var stage_mesh := CylinderMesh.new()
-	stage_mesh.top_radius = 1.65
-	stage_mesh.bottom_radius = 1.9
-	stage_mesh.height = 0.22
-	stage.mesh = stage_mesh
-	stage.position = Vector3(0.0, 0.05, 0.0)
-	var stage_material := StandardMaterial3D.new()
-	stage_material.albedo_color = Color(0.055, 0.12, 0.22)
-	stage_material.metallic = 0.48
-	stage_material.roughness = 0.38
-	stage.material_override = stage_material
-	add_child(stage)
+func _build_lobby_floor() -> void:
+	_add_box(Vector3(0.0, -0.22, -2.0), Vector3(48.0, 0.4, 42.0), Color(0.018, 0.035, 0.068), 0.82, 0.18)
+	_add_box(Vector3(0.0, -0.015, -0.2), Vector3(15.0, 0.025, 13.0), Color(0.025, 0.065, 0.105), 0.68, 0.32)
 
-	_create_avatar()
+	var platform := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 2.35
+	cylinder.bottom_radius = 2.55
+	cylinder.height = 0.28
+	cylinder.radial_segments = 64
+	platform.mesh = cylinder
+	platform.position = Vector3(0.0, 0.12, -0.35)
+	platform.material_override = _material(Color(0.035, 0.095, 0.16), 0.48, 0.55)
+	add_child(platform)
 
-func _create_avatar() -> void:
-	var avatar := Node3D.new()
-	avatar.name = "LobbyAvatarPreview"
-	avatar.position = Vector3(0.0, 0.18, 0.0)
-	add_child(avatar)
+	for radius in [2.0, 2.22, 2.48]:
+		var ring_node := MeshInstance3D.new()
+		var ring := TorusMesh.new()
+		ring.inner_radius = radius
+		ring.outer_radius = radius + 0.025
+		ring.rings = 64
+		ring_node.mesh = ring
+		ring_node.position = Vector3(0.0, 0.29 + float(radius - 2.0) * 0.12, -0.35)
+		ring_node.material_override = _glow_material(COLOR_CYAN if radius == 2.22 else COLOR_BLUE, 1.5)
+		add_child(ring_node)
 
-	_add_avatar_part(avatar, CapsuleMesh.new(), Vector3(0.0, 1.02, 0.0), Vector3(0.62, 0.9, 0.38), Color(0.12, 0.42, 0.78))
-	_add_avatar_part(avatar, SphereMesh.new(), Vector3(0.0, 1.78, 0.0), Vector3(0.42, 0.42, 0.42), Color(0.72, 0.53, 0.39))
-	_add_avatar_part(avatar, CapsuleMesh.new(), Vector3(-0.22, 0.28, 0.0), Vector3(0.22, 0.68, 0.25), Color(0.055, 0.075, 0.12))
-	_add_avatar_part(avatar, CapsuleMesh.new(), Vector3(0.22, 0.28, 0.0), Vector3(0.22, 0.68, 0.25), Color(0.055, 0.075, 0.12))
-	_add_avatar_part(avatar, CapsuleMesh.new(), Vector3(-0.43, 1.04, 0.0), Vector3(0.2, 0.68, 0.22), Color(0.72, 0.53, 0.39))
-	_add_avatar_part(avatar, CapsuleMesh.new(), Vector3(0.43, 1.04, 0.0), Vector3(0.2, 0.68, 0.22), Color(0.72, 0.53, 0.39))
+	for i in range(18):
+		var x := -8.0 + float(i) * 0.94
+		_add_box(Vector3(x, 0.006, 4.0), Vector3(0.018, 0.012, 6.5), Color(0.04, 0.22, 0.34), 0.8, 0.15)
 
-func _add_avatar_part(parent: Node3D, mesh: Mesh, at: Vector3, scale_value: Vector3, tint: Color) -> void:
-	var part := MeshInstance3D.new()
-	part.mesh = mesh
-	part.position = at
-	part.scale = scale_value
-	var material := StandardMaterial3D.new()
-	material.albedo_color = tint
-	material.roughness = 0.62
-	part.material_override = material
-	parent.add_child(part)
+	for i in range(13):
+		var z := -5.0 + float(i) * 0.72
+		_add_box(Vector3(-6.5, 0.008, z), Vector3(3.0, 0.012, 0.014), Color(0.035, 0.16, 0.27), 0.8, 0.1)
+		_add_box(Vector3(6.5, 0.008, z), Vector3(3.0, 0.012, 0.014), Color(0.035, 0.16, 0.27), 0.8, 0.1)
+
+func _build_skyline() -> void:
+	var palette: Array[Color] = [
+		Color(0.025, 0.055, 0.105),
+		Color(0.035, 0.075, 0.13),
+		Color(0.045, 0.09, 0.15),
+		Color(0.025, 0.065, 0.12)
+	]
+	for i in range(28):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := side * (5.8 + float(i % 7) * 1.25)
+		var z := -9.0 - float(i % 5) * 2.1
+		var height := 3.5 + float((i * 7) % 9) * 0.72
+		var width := 0.75 + float(i % 3) * 0.42
+		var building := _add_box(Vector3(x, height * 0.5 - 0.1, z), Vector3(width, height, 0.75 + float(i % 4) * 0.3), palette[i % palette.size()], 0.92, 0.12)
+		building.name = "LobbySkylineBuilding"
+		for floor_index in range(1, 4):
+			var window_y := 0.4 + float(floor_index) * height / 4.0
+			_add_box(Vector3(x, window_y, z + 0.39), Vector3(width * 0.58, 0.045, 0.018), Color(0.08, 0.32, 0.5), 0.38, 0.5)
+
+	for side in [-1.0, 1.0]:
+		var pillar := _add_box(Vector3(side * 4.4, 2.25, -2.8), Vector3(0.18, 4.5, 0.22), Color(0.035, 0.12, 0.2), 0.42, 0.5)
+		pillar.name = "NeonLobbyPillar"
+		var light_strip := _add_box(Vector3(side * 4.4, 2.25, -2.67), Vector3(0.035, 4.0, 0.025), COLOR_CYAN, 0.3, 0.4)
+		light_strip.material_override = _glow_material(COLOR_CYAN, 1.3)
+
+func _build_portal_arch() -> void:
+	for side in [-1.0, 1.0]:
+		var post := _add_box(Vector3(side * 2.8, 2.0, -3.8), Vector3(0.16, 4.0, 0.18), Color(0.035, 0.09, 0.17), 0.42, 0.65)
+		post.material_override = _material(Color(0.035, 0.09, 0.17), 0.42, 0.65)
+	var top := _add_box(Vector3(0.0, 4.0, -3.8), Vector3(5.75, 0.18, 0.2), Color(0.035, 0.09, 0.17), 0.42, 0.65)
+	top.name = "PortalArchTop"
+	for x in [-2.8, 2.8]:
+		var strip := _add_box(Vector3(x, 2.0, -3.68), Vector3(0.045, 3.7, 0.035), COLOR_BLUE, 0.3, 0.4)
+		strip.material_override = _glow_material(COLOR_BLUE, 2.0)
+	var top_strip := _add_box(Vector3(0.0, 4.0, -3.67), Vector3(5.6, 0.04, 0.035), COLOR_CYAN, 0.3, 0.4)
+	top_strip.material_override = _glow_material(COLOR_CYAN, 1.8)
+
+func _build_character_preview() -> void:
+	avatar_root = Node3D.new()
+	avatar_root.name = "LobbyCharacterPreview"
+	avatar_root.position = Vector3(0.0, 0.18, -0.35)
+	add_child(avatar_root)
+
+	# Character preview is a lightweight temporary mesh; the rigged character pack is planned for replacement.
+	var leg_left := _add_capsule(avatar_root, Vector3(-0.22, 0.48, 0.0), Vector3(0.19, 0.55, 0.2), Color(0.035, 0.055, 0.09))
+	var leg_right := _add_capsule(avatar_root, Vector3(0.22, 0.48, 0.0), Vector3(0.19, 0.55, 0.2), Color(0.035, 0.055, 0.09))
+	_add_box_to(avatar_root, Vector3(-0.22, 0.12, 0.08), Vector3(0.25, 0.18, 0.42), Color(0.018, 0.025, 0.04))
+	_add_box_to(avatar_root, Vector3(0.22, 0.12, 0.08), Vector3(0.25, 0.18, 0.42), Color(0.018, 0.025, 0.04))
+
+	avatar_torso = Node3D.new()
+	avatar_torso.position = Vector3(0.0, 1.15, 0.0)
+	avatar_root.add_child(avatar_torso)
+	_add_capsule(avatar_torso, Vector3(0.0, 0.0, 0.0), Vector3(0.56, 0.68, 0.34), Color(0.045, 0.22, 0.39))
+	_add_box_to(avatar_torso, Vector3(0.0, 0.04, 0.29), Vector3(0.32, 0.38, 0.035), Color(0.07, 0.42, 0.66))
+	_add_box_to(avatar_torso, Vector3(0.0, -0.35, 0.0), Vector3(0.58, 0.13, 0.37), Color(0.035, 0.06, 0.1))
+	_add_capsule(avatar_torso, Vector3(0.0, 0.53, 0.0), Vector3(0.16, 0.2, 0.16), Color(0.55, 0.36, 0.26))
+	_add_sphere(avatar_torso, Vector3(0.0, 0.88, 0.0), Vector3(0.31, 0.36, 0.29), Color(0.66, 0.46, 0.34))
+	_add_sphere(avatar_torso, Vector3(0.0, 1.08, -0.01), Vector3(0.32, 0.16, 0.3), Color(0.035, 0.045, 0.065))
+	_add_box_to(avatar_torso, Vector3(0.0, 0.83, 0.27), Vector3(0.2, 0.035, 0.018), Color(0.12, 0.17, 0.22))
+
+	avatar_arm_left = Node3D.new()
+	avatar_arm_left.position = Vector3(-0.39, 0.38, 0.0)
+	avatar_torso.add_child(avatar_arm_left)
+	_add_capsule(avatar_arm_left, Vector3(-0.08, -0.2, 0.0), Vector3(0.18, 0.43, 0.18), Color(0.045, 0.2, 0.36))
+	_add_capsule(avatar_arm_left, Vector3(-0.1, -0.62, 0.015), Vector3(0.145, 0.35, 0.15), Color(0.58, 0.39, 0.29))
+	_add_box_to(avatar_arm_left, Vector3(-0.1, -0.43, 0.14), Vector3(0.22, 0.1, 0.035), Color(0.06, 0.38, 0.56))
+
+	avatar_arm_right = Node3D.new()
+	avatar_arm_right.position = Vector3(0.39, 0.38, 0.0)
+	avatar_torso.add_child(avatar_arm_right)
+	_add_capsule(avatar_arm_right, Vector3(0.08, -0.2, 0.0), Vector3(0.18, 0.43, 0.18), Color(0.045, 0.2, 0.36))
+	_add_capsule(avatar_arm_right, Vector3(0.1, -0.62, 0.015), Vector3(0.145, 0.35, 0.15), Color(0.58, 0.39, 0.29))
+	_add_box_to(avatar_arm_right, Vector3(0.1, -0.43, 0.14), Vector3(0.22, 0.1, 0.035), Color(0.06, 0.38, 0.56))
+
+	_add_box_to(avatar_root, Vector3(0.0, 1.9, -0.01), Vector3(0.4, 0.07, 0.35), Color(0.035, 0.045, 0.065))
+	_add_box_to(avatar_root, Vector3(0.0, 1.48, -0.22), Vector3(0.48, 0.52, 0.12), Color(0.08, 0.12, 0.18))
 
 func _build_interface() -> void:
 	var layer := CanvasLayer.new()
+	layer.layer = 2
 	add_child(layer)
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	layer.add_child(root)
 
-	_panel(root, Vector2(0, 0), Vector2(1280, 76), Color(0.018, 0.028, 0.065, 0.94))
-	_label(root, "VAYRON", Vector2(30, 13), Vector2(190, 32), 27, Color(0.95, 0.97, 1.0), true)
-	_label(root, "ROYALE", Vector2(31, 43), Vector2(150, 18), 13, Color(0.18, 0.72, 1.0), true)
-	_label(root, "JOGADOR  |  NÍVEL 1", Vector2(245, 23), Vector2(230, 28), 17, Color(0.8, 0.86, 0.98))
-	_label(root, "0 COINS", Vector2(1000, 24), Vector2(105, 28), 16, Color(0.98, 0.82, 0.35), true)
-	_label(root, "0 CRISTAIS", Vector2(1110, 24), Vector2(145, 28), 16, Color(0.35, 0.82, 1.0), true)
+	# Header
+	_panel(root, Rect2(0, 0, 1280, 76), Color(0.012, 0.022, 0.05, 0.96), Color(0.1, 0.34, 0.55, 0.8))
+	_label(root, "VAYRON", Rect2(28, 9, 190, 36), 28, COLOR_TEXT, true)
+	_label(root, "ROYALE", Rect2(31, 43, 150, 20), 13, COLOR_CYAN, true)
+	_label(root, "TEMPORADA 01", Rect2(235, 25, 170, 26), 15, COLOR_MUTED, true)
+	_label(root, "NÍVEL 01", Rect2(430, 25, 120, 26), 15, COLOR_TEXT, true)
+	_label(root, "0", Rect2(1035, 23, 48, 28), 18, Color(1.0, 0.82, 0.36), true)
+	_label(root, "MOEDAS", Rect2(1080, 26, 82, 22), 12, COLOR_MUTED, true)
+	_label(root, "0", Rect2(1170, 23, 30, 28), 18, COLOR_CYAN, true)
+	_label(root, "GEMAS", Rect2(1200, 26, 65, 22), 12, COLOR_MUTED, true)
 
-	_panel(root, Vector2(28, 112), Vector2(205, 300), Color(0.025, 0.045, 0.09, 0.88))
-	_label(root, "CENTRAL", Vector2(48, 132), Vector2(150, 24), 17, Color(0.35, 0.78, 1.0), true)
-	_label(root, "PERSONAGEM", Vector2(48, 184), Vector2(160, 25), 15, Color.WHITE)
-	_label(root, "COFRE", Vector2(48, 228), Vector2(150, 25), 15, Color(0.72, 0.79, 0.91))
-	_label(root, "PASSE", Vector2(48, 272), Vector2(150, 25), 15, Color(0.72, 0.79, 0.91))
-	_label(root, "MISSÕES", Vector2(48, 316), Vector2(150, 25), 15, Color(0.72, 0.79, 0.91))
-	_label(root, "TEMPORADA 01", Vector2(48, 365), Vector2(160, 22), 13, Color(0.25, 0.7, 1.0), true)
+	# Left navigation
+	_panel(root, Rect2(24, 104, 212, 328), COLOR_PANEL, Color(0.08, 0.28, 0.48, 0.7))
+	_label(root, "MENU PRINCIPAL", Rect2(43, 122, 175, 24), 14, COLOR_CYAN, true)
+	_nav_item(root, "⌂", "INÍCIO", 168, true)
+	_nav_item(root, "◈", "PERSONAGEM", 218, false)
+	_nav_item(root, "▣", "COFRE", 268, false)
+	_nav_item(root, "★", "PASSE DE BATALHA", 318, false)
+	_nav_item(root, "◎", "MISSÕES", 368, false)
+	_label(root, "CONTA LOCAL", Rect2(43, 404, 160, 18), 11, Color(0.38, 0.78, 0.63), true)
 
-	_panel(root, Vector2(1010, 112), Vector2(242, 300), Color(0.025, 0.045, 0.09, 0.88))
-	_label(root, "DESTAQUE", Vector2(1032, 132), Vector2(190, 25), 17, Color(0.35, 0.78, 1.0), true)
-	_label(root, "NOVA TEMPORADA", Vector2(1032, 190), Vector2(205, 26), 16, Color.WHITE, true)
-	_label(root, "Prepare sua equipe.\nEntre na arena.\nSeja o último a ficar.", Vector2(1032, 229), Vector2(205, 100), 15, Color(0.72, 0.8, 0.94))
-	_label(root, "TREINO LOCAL DISPONÍVEL", Vector2(1032, 360), Vector2(205, 30), 12, Color(0.35, 0.9, 0.65), true)
+	# Character identity panel
+	_label(root, "SEU OPERADOR", Rect2(490, 96, 300, 24), 13, COLOR_CYAN, true)
+	_label(root, "VANGUARDA", Rect2(490, 121, 300, 42), 28, COLOR_TEXT, true)
+	_label(root, "PERSONAGEM DE TESTE", Rect2(490, 161, 260, 20), 12, COLOR_MUTED, true)
+	_panel(root, Rect2(490, 188, 286, 36), Color(0.02, 0.07, 0.13, 0.88), Color(0.1, 0.42, 0.64, 0.65))
+	_label(root, "VISUAL PROVISÓRIO  •  MODELO 3D", Rect2(503, 198, 260, 18), 11, COLOR_MUTED, true)
 
-	_panel(root, Vector2(260, 505), Vector2(760, 183), Color(0.018, 0.03, 0.075, 0.94))
-	_label(root, "SELECIONE O MODO", Vector2(286, 520), Vector2(260, 25), 16, Color(0.82, 0.88, 1.0), true)
-	_add_mode_button(root, "SOLO", Vector2(286, 560), Vector2(150, 48))
-	_add_mode_button(root, "DUPLA", Vector2(450, 560), Vector2(150, 48))
-	_add_mode_button(root, "SQUAD", Vector2(614, 560), Vector2(150, 48))
+	# Right event panel
+	_panel(root, Rect2(1000, 106, 252, 304), COLOR_PANEL, Color(0.08, 0.28, 0.48, 0.7))
+	_label(root, "DESTAQUE", Rect2(1020, 126, 200, 24), 15, COLOR_CYAN, true)
+	_panel(root, Rect2(1018, 164, 216, 112), Color(0.035, 0.12, 0.2), Color(0.13, 0.48, 0.68, 0.75))
+	_label(root, "A ARENA", Rect2(1033, 180, 180, 28), 20, COLOR_TEXT, true)
+	_label(root, "Uma nova disputa\\ncomeça aqui.", Rect2(1033, 215, 180, 48), 14, COLOR_MUTED)
+	_label(root, "MODO DE TREINO", Rect2(1020, 296, 190, 22), 13, Color(0.36, 0.88, 0.67), true)
+	_label(root, "Partida local para testar\\na movimentação e o mapa.", Rect2(1020, 324, 210, 48), 13, COLOR_MUTED)
+
+	# Match selection dock
+	_panel(root, Rect2(260, 520, 720, 174), Color(0.012, 0.024, 0.055, 0.97), Color(0.1, 0.38, 0.62, 0.9))
+	_label(root, "ESCOLHA SUA FILA", Rect2(284, 535, 240, 24), 15, COLOR_TEXT, true)
+	_label(root, "SELECIONE COMO QUER JOGAR", Rect2(284, 560, 260, 18), 11, COLOR_MUTED)
+	_add_mode_button(root, "SOLO", Rect2(284, 590, 132, 52))
+	_add_mode_button(root, "DUPLA", Rect2(426, 590, 132, 52))
+	_add_mode_button(root, "SQUAD", Rect2(568, 590, 132, 52))
 	_refresh_mode_buttons()
-	_button(root, "JOGAR TREINO", Vector2(790, 552), Vector2(205, 62), Color(0.08, 0.58, 0.95), _start_training)
-	_label(root, "ONLINE: AINDA NÃO DISPONÍVEL  •  SEM FALSOS JOGADORES", Vector2(286, 638), Vector2(680, 22), 12, Color(0.56, 0.66, 0.82))
+	_button(root, "JOGAR TREINO", Rect2(728, 584, 225, 64), COLOR_BLUE, _start_training)
+	_label(root, "ONLINE AINDA NÃO DISPONÍVEL", Rect2(284, 658, 420, 18), 11, Color(0.94, 0.72, 0.34), true)
+	_label(root, "VERSÃO DE DESENVOLVIMENTO", Rect2(1000, 674, 252, 18), 10, Color(0.42, 0.53, 0.68), true)
 
-	_label(root, "AVATAR DE PRÉVIA", Vector2(505, 90), Vector2(270, 24), 13, Color(0.46, 0.67, 0.9), true)
+	# Minimal stage guidance
+	status_text = _label(root, "AGUARDANDO JOGADOR", Rect2(495, 470, 300, 22), 12, Color(0.54, 0.75, 0.92), true)
+	status_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-func _panel(parent: Control, at: Vector2, dimensions: Vector2, tint: Color) -> void:
+func _nav_item(parent: Control, symbol: String, caption: String, y: float, active: bool) -> void:
+	if active:
+		_panel(parent, Rect2(36, y - 5, 188, 38), Color(0.04, 0.22, 0.36, 0.92), Color(0.12, 0.65, 0.9, 0.9))
+	_label(parent, symbol, Rect2(48, y, 28, 24), 18, COLOR_CYAN if active else COLOR_MUTED, true)
+	_label(parent, caption, Rect2(82, y + 2, 140, 22), 13, COLOR_TEXT if active else COLOR_MUTED, true)
+
+func _panel(parent: Control, rect: Rect2, tint: Color, outline: Color) -> Panel:
 	var panel := Panel.new()
-	panel.position = at
-	panel.size = dimensions
+	panel.position = rect.position
+	panel.size = rect.size
 	var style := StyleBoxFlat.new()
 	style.bg_color = tint
-	style.corner_radius_top_left = 12
-	style.corner_radius_top_right = 12
-	style.corner_radius_bottom_left = 12
-	style.corner_radius_bottom_right = 12
-	style.border_color = Color(0.12, 0.32, 0.55, 0.65)
+	style.border_color = outline
 	style.set_border_width_all(1)
+	style.corner_radius_top_left = 10
+	style.corner_radius_top_right = 10
+	style.corner_radius_bottom_left = 10
+	style.corner_radius_bottom_right = 10
 	panel.add_theme_stylebox_override("panel", style)
 	parent.add_child(panel)
+	return panel
 
-func _label(parent: Control, value: String, at: Vector2, dimensions: Vector2, font_size: int, tint: Color, bold := false) -> Label:
+func _label(parent: Control, value: String, rect: Rect2, font_size: int, tint: Color, bold := false) -> Label:
 	var item := Label.new()
 	item.text = value
-	item.position = at
-	item.size = dimensions
+	item.position = rect.position
+	item.size = rect.size
 	item.add_theme_font_size_override("font_size", font_size)
 	item.add_theme_color_override("font_color", tint)
 	if bold:
-		item.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
+		item.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 		item.add_theme_constant_override("shadow_offset_x", 1)
 		item.add_theme_constant_override("shadow_offset_y", 1)
 	parent.add_child(item)
 	return item
 
-func _button(parent: Control, caption: String, at: Vector2, dimensions: Vector2, tint: Color, callback: Callable) -> Button:
+func _button(parent: Control, caption: String, rect: Rect2, tint: Color, callback: Callable) -> Button:
 	var item := Button.new()
 	item.text = caption
-	item.position = at
-	item.size = dimensions
+	item.position = rect.position
+	item.size = rect.size
 	item.add_theme_font_size_override("font_size", 17)
 	item.add_theme_color_override("font_color", Color.WHITE)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = tint
-	normal.corner_radius_top_left = 10
-	normal.corner_radius_top_right = 10
-	normal.corner_radius_bottom_left = 10
-	normal.corner_radius_bottom_right = 10
+	normal.corner_radius_top_left = 9
+	normal.corner_radius_top_right = 9
+	normal.corner_radius_bottom_left = 9
+	normal.corner_radius_bottom_right = 9
+	normal.border_color = tint.lightened(0.28)
+	normal.set_border_width_all(1)
 	item.add_theme_stylebox_override("normal", normal)
 	var hover := normal.duplicate()
 	hover.bg_color = tint.lightened(0.16)
@@ -179,8 +312,8 @@ func _button(parent: Control, caption: String, at: Vector2, dimensions: Vector2,
 	parent.add_child(item)
 	return item
 
-func _add_mode_button(parent: Control, mode: String, at: Vector2, dimensions: Vector2) -> void:
-	mode_buttons[mode] = _button(parent, mode, at, dimensions, Color(0.075, 0.12, 0.2), _select_mode.bind(mode))
+func _add_mode_button(parent: Control, mode: String, rect: Rect2) -> void:
+	mode_buttons[mode] = _button(parent, mode, rect, Color(0.045, 0.095, 0.16), _select_mode.bind(mode))
 
 func _select_mode(mode: String) -> void:
 	selected_mode = mode
@@ -190,15 +323,74 @@ func _refresh_mode_buttons() -> void:
 	for mode in mode_buttons:
 		var item: Button = mode_buttons[mode]
 		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.08, 0.48, 0.76) if mode == selected_mode else Color(0.075, 0.12, 0.2)
-		style.corner_radius_top_left = 9
-		style.corner_radius_top_right = 9
-		style.corner_radius_bottom_left = 9
-		style.corner_radius_bottom_right = 9
+		style.bg_color = Color(0.035, 0.38, 0.62) if mode == selected_mode else Color(0.045, 0.095, 0.16)
+		style.border_color = COLOR_CYAN if mode == selected_mode else Color(0.12, 0.25, 0.38)
+		style.set_border_width_all(1)
+		style.corner_radius_top_left = 8
+		style.corner_radius_top_right = 8
+		style.corner_radius_bottom_left = 8
+		style.corner_radius_bottom_right = 8
 		item.add_theme_stylebox_override("normal", style)
 
 func _start_training() -> void:
 	var session := {"mode": selected_mode, "session_type": "LOCAL_TRAINING"}
-	var tree := get_tree()
-	tree.set_meta("vayron_session", session)
-	tree.change_scene_to_file(MATCH_SCENE)
+	get_tree().set_meta("vayron_session", session)
+	get_tree().change_scene_to_file(MATCH_SCENE)
+
+func _add_box(at: Vector3, dimensions: Vector3, tint: Color, roughness := 0.7, metallic := 0.0) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	item.mesh = mesh
+	item.position = at
+	item.material_override = _material(tint, roughness, metallic)
+	add_child(item)
+	return item
+
+func _add_box_to(parent: Node3D, at: Vector3, dimensions: Vector3, tint: Color) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	item.mesh = mesh
+	item.position = at
+	item.material_override = _material(tint, 0.62, 0.12)
+	parent.add_child(item)
+	return item
+
+func _add_capsule(parent: Node3D, at: Vector3, dimensions: Vector3, tint: Color) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.8
+	item.mesh = mesh
+	item.position = at
+	item.scale = dimensions
+	item.material_override = _material(tint, 0.58, 0.08)
+	parent.add_child(item)
+	return item
+
+func _add_sphere(parent: Node3D, at: Vector3, dimensions: Vector3, tint: Color) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	item.mesh = mesh
+	item.position = at
+	item.scale = dimensions
+	item.material_override = _material(tint, 0.58, 0.05)
+	parent.add_child(item)
+	return item
+
+func _material(tint: Color, roughness: float, metallic: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = roughness
+	material.metallic = metallic
+	return material
+
+func _glow_material(tint: Color, strength: float) -> StandardMaterial3D:
+	var material := _material(tint, 0.35, 0.2)
+	material.emission_enabled = true
+	material.emission = tint
+	material.emission_energy_multiplier = strength
+	return material
