@@ -13,6 +13,8 @@ var joystick_active := false
 var joystick_touch := -1
 var joystick_radius := 76.0
 var minimap: Control
+var full_map_overlay: Control
+var full_map_view: Control
 var career_panel: PanelContainer
 var career_stats_label: Label
 var daily_reward_button: Button
@@ -823,8 +825,56 @@ func _phone_close() -> void:
 
 func _phone_open_map() -> void:
     _phone_close()
-    if is_instance_valid(minimap):
-        minimap.visible = not minimap.visible
+    _toggle_full_map(true)
+
+func _toggle_full_map(show_map: bool = true) -> void:
+    if show_map:
+        if is_instance_valid(minimap):
+            minimap.visible = false
+        if not is_instance_valid(full_map_overlay):
+            full_map_overlay = Control.new()
+            full_map_overlay.name = "FullWorldMap"
+            full_map_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+            full_map_overlay.z_index = 300
+            add_child(full_map_overlay)
+            full_map_view = Control.new()
+            full_map_view.name = "FullMapCanvas"
+            full_map_view.set_script(load("res://scripts/minimap.gd"))
+            full_map_view.set("full_map_mode", true)
+            full_map_view.set("player", player)
+            full_map_view.set("world", world)
+            full_map_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+            full_map_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+            full_map_overlay.add_child(full_map_view)
+            var controls := HBoxContainer.new()
+            controls.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+            controls.position = Vector2(-300, 16)
+            controls.size = Vector2(286, 52)
+            controls.add_theme_constant_override("separation", 6)
+            full_map_overlay.add_child(controls)
+            var zoom_in_button := Button.new()
+            zoom_in_button.text = "+"
+            zoom_in_button.custom_minimum_size = Vector2(52, 48)
+            zoom_in_button.pressed.connect(func(): full_map_view.call("zoom_in"))
+            controls.add_child(zoom_in_button)
+            var zoom_out_button := Button.new()
+            zoom_out_button.text = "−"
+            zoom_out_button.custom_minimum_size = Vector2(52, 48)
+            zoom_out_button.pressed.connect(func(): full_map_view.call("zoom_out"))
+            controls.add_child(zoom_out_button)
+            var locate_button := Button.new()
+            locate_button.text = "MINHA POSIÇÃO"
+            locate_button.custom_minimum_size = Vector2(112, 48)
+            locate_button.pressed.connect(func(): full_map_view.call("center_on_player"))
+            controls.add_child(locate_button)
+            var close_button := Button.new()
+            close_button.text = "FECHAR"
+            close_button.custom_minimum_size = Vector2(70, 48)
+            close_button.pressed.connect(func(): _toggle_full_map(false))
+            controls.add_child(close_button)
+        full_map_overlay.visible = true
+    elif is_instance_valid(full_map_overlay):
+        full_map_overlay.visible = false
 
 func _phone_open_career() -> void:
     _phone_close()
@@ -884,10 +934,10 @@ func _build_navigation(root: Control) -> void:
     layout.add_child(clear_button)
 
     var map_button := Button.new()
-    map_button.text = "MOSTRAR / OCULTAR MINIMAPA"
+    map_button.text = "ABRIR MAPA COMPLETO"
     map_button.pressed.connect(func():
-        if is_instance_valid(minimap):
-            minimap.visible = not minimap.visible
+        navigation_panel.visible = false
+        _toggle_full_map(true)
     )
     layout.add_child(map_button)
 
