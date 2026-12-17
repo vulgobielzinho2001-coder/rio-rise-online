@@ -76,28 +76,33 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
-      - name: Download CC0 PBR materials (ambientCG 1K JPG)
-        continue-on-error: true
+      - name: Install required CC0 PBR materials (1K JPG)
         run: |
           set -euo pipefail
           mkdir -p assets/materials
-          for asset in Road015A Asphalt001 Grass001 Ground003 Plaster001; do
+          # Todos os materiais abaixo são obrigatórios: o APK não será publicado
+          # com chão ou fachadas lisas caso o servidor de texturas falhe.
+          for asset in Road015A Asphalt001 Grass001 Ground003 Plaster001 Bricks104 Concrete024 Wood001 RoofingTiles013A; do
             archive="${asset}_1K-JPG.zip"
-            echo "Baixando material CC0: ${archive}"
-            curl -fL --connect-timeout 10 --max-time 45 --retry 1 --retry-delay 2 "https://ambientcg.com/get?file=${archive}" -o "/tmp/${archive}"
+            echo "Baixando material CC0 1K: ${archive}"
+            curl -fL --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 5 --retry-all-errors "https://ambientcg.com/get?file=${archive}" -o "/tmp/${archive}"
             mkdir -p "assets/materials/${asset}"
             unzip -oq "/tmp/${archive}" -d "assets/materials/${asset}"
-            # Flatten the maps because the runtime loads them from this exact folder.
             for map in Color NormalGL Roughness AmbientOcclusion; do
               source="$(find "assets/materials/${asset}" -type f -name "${asset}_1K-JPG_${map}.jpg" -print -quit)"
-              if [ -n "$source" ] && [ "$source" != "assets/materials/${asset}/${asset}_1K-JPG_${map}.jpg" ]; then cp "$source" "assets/materials/${asset}/"; fi
+              if [ -n "$source" ] && [ "$source" != "assets/materials/${asset}/${asset}_1K-JPG_${map}.jpg" ]; then
+                cp "$source" "assets/materials/${asset}/"
+              fi
             done
-          # Remover fontes auxiliares que fazem o importador tentar abrir Blender.
-          find assets/materials -type f \( -name "*.blend" -o -name "*.tres" -o -name "*.png" \) -delete
-          find assets -type f -name "*.blend" -delete
             test -s "assets/materials/${asset}/${asset}_1K-JPG_Color.jpg"
           done
-          echo "Tentativa de download PBR concluída; o jogo usa materiais de fallback se o servidor externo estiver indisponível."
+          find assets/materials -type f \( -name "*.blend" -o -name "*.tres" -o -name "*.png" \) -delete
+          find assets -type f -name "*.blend" -delete
+          echo "Materiais PBR obrigatórios instalados:"
+          du -sh assets/materials
+          for asset in Road015A Asphalt001 Grass001 Ground003 Plaster001 Bricks104 Concrete024 Wood001 RoofingTiles013A; do
+            test -s "assets/materials/${asset}/${asset}_1K-JPG_Color.jpg"
+          done
 
       - name: Import Godot project
         shell: bash
