@@ -284,7 +284,7 @@ func _update_clouds(delta: float) -> void:
 			cover = 0.62
 		WeatherState.RAIN:
 			cover = 0.78
-		WeatherState.STORM, WeatherState.HURRICANE, WeatherState.TORNADO:
+		WeatherState.STORM, WeatherState.HAIL, WeatherState.HURRICANE, WeatherState.TORNADO:
 			cover = 0.96
 	cloud_material.albedo_color = Color(0.86, 0.89, 0.94, cover)
 	var drift := 2.0 + wind_strength * 0.55
@@ -306,6 +306,8 @@ func _update_weather_parameters() -> void:
 			wind_strength = 3.0
 		WeatherState.STORM:
 			wind_strength = 7.0
+		WeatherState.HAIL:
+			wind_strength = 5.0
 		WeatherState.HURRICANE:
 			wind_strength = 12.0
 		WeatherState.TORNADO:
