@@ -1577,9 +1577,8 @@ func _make_residential_home(pos: Vector3, wall_color: Color, variant: int) -> vo
             # o ponto mais baixo no piso. O modelo antigo usava escala fixa 2.5
             # sem corrigir a origem do GLB, deixando algumas casas enterradas.
             var house_size := Vector3(14.0, 8.0, 12.0)
-            _fit_building_model(imported_house, house_size)
+            _fit_building_model(imported_house, house_size, 2.5)
             imported_house.position.y += 0.04
-            _make_building_model_materials(imported_house)
             var imported_collision := CollisionShape3D.new()
             var imported_shape := BoxShape3D.new()
             imported_shape.size = house_size
