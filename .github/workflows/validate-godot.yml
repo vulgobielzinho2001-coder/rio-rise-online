@@ -20,7 +20,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p assets/materials
-          for asset in Road015A Asphalt001 Grass001 Ground003 Plaster001 Bricks104 Concrete024 Wood001 RoofingTiles013A; do
+          for asset in Road015A Asphalt026B Grass001 Ground003 Plaster001 Bricks073C Concrete042A Wood001 RoofingTiles015B; do
             archive="${asset}_1K-JPG.zip"
             echo "Tentando obter material CC0: ${archive}"
             if curl -fL --connect-timeout 10 --max-time 45 --retry 1 --retry-delay 2 "https://ambientcg.com/get?file=${archive}" -o "/tmp/${archive}"; then
@@ -28,7 +28,7 @@ jobs:
               if unzip -oq "/tmp/${archive}" -d "assets/materials/${asset}"; then
                 # Flatten every PBR map into the exact path referenced by the
                 # material resource. Files already in the destination are left alone.
-                find "assets/materials/${asset}" -mindepth 2 -type f -iname "${asset}_1K-JPG_*.jpg" -exec cp -f {} "assets/materials/${asset}/" +
+                find "assets/materials/${asset}" -mindepth 2 -type f -iname "${asset}_1K-JPG_*.jpg" -exec cp -f {} "assets/materials/${asset}/" \\;
               fi
             else
               echo "::warning::Servidor de materiais indisponível; Godot usará materiais de fallback."
