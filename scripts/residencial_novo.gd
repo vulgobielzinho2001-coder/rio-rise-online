@@ -91,16 +91,23 @@ func _apply_pbr(material: StandardMaterial3D, base_path: String, tiling: Vector3
 	var color_path := base_path + "_color.jpg"
 	if not ResourceLoader.exists(color_path):
 		return
-	material.albedo_texture = load(color_path) as Texture2D
+	var color_texture := load(color_path) as Texture2D
+	if color_texture == null:
+		return
+	material.albedo_texture = color_texture
 	material.uv1_scale = tiling
 	var normal_path := base_path + "_normal.jpg"
 	if ResourceLoader.exists(normal_path):
-		material.normal_enabled = true
-		material.normal_texture = load(normal_path) as Texture2D
-		material.normal_scale = 0.45
+		var normal_texture := load(normal_path) as Texture2D
+		if normal_texture != null:
+			material.normal_enabled = true
+			material.normal_texture = normal_texture
+			material.normal_scale = 0.45
 	var roughness_path := base_path + "_roughness.jpg"
 	if ResourceLoader.exists(roughness_path):
-		material.roughness_texture = load(roughness_path) as Texture2D
+		var roughness_texture := load(roughness_path) as Texture2D
+		if roughness_texture != null:
+			material.roughness_texture = roughness_texture
 
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
