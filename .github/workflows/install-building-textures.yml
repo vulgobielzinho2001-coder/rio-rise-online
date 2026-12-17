@@ -1,0 +1,41 @@
+name: Install CC0 facade texture
+
+on:
+  push:
+    branches:
+      - assets-3d-gratuitos
+    paths:
+      - .github/workflows/install-building-textures.yml
+
+permissions:
+  contents: write
+
+jobs:
+  download-texture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: assets-3d-gratuitos
+          persist-credentials: true
+      - name: Download CC0 plaster facade texture
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/facade assets/3d/buildings/Textures
+          curl -fL --retry 3 --connect-timeout 20 "https://ambientcg.com/get?file=Plaster001_1K-JPG.zip" -o /tmp/plaster.zip
+          unzip -q /tmp/plaster.zip -d /tmp/facade
+          source_file="$(find /tmp/facade -type f -iname '*_Color.jpg' | head -n 1)"
+          test -n "$source_file"
+          cp "$source_file" assets/3d/buildings/Textures/plaster-color.jpg
+          file assets/3d/buildings/Textures/plaster-color.jpg
+      - name: Commit texture
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/3d/buildings/Textures/plaster-color.jpg
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Add CC0 plaster facade texture"
+          git push origin HEAD:assets-3d-gratuitos
