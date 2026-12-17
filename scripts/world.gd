@@ -1794,12 +1794,12 @@ func _expand_capital_district(center: Vector3) -> void:
 func _make_capital_neighborhood_roads(center: Vector3) -> void:
     # A capital recebe uma malha de ruas locais entre os quarteirões de edifícios.
     for offset in [-1050.0, -630.0, -210.0, 210.0, 630.0, 1050.0]:
-        _box(self, center + Vector3(0, 0.055, offset), Vector3(2800, 0.14, 14), ROAD_DARK)
-        _box(self, center + Vector3(offset, 0.055, 0), Vector3(14, 0.14, 2800), ROAD_DARK)
-        _box(self, center + Vector3(0, 0.14, offset - 9.0), Vector3(2800, 0.20, 2.0), SIDEWALK)
-        _box(self, center + Vector3(0, 0.14, offset + 9.0), Vector3(2800, 0.20, 2.0), SIDEWALK)
-        _box(self, center + Vector3(offset - 9.0, 0.14, 0), Vector3(2.0, 0.20, 2800), SIDEWALK)
-        _box(self, center + Vector3(offset + 9.0, 0.14, 0), Vector3(2.0, 0.20, 2800), SIDEWALK)
+        _road_surface(self, center + Vector3(0, 0.055, offset), Vector3(2800, 0.14, 14))
+        _road_surface(self, center + Vector3(offset, 0.055, 0), Vector3(14, 0.14, 2800))
+        _sidewalk_surface(self, center + Vector3(0, 0.14, offset - 9.0), Vector3(2800, 0.20, 2.0))
+        _sidewalk_surface(self, center + Vector3(0, 0.14, offset + 9.0), Vector3(2800, 0.20, 2.0))
+        _sidewalk_surface(self, center + Vector3(offset - 9.0, 0.14, 0), Vector3(2.0, 0.20, 2800))
+        _sidewalk_surface(self, center + Vector3(offset + 9.0, 0.14, 0), Vector3(2.0, 0.20, 2800))
 
     # Bairros com identidade própria na capital, não apenas pontos cardeais.
     _regional_district_sign(self, center + Vector3(0, 0, -1280), "JARDIM IMPERIAL — RESIDENCIAL")
@@ -1810,12 +1810,12 @@ func _make_capital_neighborhood_roads(center: Vector3) -> void:
 func _make_regional_neighborhood_roads(city_root: Node3D, city_index: int) -> void:
     # Quatro bairros conectados ao centro por ruas coletoras e vias locais.
     for offset in [-780.0, -260.0, 260.0, 780.0]:
-        _box(city_root, Vector3(0, 0.055, offset), Vector3(1800, 0.14, 14), ROAD_DARK)
-        _box(city_root, Vector3(offset, 0.055, 0), Vector3(14, 0.14, 1800), ROAD_DARK)
-        _box(city_root, Vector3(0, 0.14, offset - 9.0), Vector3(1800, 0.20, 2.0), SIDEWALK)
-        _box(city_root, Vector3(0, 0.14, offset + 9.0), Vector3(1800, 0.20, 2.0), SIDEWALK)
-        _box(city_root, Vector3(offset - 9.0, 0.14, 0), Vector3(2.0, 0.20, 1800), SIDEWALK)
-        _box(city_root, Vector3(offset + 9.0, 0.14, 0), Vector3(2.0, 0.20, 1800), SIDEWALK)
+        _road_surface(city_root, Vector3(0, 0.055, offset), Vector3(1800, 0.14, 14))
+        _road_surface(city_root, Vector3(offset, 0.055, 0), Vector3(14, 0.14, 1800))
+        _sidewalk_surface(city_root, Vector3(0, 0.14, offset - 9.0), Vector3(1800, 0.20, 2.0))
+        _sidewalk_surface(city_root, Vector3(0, 0.14, offset + 9.0), Vector3(1800, 0.20, 2.0))
+        _sidewalk_surface(city_root, Vector3(offset - 9.0, 0.14, 0), Vector3(2.0, 0.20, 1800))
+        _sidewalk_surface(city_root, Vector3(offset + 9.0, 0.14, 0), Vector3(2.0, 0.20, 1800))
 
     # Cada município recebe bairros próprios, com identidade urbana distinta.
     var district_names: Array[String] = []
@@ -1881,10 +1881,10 @@ func _make_regional_city(center: Vector3, city_name: String, city_index: int) ->
     add_child(city_root)
 
     # Centro com avenida principal, praça, comércio e edifícios altos.
-    _box(city_root, Vector3(0, 0.06, 0), Vector3(1800, 0.16, 34), ROAD_DARK)
-    _box(city_root, Vector3(0, 0.06, 0), Vector3(34, 0.16, 1800), ROAD_DARK)
-    _box(city_root, Vector3(0, 0.14, 22), Vector3(1800, 0.22, 3.0), SIDEWALK)
-    _box(city_root, Vector3(22, 0.14, 0), Vector3(3.0, 0.22, 1800), SIDEWALK)
+    _road_surface(city_root, Vector3(0, 0.06, 0), Vector3(1800, 0.16, 34))
+    _road_surface(city_root, Vector3(0, 0.06, 0), Vector3(34, 0.16, 1800))
+    _sidewalk_surface(city_root, Vector3(0, 0.14, 22), Vector3(1800, 0.22, 3.0))
+    _sidewalk_surface(city_root, Vector3(22, 0.14, 0), Vector3(3.0, 0.22, 1800))
 
     var colors: Array[Color] = [
         Color(0.55, 0.60, 0.64), Color(0.70, 0.66, 0.58),
