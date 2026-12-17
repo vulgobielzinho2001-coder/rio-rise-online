@@ -7,6 +7,9 @@ var gravity := 18.0
 var touch_direction := Vector2.ZERO
 var touch_run := false
 var touch_jump := false
+var flight_mode := false
+var flight_vertical_input := 0.0
+var flight_speed := 8.5
 var vehicle_mode := false
 var vehicle_visual: Node3D
 var character_visual: Node3D
@@ -128,7 +131,7 @@ func _physics_process(delta: float) -> void:
     if is_instance_valid(character_visual):
         character_visual.visible = not vehicle_mode
 
-    if not is_on_floor():
+    if not is_on_floor() and not flight_mode:
         velocity.y -= gravity * delta
 
     var input_dir := Vector2(
@@ -166,17 +169,22 @@ func _physics_process(delta: float) -> void:
         velocity.y = 0.0
     else:
         var input_strength := clampf(input_dir.length(), 0.0, 1.0)
-        var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+        var view_basis := camera_pivot.global_transform.basis if is_instance_valid(camera_pivot) else global_transform.basis
+        var direction := view_basis * Vector3(input_dir.x, 0.0, input_dir.y)
+        direction.y = 0.0
+        direction = direction.normalized()
         var base_speed := run_speed if (Input.is_action_pressed("ui_accept") or touch_run) else move_speed
         var speed := base_speed * input_strength
         if input_strength > 0.05:
             velocity.x = direction.x * speed
             velocity.z = direction.z * speed
-            rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), 10.0 * delta)
+            rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), 8.0 * delta)
         else:
-            velocity.x = move_toward(velocity.x, 0, move_speed * delta * 8.0)
-            velocity.z = move_toward(velocity.z, 0, move_speed * delta * 8.0)
-        if (Input.is_action_just_pressed("ui_select") or touch_jump) and is_on_floor():
+            velocity.x = move_toward(velocity.x, 0.0, move_speed * delta * 8.0)
+            velocity.z = move_toward(velocity.z, 0.0, move_speed * delta * 8.0)
+        if flight_mode:
+            velocity.y = flight_vertical_input * flight_speed
+        elif (Input.is_action_just_pressed("ui_select") or touch_jump) and is_on_floor():
             velocity.y = jump_velocity
 
     touch_jump = false
@@ -333,6 +341,25 @@ func _drone_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> vo
 func set_drone_vertical(value: float) -> void:
     touch_drone_vertical = clampf(value, -1.0, 1.0)
 
+func toggle_flight() -> void:
+    if drone_mode:
+        RPState.notification.emit("Encerre o drone antes de voar.")
+        return
+    if vehicle_mode:
+        RPState.notification.emit("Saia do veículo antes de voar.")
+        return
+    flight_mode = not flight_mode
+    flight_vertical_input = 0.0
+    velocity.y = 0.0
+    RPState.notification.emit("Modo de voo ativado." if flight_mode else "Modo de voo desativado.")
+
+func set_vertical_control(value: float) -> void:
+    var control_value := clampf(value, -1.0, 1.0)
+    if drone_mode:
+        set_drone_vertical(control_value)
+    elif flight_mode:
+        flight_vertical_input = control_value
+
 func apply_camera_drag(delta: Vector2) -> void:
     if drone_mode and is_instance_valid(active_drone):
         active_drone.rotate_y(-delta.x * 0.006)
@@ -340,9 +367,10 @@ func apply_camera_drag(delta: Vector2) -> void:
         if is_instance_valid(drone_camera):
             drone_camera.rotation.x = clampf(drone_camera.rotation.x - delta.y * 0.004, deg_to_rad(-65.0), deg_to_rad(35.0))
         return
-    rotate_y(-delta.x * 0.006)
     if is_instance_valid(camera_pivot):
-        camera_pitch = clampf(camera_pitch - delta.y * 0.004, deg_to_rad(-65.0), deg_to_rad(25.0))
+        # A câmera gira em torno do jogador sem alterar o rumo do personagem.
+        camera_pivot.rotation.y = wrapf(camera_pivot.rotation.y - delta.x * 0.0045, -TAU, TAU)
+        camera_pitch = clampf(camera_pitch - delta.y * 0.0032, deg_to_rad(-55.0), deg_to_rad(30.0))
         camera_pivot.rotation.x = camera_pitch
 
 func _make_model_matte(root: Node) -> void:
