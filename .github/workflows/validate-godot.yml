@@ -52,3 +52,7 @@ jobs:
             echo "Godot reported script or runtime errors while starting the main scene."
             exit 1
           fi
+          if grep -F "Godot 3.x SpatialMaterial remapped parameter not found" editor-validation.log runtime-validation.log; then
+            echo "Godot reported an obsolete material property assignment."
+            exit 1
+          fi
