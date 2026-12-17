@@ -160,20 +160,20 @@ func _build_sky_objects() -> void:
 	add_child(stars)
 
 	cloud_material = StandardMaterial3D.new()
-	cloud_material.albedo_color = Color(0.86, 0.89, 0.94, 0.48)
-	cloud_material.albedo_texture = weather_noise_texture
+	cloud_material.albedo_color = Color(0.82, 0.86, 0.92, 0.90)
+	cloud_material.albedo_texture = null
 	cloud_material.roughness = 1.0
 	cloud_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cloud_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for i in range(7):
+	for i in range(10):
 		var cloud_mesh := SphereMesh.new()
 		cloud_mesh.radius = 1.0
 		cloud_mesh.height = 2.0
 		var cloud := MeshInstance3D.new()
 		cloud.mesh = cloud_mesh
 		cloud.material_override = cloud_material
-		cloud.scale = Vector3(68.0 + float(i % 3) * 18.0, 8.0 + float(i % 2) * 3.0, 30.0 + float(i % 2) * 10.0)
-		cloud.position = Vector3(-260.0 + float(i) * 86.0, 145.0 + float(i % 3) * 8.0, -150.0 + float(i % 4) * 92.0)
+		cloud.scale = Vector3(54.0 + float(i % 3) * 20.0, 13.0 + float(i % 2) * 5.0, 34.0 + float(i % 2) * 12.0)
+		cloud.position = Vector3(-300.0 + float(i) * 66.0, 105.0 + float(i % 3) * 11.0, -180.0 + float(i % 4) * 105.0)
 		add_child(cloud)
 		clouds.append(cloud)
 
@@ -231,17 +231,21 @@ func _build_rain() -> void:
 	rain_process.scale_min = 0.65
 	rain_process.scale_max = 1.0
 	var drop_mesh := BoxMesh.new()
-	drop_mesh.size = Vector3(0.035, 1.3, 0.035)
+	drop_mesh.size = Vector3(0.075, 1.8, 0.075)
 	var drop_material := StandardMaterial3D.new()
-	drop_material.albedo_color = Color(0.72, 0.82, 0.92, 0.72)
+	drop_material.albedo_color = Color(0.78, 0.88, 1.0, 0.96)
+	drop_material.emission_enabled = true
+	drop_material.emission = Color(0.34, 0.48, 0.68)
+	drop_material.emission_energy_multiplier = 0.35
 	drop_material.albedo_texture = rain_streak_texture
 	drop_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	drop_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	drop_material.roughness = 1.0
 	drop_mesh.material = drop_material
 	rain = GPUParticles3D.new()
-	rain.amount = 240
-	rain.lifetime = 1.4
+	rain.amount = 420
+	rain.lifetime = 1.8
+	rain.visibility_aabb = AABB(Vector3(-100.0, -85.0, -100.0), Vector3(200.0, 180.0, 200.0))
 	rain.local_coords = true
 	rain.process_material = rain_process
 	rain.draw_pass_1 = drop_mesh
@@ -261,20 +265,24 @@ func _build_hail() -> void:
 	hail_process.scale_min = 0.8
 	hail_process.scale_max = 1.5
 	var ice_mesh := SphereMesh.new()
-	ice_mesh.radius = 0.16
-	ice_mesh.height = 0.32
+	ice_mesh.radius = 0.28
+	ice_mesh.height = 0.56
 	var ice_material := StandardMaterial3D.new()
-	ice_material.albedo_color = Color(0.82, 0.9, 1.0)
+	ice_material.albedo_color = Color(0.88, 0.94, 1.0)
+	ice_material.emission_enabled = true
+	ice_material.emission = Color(0.48, 0.62, 0.82)
+	ice_material.emission_energy_multiplier = 0.22
+	ice_mesh.material = ice_material
 	ice_material.albedo_texture = hail_speckle_texture
 	ice_material.roughness = 0.88
 	ice_material.metallic = 0.0
 	hail_particles = GPUParticles3D.new()
-	hail_particles.amount = 130
-	hail_particles.lifetime = 2.0
+	hail_particles.amount = 220
+	hail_particles.lifetime = 2.4
+	hail_particles.visibility_aabb = AABB(Vector3(-100.0, -85.0, -100.0), Vector3(200.0, 180.0, 200.0))
 	hail_particles.local_coords = true
 	hail_particles.process_material = hail_process
 	hail_particles.draw_pass_1 = ice_mesh
-	hail_particles.material_override = ice_material
 	hail_particles.emitting = false
 	add_child(hail_particles)
 
@@ -411,16 +419,16 @@ func _update_weather_parameters() -> void:
 		rain_amount = 1.0
 	rain.emitting = rain_amount > 0.0
 	hail_particles.emitting = hail_active
-	hail_particles.global_position = focus + Vector3(0.0, 22.0, 0.0)
+	hail_particles.global_position = focus + Vector3(0.0, 36.0, 0.0)
 	hail_process.direction = Vector3(wind_direction.x * 0.3, -1.0, wind_direction.z * 0.3).normalized()
-	rain.amount = 150 if rain_amount < 0.7 else 240
+	rain.amount = 260 if rain_amount < 0.7 else 420
 	rain_process.direction = Vector3(wind_direction.x * 0.45, -1.0, wind_direction.z * 0.45).normalized()
 	rain_process.initial_velocity_min = 18.0 + rain_amount * 12.0
 	rain_process.initial_velocity_max = 24.0 + rain_amount * 15.0
 	tornado.visible = weather_state == WeatherState.TORNADO
 	hurricane_vortex.visible = weather_state == WeatherState.HURRICANE
 	hurricane_vortex.global_position = focus + Vector3(0.0, 7.0, 0.0)
-	rain.global_position = focus + Vector3(0.0, 24.0, 0.0)
+	rain.global_position = focus + Vector3(0.0, 32.0, 0.0)
 	if tornado.visible:
 		tornado.global_position = focus + Vector3(0.0, 52.0, 0.0)
 	var wetness := 0.0
