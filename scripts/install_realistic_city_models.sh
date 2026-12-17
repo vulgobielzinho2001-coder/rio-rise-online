@@ -40,3 +40,8 @@ install_model "https://cdn.mint.gg/owned-artifacts/c62db39976cd79e537ecdf6b3fce4
 install_model "https://cdn.mint.gg/owned-artifacts/ce9daf8275c26a9957b9c22743d8f1da0cb9386b0a1ef75c80205701614079c6" "assets/3d/vehicles/moto_urbana.glb"
 
 echo "Modelos realistas CC0 de carros e motos instalados e verificados."
+
+# Hospitais realistas CC0 da Mint, GLB com 3 texturas PBR incorporadas.
+install_model "https://cdn.mint.gg/owned-artifacts/7145cfefcea5448e0b982084d66776ac8f4704b14d091b013fff5e789a679ba0" "assets/3d/city_kit/publicos/hospital_seis_andares.glb"
+install_model "https://cdn.mint.gg/owned-artifacts/cb4efd37968233987fce2ea0f9991f4408464e6263efb62daefed638e6ece365" "assets/3d/city_kit/publicos/hospital_quatro_alas.glb"
+echo "Dois hospitais realistas CC0 instalados e verificados."
