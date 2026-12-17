@@ -143,6 +143,38 @@ func refresh_vehicle_model() -> void:
     _build_vehicle_visual()
 
 
+func _fit_vehicle_model(model: Node3D) -> void:
+    # Veículos importados são normalizados por dimensões reais de automóvel,
+    # preservando a proporção original do modelo e sem depender da escala do GLB.
+    var bounds := AABB()
+    var found := false
+    var pending: Array[Node] = [model]
+    while not pending.is_empty():
+        var current: Node = pending.pop_back()
+        if current is VisualInstance3D:
+            var visual := current as VisualInstance3D
+            var local_bounds: AABB = model.global_transform.affine_inverse() * visual.global_transform * visual.get_aabb()
+            bounds = local_bounds if not found else bounds.merge(local_bounds)
+            found = true
+        for child in current.get_children():
+            pending.append(child)
+    if not found or minf(bounds.size.x, minf(bounds.size.y, bounds.size.z)) <= 0.001:
+        push_warning("Não foi possível medir o veículo: " + model.name)
+        return
+    # Maior eixo horizontal é o comprimento; o eixo restante é a largura.
+    var horizontal_max := maxf(bounds.size.x, bounds.size.z)
+    var horizontal_min := minf(bounds.size.x, bounds.size.z)
+    var fit_length := 4.6 / horizontal_max
+    var fit_width := 1.95 / horizontal_min
+    var fit_height := 1.75 / bounds.size.y
+    var uniform_scale := minf(fit_length, minf(fit_width, fit_height))
+    model.scale = Vector3.ONE * uniform_scale
+    model.position = Vector3(
+        -bounds.get_center().x * uniform_scale,
+        -bounds.position.y * uniform_scale,
+        -bounds.get_center().z * uniform_scale
+    )
+
 func _build_vehicle_visual() -> void:
     var selected_vehicle := _get_selected_vehicle_data()
     vehicle_top_speed = float(selected_vehicle.get("speed", 14.0))
@@ -157,9 +189,8 @@ func _build_vehicle_visual() -> void:
     if sedan_scene != null:
         var sedan := sedan_scene.instantiate() as Node3D
         if sedan != null:
-            sedan.position.y = 0.0
-            sedan.scale = Vector3.ONE
             vehicle_visual.add_child(sedan)
+            _fit_vehicle_model(sedan)
             return
     _vehicle_box(Vector3(0, 0.65, 0), Vector3(2.0, 0.7, 4.0), Color(0.12, 0.30, 0.62))
     _vehicle_box(Vector3(0, 1.25, -0.2), Vector3(1.55, 0.7, 1.9), Color(0.22, 0.43, 0.57))
