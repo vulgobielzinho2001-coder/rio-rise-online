@@ -12,6 +12,10 @@ var _dirt_material_cache: StandardMaterial3D
 var _asphalt_material_cache: StandardMaterial3D
 var _highway_material_cache: StandardMaterial3D
 var _facade_material_cache: StandardMaterial3D
+var _brick_material_cache: StandardMaterial3D
+var _roof_material_cache: StandardMaterial3D
+var _wood_material_cache: StandardMaterial3D
+var _concrete_material_cache: StandardMaterial3D
 
 
 var game_minutes := 480.0
@@ -156,18 +160,42 @@ func _make_highway_material() -> StandardMaterial3D:
 
 func _make_facade_material() -> StandardMaterial3D:
     if _facade_material_cache == null:
-        _facade_material_cache = _load_pbr_material("Plaster001", Vector3(0.12, 0.12, 0.12), Color(0.88, 0.86, 0.81))
+        _facade_material_cache = _load_pbr_material("Plaster001", Vector3(0.65, 0.65, 0.65), Color(0.88, 0.86, 0.81))
         _facade_material_cache.uv1_triplanar = true
         _facade_material_cache.uv1_triplanar_sharpness = 0.5
         _facade_material_cache.roughness = 0.94
     return _facade_material_cache
 
+func _make_brick_material() -> StandardMaterial3D:
+    if _brick_material_cache == null:
+        _brick_material_cache = _load_pbr_material("Bricks104", Vector3(1.0, 1.0, 1.0), Color(0.62, 0.31, 0.20))
+        _brick_material_cache.uv1_triplanar = true
+        _brick_material_cache.uv1_triplanar_sharpness = 0.5
+    return _brick_material_cache
+
+func _make_roof_material() -> StandardMaterial3D:
+    if _roof_material_cache == null:
+        _roof_material_cache = _load_pbr_material("RoofingTiles013A", Vector3(1.0, 1.0, 1.0), Color(0.34, 0.30, 0.27))
+        _roof_material_cache.uv1_triplanar = true
+        _roof_material_cache.uv1_triplanar_sharpness = 0.5
+    return _roof_material_cache
+
+func _make_wood_material() -> StandardMaterial3D:
+    if _wood_material_cache == null:
+        _wood_material_cache = _load_pbr_material("Wood001", Vector3(1.0, 1.0, 1.0), Color(0.38, 0.23, 0.13))
+        _wood_material_cache.uv1_triplanar = true
+        _wood_material_cache.uv1_triplanar_sharpness = 0.5
+    return _wood_material_cache
+
+func _make_concrete_material() -> StandardMaterial3D:
+    if _concrete_material_cache == null:
+        _concrete_material_cache = _load_pbr_material("Concrete024", Vector3(1.0, 1.0, 1.0), Color(0.48, 0.49, 0.47))
+        _concrete_material_cache.uv1_triplanar = true
+        _concrete_material_cache.uv1_triplanar_sharpness = 0.5
+    return _concrete_material_cache
+
 func _make_sidewalk_material() -> StandardMaterial3D:
-    var material := StandardMaterial3D.new()
-    material.albedo_color = Color(0.48, 0.49, 0.47)
-    material.roughness = 0.96
-    material.metallic = 0.0
-    return material
+    return _make_concrete_material()
 
 func _make_ground() -> void:
     var ground_body := StaticBody3D.new()
@@ -1581,8 +1609,8 @@ func get_clock_text() -> String:
     return "%02d:%02d" % [hours, minutes]
 
 func _make_building_model_materials(root: Node) -> void:
-    # Preserva texturas já existentes nos modelos importados. Aplica o reboco PBR
-    # apenas em superfícies opacas, claras e sem mapa de cor (paredes sem textura).
+    # Mantém mapas originais de vidro, letreiros e superfícies já texturizadas.
+    # Nas superfícies sem mapa, escolhe PBR realista por nome e cor do material.
     if root is MeshInstance3D:
         var mesh_instance := root as MeshInstance3D
         if mesh_instance.mesh != null:
@@ -1590,15 +1618,37 @@ func _make_building_model_materials(root: Node) -> void:
                 var source_material := mesh_instance.get_active_material(surface_index)
                 if source_material is StandardMaterial3D:
                     var source_standard := source_material as StandardMaterial3D
-                    var material_copy: StandardMaterial3D
                     var source_color := source_standard.albedo_color
-                    var looks_like_untextured_wall := source_standard.albedo_texture == null and source_color.v > 0.42 and source_color.s < 0.38
-                    if looks_like_untextured_wall:
-                        material_copy = _make_facade_material().duplicate() as StandardMaterial3D
+                    var hint := (mesh_instance.name + " " + source_standard.resource_name).to_lower()
+                    var has_texture := source_standard.albedo_texture != null
+                    var protected_surface := has_texture
+                    for token in ["glass", "window", "vidro", "janela", "vitrine", "sign", "letreiro", "metal", "aluminium", "aluminum"]:
+                        if hint.contains(token):
+                            protected_surface = true
+                    var replacement_material: StandardMaterial3D = null
+                    if not protected_surface:
+                        if hint.contains("roof") or hint.contains("telha") or hint.contains("cobertura"):
+                            replacement_material = _make_roof_material()
+                        elif hint.contains("brick") or hint.contains("tijolo"):
+                            replacement_material = _make_brick_material()
+                        elif hint.contains("wood") or hint.contains("madeira") or hint.contains("door") or hint.contains("porta"):
+                            replacement_material = _make_wood_material()
+                        elif hint.contains("wall") or hint.contains("facade") or hint.contains("parede") or hint.contains("fachada"):
+                            replacement_material = _make_facade_material()
+                        elif source_color.v > 0.42 and source_color.s < 0.38:
+                            if source_color.r > source_color.g * 1.18 and source_color.r > source_color.b * 1.22:
+                                replacement_material = _make_brick_material()
+                            else:
+                                replacement_material = _make_facade_material()
+                        elif source_color.v > 0.20 and source_color.s < 0.20:
+                            replacement_material = _make_concrete_material()
+                    var material_copy: StandardMaterial3D
+                    if replacement_material != null:
+                        material_copy = replacement_material.duplicate() as StandardMaterial3D
                         material_copy.albedo_color = source_color
                     else:
                         material_copy = source_standard.duplicate() as StandardMaterial3D
-                    material_copy.roughness = 1.0
+                    material_copy.roughness = maxf(material_copy.roughness, 0.82)
                     material_copy.metallic = 0.0
                     material_copy.emission_enabled = false
                     material_copy.emission = Color.BLACK
