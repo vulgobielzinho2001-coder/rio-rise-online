@@ -81,7 +81,12 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --editor --path . --import --quit 2>&1 | tee android-import.log
-          if grep -E "SCRIPT ERROR:|ERROR:" android-import.log | grep -v "Blender path is invalid or not set"; then
+          # Let Godot finish scanning and importing GLB assets before export.
+          godot --headless --editor --path . --quit-after 120 2>&1 | tee android-import-settle.log
+          IMPORTED_GLB_COUNT="$(find .godot/imported -type f 2>/dev/null | wc -l)"
+          echo "Imported cache files: $IMPORTED_GLB_COUNT"
+          if [ "$IMPORTED_GLB_COUNT" -lt 20 ]; then echo "Godot did not generate the expected imported asset cache."; exit 1; fi
+          if grep -E "SCRIPT ERROR:|ERROR:" android-import.log android-import-settle.log | grep -v "Blender path is invalid or not set"; then
             echo "Godot reported script or project errors during Android import."
             exit 1
           fi
