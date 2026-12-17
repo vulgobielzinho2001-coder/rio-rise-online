@@ -313,6 +313,7 @@ func _update_weather_parameters() -> void:
 		WeatherState.TORNADO:
 			wind_strength = 8.0
 	wind_direction = Vector3(cos(elapsed * 0.055), 0.0, sin(elapsed * 0.055)).normalized()
+	var focus := _focus_position()
 	var rain_amount := 0.0
 	var hail_active := weather_state == WeatherState.HAIL
 	if weather_state == WeatherState.RAIN:
@@ -332,7 +333,6 @@ func _update_weather_parameters() -> void:
 	rain_process.initial_velocity_min = 18.0 + rain_amount * 12.0
 	rain_process.initial_velocity_max = 24.0 + rain_amount * 15.0
 	tornado.visible = weather_state == WeatherState.TORNADO
-	var focus := _focus_position()
 	rain.global_position = focus + Vector3(0.0, 24.0, 0.0)
 	if tornado.visible:
 		tornado.global_position = focus + Vector3(65.0, 52.0, 45.0)
