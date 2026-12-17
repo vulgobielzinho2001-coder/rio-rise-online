@@ -319,7 +319,7 @@ func _build_city_streetscape(parent: Node3D) -> void:
 	# Faixas de pedestres nos quatro cruzamentos internos.
 	for offset in [-120.0, -40.0, 40.0, 120.0]:
 		for stripe in range(5):
-			var z := offset - 5.0 + float(stripe) * 2.5
+			var z: float = float(offset) - 5.0 + float(stripe) * 2.5
 			_box(parent, Vector3(7.0, 0.035, 1.0), Vector3(-40.0, 0.22, z), stripe_mat)
 
 func trim_material() -> StandardMaterial3D:
