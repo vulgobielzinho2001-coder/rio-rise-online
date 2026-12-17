@@ -1639,11 +1639,13 @@ func _make_building_model_materials(root: Node) -> void:
                             replacement_material = _make_wood_material()
                         elif hint.contains("wall") or hint.contains("facade") or hint.contains("parede") or hint.contains("fachada"):
                             replacement_material = _make_facade_material()
-                        elif source_color.v > 0.42 and source_color.s < 0.38:
-                            if source_color.r > source_color.g * 1.18 and source_color.r > source_color.b * 1.22:
-                                replacement_material = _make_brick_material()
+                        elif source_color.r > source_color.g * 1.12 and source_color.r > source_color.b * 1.22:
+                            if source_color.v < 0.55:
+                                replacement_material = _make_wood_material()
                             else:
-                                replacement_material = _make_facade_material()
+                                replacement_material = _make_brick_material()
+                        elif source_color.v > 0.42 and source_color.s < 0.38:
+                            replacement_material = _make_facade_material()
                         elif source_color.v > 0.20 and source_color.s < 0.20:
                             replacement_material = _make_concrete_material()
                     var material_copy: StandardMaterial3D
