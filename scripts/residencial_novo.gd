@@ -240,31 +240,32 @@ func _build_house(pos: Vector3, style: int) -> void:
 	add_child(root)
 	var body_mat: Material = house_mats[posmod(style, house_mats.size())]
 	var roof_mat: Material = roof_mats[posmod(style, roof_mats.size())]
-	# Quintal e lote: casas grandes, separadas e com recuo da calçada.
-	_box(root, Vector3(21, 0.18, 25), Vector3(0, 0.1, 0), grass)
-	_box(root, Vector3(15, 6.2, 12), Vector3(0, 3.2, -2.5), body_mat)
-	_box(root, Vector3(15.8, 0.7, 12.8), Vector3(0, 6.65, -2.5), roof_mat)
-	_box(root, Vector3(5.2, 3.2, 0.22), Vector3(0, 2.0, 3.62), _mat(Color(0.27, 0.18, 0.13)))
-	# Garagem lateral e portão voltado para a rua.
-	_box(root, Vector3(6.2, 2.8, 7.0), Vector3(-5.1, 1.4, 7.0), garage_mat)
-	_box(root, Vector3(6.5, 2.3, 0.22), Vector3(-5.1, 1.2, 10.55), gate_mat)
-	# Janelas frontais.
-	for x in [-4.6, 4.6]:
-		_box(root, Vector3(2.4, 1.7, 0.16), Vector3(x, 3.5, 3.66), window_mat)
-	# Algumas casas recebem segundo pavimento e varanda para quebrar a repetição.
+	# Casas de bairro em escala maior, com fachadas completas e quintais proporcionais.
+	var width := 19.0 if posmod(style, 2) == 0 else 21.0
+	var depth := 16.0
+	var height := 7.2 if posmod(style, 2) == 0 else 8.0
+	_box(root, Vector3(25, 0.18, 29), Vector3(0, 0.1, 0), grass)
+	_box(root, Vector3(width, height, depth), Vector3(0, height * 0.5, -3.0), body_mat)
+	_box(root, Vector3(width + 1.2, 0.7, depth + 1.2), Vector3(0, height + 0.35, -3.0), roof_mat)
+	# Garagem lateral maior e portão voltado para a rua.
+	_box(root, Vector3(7.0, 3.2, 8.0), Vector3(-6.0, 1.6, 8.0), garage_mat)
+	_box(root, Vector3(7.3, 2.6, 0.22), Vector3(-6.0, 1.35, 12.05), gate_mat)
+	_box(root, Vector3(2.0, 2.8, 0.2), Vector3(0, 1.4, 5.15), _mat(Color(0.24, 0.16, 0.12)))
+	for x in [-6.0, 6.0]:
+		_box(root, Vector3(3.0, 2.0, 0.16), Vector3(x, 4.0, 5.12), window_mat)
+		_box(root, Vector3(3.4, 0.18, 0.28), Vector3(x, 2.9, 5.18), gate_mat)
 	if posmod(style, 2) == 1:
-		_box(root, Vector3(11.5, 4.0, 7.0), Vector3(0.8, 8.3, -3.0), body_mat)
-		_box(root, Vector3(12.2, 0.55, 7.6), Vector3(0.8, 10.55, -3.0), roof_mat)
-		_box(root, Vector3(7.2, 0.22, 2.0), Vector3(0.8, 6.5, 4.3), concrete)
-		_box(root, Vector3(7.2, 0.9, 0.18), Vector3(0.8, 7.05, 5.2), gate_mat)
-		for x in [-1.8, 3.4]:
-			_box(root, Vector3(1.8, 1.5, 0.16), Vector3(x, 8.8, 0.62), window_mat)
-	# Muros baixos, jardim frontal e entrada de pedestres.
-	_box(root, Vector3(21, 1.0, 0.5), Vector3(0, 0.55, 12.5), wall_mat)
-	_box(root, Vector3(0.5, 1.0, 25), Vector3(-10.5, 0.55, 0), wall_mat)
-	_box(root, Vector3(0.5, 1.0, 25), Vector3(10.5, 0.55, 0), wall_mat)
-	_box(root, Vector3(4.0, 0.16, 3.0), Vector3(6.0, 0.2, 8.3), garden_mat)
-	_box(root, Vector3(1.4, 0.12, 3.2), Vector3(0, 0.18, 11.0), concrete)
+		_box(root, Vector3(14.0, 4.2, 10.0), Vector3(1.0, height + 2.1, -4.0), body_mat)
+		_box(root, Vector3(14.8, 0.6, 10.8), Vector3(1.0, height + 4.5, -4.0), roof_mat)
+		for x in [-3.5, 5.0]:
+			_box(root, Vector3(2.4, 1.8, 0.16), Vector3(x, height + 2.2, 1.12), window_mat)
+		_box(root, Vector3(9.0, 0.25, 2.4), Vector3(1.0, height + 0.5, 3.0), concrete)
+		_box(root, Vector3(9.0, 0.9, 0.18), Vector3(1.0, height + 1.0, 4.2), gate_mat)
+	_box(root, Vector3(25, 1.1, 0.5), Vector3(0, 0.6, 14.5), wall_mat)
+	_box(root, Vector3(0.5, 1.1, 29), Vector3(-12.5, 0.6, 0), wall_mat)
+	_box(root, Vector3(0.5, 1.1, 29), Vector3(12.5, 0.6, 0), wall_mat)
+	_box(root, Vector3(4.5, 0.16, 3.5), Vector3(7.0, 0.2, 9.0), garden_mat)
+	_box(root, Vector3(2.0, 0.14, 3.8), Vector3(0, 0.18, 12.8), concrete)
 
 func _build_park() -> void:
 	var park := Node3D.new()
@@ -496,62 +497,115 @@ func _build_favela(center: Vector3, district_name: String, base_color: Color) ->
 	var area := Node3D.new()
 	area.position = center
 	add_child(area)
-	var earth := _mat(Color(0.25, 0.22, 0.17))
-	var path_mat := _mat(Color(0.43, 0.42, 0.38))
-	var wall := _mat(Color(0.57, 0.53, 0.46))
-	var roof := _mat(Color(0.25, 0.24, 0.22))
-	var roof_painted := _mat(Color(0.30, 0.34, 0.35))
-	var glass := _mat(Color(0.12, 0.27, 0.31), 0.25)
-	_apply_pbr(wall, "res://assets/materials/favela_plaster", Vector3(3.5, 3.5, 3.5))
-	_apply_pbr(roof, "res://assets/materials/favela_roof", Vector3(5, 5, 5))
-	_apply_pbr(roof_painted, "res://assets/materials/favela_roof_painted", Vector3(5, 5, 5))
+	var earth := _mat(Color(0.25, 0.20, 0.15), 1.0)
+	var earth_light := _mat(Color(0.37, 0.29, 0.21), 1.0)
+	var rock := _mat(Color(0.31, 0.32, 0.30), 1.0)
+	var path_mat := _mat(Color(0.39, 0.37, 0.33), 1.0)
+	var wall := _mat(Color(0.57, 0.53, 0.46), 0.96)
+	var roof := _mat(Color(0.22, 0.22, 0.21), 0.96)
+	var roof_painted := _mat(Color(0.30, 0.34, 0.35), 0.96)
+	var glass := _mat(Color(0.09, 0.20, 0.24), 0.32)
+	var trim := _mat(Color(0.78, 0.72, 0.60), 0.95)
+	var dark := _mat(Color(0.13, 0.14, 0.13), 0.98)
+	_apply_pbr(wall, "res://assets/materials/favela_plaster", Vector3(3.0, 3.0, 3.0))
+	_apply_pbr(roof, "res://assets/materials/favela_roof", Vector3(4.0, 4.0, 4.0))
+	_apply_pbr(roof_painted, "res://assets/materials/favela_roof_painted", Vector3(4.0, 4.0, 4.0))
 	var colors: Array[StandardMaterial3D] = [
-		_mat(base_color), _mat(Color(0.72, 0.66, 0.53)),
-		_mat(Color(0.56, 0.61, 0.57)), _mat(Color(0.68, 0.54, 0.43)),
-		_mat(Color(0.76, 0.72, 0.61))
+		_mat(base_color, 0.98), _mat(Color(0.68, 0.61, 0.49), 0.98),
+		_mat(Color(0.48, 0.53, 0.49), 0.98), _mat(Color(0.62, 0.43, 0.34), 0.98),
+		_mat(Color(0.75, 0.70, 0.58), 0.98), _mat(Color(0.42, 0.46, 0.48), 0.98)
 	]
 	for color_index in range(colors.size()):
-		var facade_texture := "res://assets/materials/favela_brick" if color_index == 0 or color_index == 3 else "res://assets/materials/favela_worn_plaster" if color_index == 2 else "res://assets/materials/favela_plaster"
-		_apply_pbr(colors[color_index], facade_texture, Vector3(2.5, 2.5, 2.5))
-	# Encosta larga com três terraços; alturas graduais criam leitura de morro.
-	_box(area, Vector3(340, 1.2, 270), Vector3(0, 0.1, 0), earth)
-	for tier in range(5):
-		var z := -100.0 + float(tier) * 48.0
-		var elevation := 3.0 + float(tier) * 3.5
-		_box(area, Vector3(310.0 - float(tier) * 14.0, 1.1, 42), Vector3(0, elevation, z), wall)
-		_box(area, Vector3(290.0 - float(tier) * 14.0, 0.22, 5.0), Vector3(0, elevation + 0.7, z + 23), path_mat)
-	# Vielas transversais e escadarias ligam os níveis do bairro.
-	for x in [-120.0, -60.0, 0.0, 60.0, 120.0]:
-		_box(area, Vector3(5.0, 0.3, 250), Vector3(x, 1.0, 0), path_mat)
-		for step in range(12):
-			_box(area, Vector3(5.0, 0.25, 2.0), Vector3(x, 1.5 + float(step) * 0.55, -45.0 + float(step) * 7.5), wall)
-	# Casas distribuídas em cinco patamares largos do morro.
-	for row in range(5):
-		var z := -101.0 + float(row) * 48.0
-		var elevation := 4.0 + float(row) * 3.5
-		for col in range(10):
-			var x := -132.0 + float(col) * 29.0
-			var w := 10.0 if (col + row) % 3 == 0 else 12.0
-			var h := 6.0 + float((col * 2 + row) % 3)
+		var facade_texture := "res://assets/materials/favela_brick" if color_index == 0 or color_index == 3 else "res://assets/materials/favela_worn_plaster" if color_index == 2 or color_index == 5 else "res://assets/materials/favela_plaster"
+		_apply_pbr(colors[color_index], facade_texture, Vector3(2.2, 2.2, 2.2))
+	# Morro com volume real: encosta arredondada e camadas de terra/pedra, não uma plataforma plana.
+	for mound_index in range(3):
+		var mound := MeshInstance3D.new()
+		var mound_mesh := SphereMesh.new()
+		mound_mesh.radius = 1.0
+		mound_mesh.height = 2.0
+		mound.mesh = mound_mesh
+		mound.scale = Vector3(190.0 - float(mound_index) * 22.0, 34.0 - float(mound_index) * 3.0, 155.0 - float(mound_index) * 16.0)
+		mound.position = Vector3(0, 8.0 + float(mound_index) * 3.0, -8.0 + float(mound_index) * 12.0)
+		mound.material_override = earth if mound_index != 1 else earth_light
+		area.add_child(mound)
+	# Afloramentos de pedra nas laterais da encosta.
+	for rock_pos in [Vector3(-145, 9, -35), Vector3(142, 12, 8), Vector3(-110, 18, 72), Vector3(112, 20, 86), Vector3(0, 28, -92)]:
+		var boulder := MeshInstance3D.new()
+		var boulder_mesh := SphereMesh.new()
+		boulder_mesh.radius = 1.0
+		boulder_mesh.height = 2.0
+		boulder.mesh = boulder_mesh
+		boulder.position = rock_pos
+		boulder.scale = Vector3(18, 8, 13)
+		boulder.material_override = rock
+		area.add_child(boulder)
+	# Patamares irregulares acompanham a subida do morro; vielas e escadarias conectam os níveis.
+	for tier in range(6):
+		var z := -112.0 + float(tier) * 43.0
+		var elevation := 2.5 + float(tier) * 4.2
+		var width := 285.0 - absf(float(tier) - 2.5) * 15.0
+		_box(area, Vector3(width, 1.0, 30.0), Vector3(0, elevation, z), earth_light)
+		_box(area, Vector3(width - 8.0, 0.24, 4.0), Vector3(0, elevation + 0.65, z + 17.0), path_mat)
+	for x in [-112.0, -56.0, 0.0, 56.0, 112.0]:
+		_box(area, Vector3(4.5, 0.25, 250.0), Vector3(x, 2.0, 0), path_mat)
+		for step in range(18):
+			_box(area, Vector3(4.5, 0.22, 1.7), Vector3(x, 2.0 + float(step) * 0.62, -48.0 + float(step) * 6.0), wall)
+	# Vegetação baixa irregular nas bordas, sem cobrir ruas ou construções.
+	var vegetation := _mat(Color(0.17, 0.25, 0.12), 1.0)
+	for plant_pos in [Vector3(-165, 13, -90), Vector3(164, 16, -55), Vector3(-155, 20, 58), Vector3(150, 24, 105), Vector3(-85, 31, 112), Vector3(88, 29, -112)]:
+		var bush := MeshInstance3D.new()
+		var bush_mesh := SphereMesh.new()
+		bush_mesh.radius = 1.0
+		bush_mesh.height = 2.0
+		bush.mesh = bush_mesh
+		bush.position = plant_pos
+		bush.scale = Vector3(10, 4, 8)
+		bush.material_override = vegetation
+		area.add_child(bush)
+	# Casas maiores, com formatos variados, reboco gasto, tijolo aparente, telhados, portas e janelas.
+	for row in range(6):
+		var z := -105.0 + float(row) * 42.0
+		var elevation := 5.0 + float(row) * 4.0
+		for col in range(9):
+			var x := -126.0 + float(col) * 31.0 + (5.0 if row % 2 == 1 else 0.0)
+			var w := 15.0 + float((col + row) % 3) * 2.0
+			var d := 12.0 + float((col * 2 + row) % 3) * 1.5
+			var h := 7.5 + float((col + row) % 3) * 1.0
 			var house := Node3D.new()
 			house.add_to_group("weather_destructible")
-			house.position = Vector3(x, elevation + 0.8, z)
+			house.position = Vector3(x, elevation, z)
 			area.add_child(house)
-			var body := colors[(col + row) % colors.size()]
-			_box(house, Vector3(w, h, 9.0), Vector3(0, h * 0.5, 0), body)
-			# Telhados alternam chapa galvanizada escura e chapa pintada, sem aumentar a geometria.
-			var selected_roof: Material = roof_painted if (col + row) % 3 == 0 else roof
-			_box(house, Vector3(w + 0.5, 0.55, 9.5), Vector3(0, h + 0.28, 0), selected_roof)
-			# Moldura simples nas janelas para quebrar a aparência de blocos lisos.
-			_box(house, Vector3(2.55, 2.05, 0.12), Vector3(0, h * 0.55, 4.66), wall)
-			_box(house, Vector3(2.2, 1.8, 0.16), Vector3(0, h * 0.55, 4.76), glass)
-			# Porta de entrada e faixa de reboco na base da fachada.
-			_box(house, Vector3(1.35, 2.35, 0.14), Vector3(-w * 0.30, 1.2, 4.62), roof)
-			_box(house, Vector3(w + 0.15, 0.32, 0.18), Vector3(0, 0.35, 4.62), wall)
-	# Mirante e identificação do bairro.
-	_box(area, Vector3(30, 0.5, 14), Vector3(0, 23.0, 126.0), path_mat)
-	_add_city_label(area, district_name, Vector3(0, 29, 137))
-
+			var body: Material = colors[(col + row * 2) % colors.size()]
+			_box(house, Vector3(w, h, d), Vector3(0, h * 0.5, 0), body)
+			# Segundo piso em parte das moradias e laje de concreto aparente.
+			if (col + row) % 3 == 0:
+				_box(house, Vector3(w * 0.72, 3.8, d * 0.72), Vector3(1.0, h + 1.9, -0.6), colors[(col + row + 2) % colors.size()])
+				_box(house, Vector3(w * 0.78, 0.35, d * 0.78), Vector3(1.0, h + 3.95, -0.6), wall)
+			var chosen_roof: Material = roof_painted if (col + row) % 4 == 0 else roof
+			_box(house, Vector3(w + 0.8, 0.5, d + 0.8), Vector3(0, h + 0.28, 0), chosen_roof)
+			# Varanda frontal, guarda-corpo e esquadrias.
+			_box(house, Vector3(w * 0.58, 0.28, 2.2), Vector3(0, 2.9, d * 0.5 + 1.0), wall)
+			_box(house, Vector3(w * 0.58, 0.8, 0.16), Vector3(0, 3.35, d * 0.5 + 2.0), dark)
+			for window_x in [-w * 0.28, w * 0.28]:
+				_box(house, Vector3(2.8, 2.1, 0.14), Vector3(window_x, h * 0.58, d * 0.5 + 0.08), trim)
+				_box(house, Vector3(2.35, 1.7, 0.18), Vector3(window_x, h * 0.58, d * 0.5 + 0.18), glass)
+			_box(house, Vector3(1.5, 2.5, 0.16), Vector3(-w * 0.32, 1.25, d * 0.5 + 0.12), dark)
+			_box(house, Vector3(w, 0.35, 0.22), Vector3(0, 0.35, d * 0.5 + 0.12), wall)
+			# Caixas d'água simples em algumas lajes para dar silhueta de comunidade.
+			if (col + row) % 5 == 0:
+				var tank := MeshInstance3D.new()
+				var tank_mesh := CylinderMesh.new()
+				tank_mesh.top_radius = 1.2
+				tank_mesh.bottom_radius = 1.2
+				tank_mesh.height = 2.4
+				tank.mesh = tank_mesh
+				tank.position = Vector3(w * 0.25, h + 2.0, -d * 0.2)
+				tank.material_override = dark
+				house.add_child(tank)
+	# Mirante alto e identificação do bairro.
+	_box(area, Vector3(34, 0.5, 16), Vector3(0, 34.0, 132.0), path_mat)
+	_add_city_label(area, district_name, Vector3(0, 41, 145))
 
 # Conjunto residencial vertical para dar escala de cidade real aos centros urbanos.
 # Volumes moderados e materiais compartilhados mantêm o custo baixo no Android.
