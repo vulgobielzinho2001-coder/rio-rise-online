@@ -62,9 +62,13 @@ func _build_camera() -> void:
 	camera.name = "CameraVoo"
 	camera.position = Vector3(0, 8, 19)
 	camera.rotation_degrees = Vector3(-20, 0, 0)
-	camera.current = true
 	camera.fov = 70.0
 	add_child(camera)
+	# Ativa a câmera depois que ela entra na árvore da cena.
+	camera.make_current()
+	# Enquadramento alto e inclinado para mostrar o terreno e a cidade.
+	camera.position = Vector3(0, 24, 42)
+	camera.rotation_degrees = Vector3(-32, 0, 0)
 
 func _build_touch_controls() -> void:
 	var layer := CanvasLayer.new()
