@@ -27,16 +27,18 @@ fetch_material() {
   if [[ -n "$rough" ]]; then cp "$rough" "assets/materials/${target}_roughness.jpg"; fi
 }
 
-fetch_material "Asphalt001" "asphalt"
+fetch_material "Asphalt002" "asphalt"
 fetch_material "Concrete034" "concrete"
-fetch_material "Grass003" "grass"
+fetch_material "Grass001" "grass"
+fetch_material "Bricks001" "bricks"
 
 cat > assets/materials/ASSET_CREDITS.txt <<'EOF'
 Visual materials downloaded during CI for Nova Cidade RP.
-All three materials are from ambientCG and licensed CC0 1.0:
-- Asphalt001: road surface
+All four materials are from ambientCG and licensed CC0 1.0:
+- Asphalt002: road surface
 - Concrete034: sidewalks and concrete structures
-- Grass003: grass and terrain
+- Grass001: grass and terrain
+- Bricks001: house and favela facade variation
 Source: https://ambientcg.com
 License: https://docs.ambientcg.com/knowledge-base/license/
 EOF
