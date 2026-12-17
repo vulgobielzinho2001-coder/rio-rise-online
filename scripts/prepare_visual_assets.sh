@@ -54,16 +54,22 @@ fetch_with_fallback asphalt Asphalt016 Asphalt003 Asphalt022
 fetch_with_fallback concrete Concrete034 Concrete006
 fetch_with_fallback grass Grass001 Grass003
 fetch_with_fallback bricks Bricks001 Bricks002
+fetch_with_fallback favela_plaster Concrete012 Concrete035 Concrete046
+fetch_with_fallback favela_brick Bricks039 Bricks061
+fetch_with_fallback favela_roof CorrugatedSteel007B CorrugatedSteel009 CorrugatedSteel006A
 fetch_with_fallback bark Bark001 Bark002
 
 cat > assets/materials/ASSET_CREDITS.txt <<'EOF'
 Visual materials downloaded during CI for Nova Cidade RP.
-Five ambientCG materials are selected under CC0 1.0:
+Eight ambientCG materials are selected under CC0 1.0:
 - Asphalt016: road surface (rough, non-metallic street finish)
 - Concrete034: sidewalks and concrete structures
 - Grass001: grass and terrain
 - Bricks001: house and favela facade variation
 - Bark001: tree trunks
+- Concrete012 / Concrete035: weathered favela plaster
+- Bricks039: exposed masonry on house facades
+- CorrugatedSteel007B: corrugated metal roofs
 Source: https://ambientcg.com
-Sky: Kloppenheim 03 (Pure Sky), Greg Zaal and Jarod Guest, Poly Haven (https://polyhaven.com/a/kloppenheim_03_puresky).\nLicense: https://docs.ambientcg.com/knowledge-base/license/
+License: https://docs.ambientcg.com/knowledge-base/license/
 EOF
