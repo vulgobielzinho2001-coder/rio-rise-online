@@ -1,16 +1,28 @@
-# Nova Cidade RP — Etapa 1: mapa residencial
+# Rio Rise Online — RP de Sobrevivência Pós-Apocalíptico
 
-Projeto refeito como uma base independente de mapa, usando este repositório por decisão do proprietário. A cena inicial agora é `scenes/residencial_novo.tscn`.
+Projeto Godot 4.4.1 para Android, com renderer Compatibility e foco em aparelhos modestos.
 
-## Direção
-- Godot 4, renderer Compatibility para Android.
-- Escala real: 1 unidade = 1 metro.
-- Primeira etapa limitada ao mapa, bairros, ruas e identidade visual.
-- Bairro residencial inspirado no tipo de urbanização de jogos RP mobile, sem copiar mapas ou recursos proprietários.
-- Casas com quintal, garagem, portão, janelas, muros, avenidas, calçadas, praça e postes.
-- Geometria procedural simples para reduzir custo de renderização em celulares modestos.
+## Direção do projeto
+O jogo será um **Roleplay de sobrevivência**, inspirado no clima de exploração e construção de Oxide, mas não será um survival tradicional. A sobrevivência fará parte da rotina do personagem, enquanto o centro da experiência continuará sendo o RP: profissões, moradia, comércio, comunidades, organizações, serviços e histórias criadas pelos jogadores.
 
-## Limitações desta etapa
-Esta é uma primeira base procedural de cenário, não um jogo completo. Ainda não inclui personagem, veículos, interiores, empregos, economia, multiplayer nem APK. A cena precisa ser aberta e testada no Godot 4 antes de qualquer declaração de compatibilidade ou compilação Android.
+## Mundo e reaproveitamento
+- Preservar os dois centros urbanos existentes: Nova Aurora e Vale Verde.
+- Reaproveitar ruas, bairros, prédios de serviço, apartamentos, morros/favelas, avenidas e sistema climático.
+- Transformar áreas selecionadas em regiões pós-apocalípticas: veículos abandonados, entulho, vegetação tomando espaços e sinais de deterioração.
+- Manter áreas habitadas e funcionais para sustentar a vida de RP; não transformar o mapa inteiro em ruínas.
+- Não substituir o projeto por uma ilha nova nem apagar o cenário existente.
 
-Os arquivos antigos permanecem no histórico do GitHub; a cena principal foi redirecionada para a nova base. Isso permite recuperar o estado anterior caso seja necessário, sem misturar seus sistemas com a nova etapa.
+## Etapas de desenvolvimento
+1. **Identidade visual:** envelhecimento seletivo das cidades, veículos abandonados, destroços, vegetação espontânea e estradas desgastadas, mantendo rotas livres.
+2. **RP e sobrevivência integrada:** fome, sede, abrigo, coleta e recursos como sistemas de apoio à vida do personagem, sem retirar o foco do roleplay.
+3. **Vida nas comunidades:** empregos, comércio, propriedades, organizações, serviços públicos e progressão social.
+4. **Exploração e mundo persistente:** regiões selvagens, locais abandonados, construção e evolução das comunidades.
+5. **Multiplayer e administração:** consolidar interação entre jogadores, persistência e ferramentas administrativas.
+
+## Desempenho e validação
+- Geometria e efeitos econômicos para Android; evitar excesso de luzes dinâmicas e objetos pesados.
+- Validar importação, análise dos scripts e execução da cena no CI antes de entregar APK.
+- A validação automatizada não substitui o teste visual no celular.
+
+## Estado atual
+A base contém duas cidades procedurais, ruas, centros de serviço, bairros residenciais, morros/favelas, clima e personagens/veículos de teste. A primeira camada pós-apocalíptica visual está sendo adicionada como cenário estático. Isso ainda não representa sistemas completos de sobrevivência, multiplayer ou um APK testado no aparelho.
