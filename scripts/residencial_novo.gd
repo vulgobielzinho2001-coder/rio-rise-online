@@ -184,6 +184,7 @@ func _build_park() -> void:
 
 func _tree(parent: Node3D, pos: Vector3) -> void:
 	var trunk := _mat(Color(0.28, 0.17, 0.1))
+	_apply_pbr(trunk, "res://assets/materials/bark", Vector3(2.5, 2.5, 2.5))
 	var leaves := _mat(Color(0.12, 0.27, 0.11))
 	_box(parent, Vector3(1.1, 5.5, 1.1), pos + Vector3(0, 2.75, 0), trunk)
 	var crown := SphereMesh.new()
