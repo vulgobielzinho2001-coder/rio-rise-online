@@ -51,7 +51,7 @@ func _spawn_weather_test_vehicles() -> void:
 	for i in range(spawn_positions.size()):
 		var vehicle := RigidBody3D.new()
 		vehicle.name = "VeiculoTesteTornado_%02d" % (i + 1)
-		vehicle.position = spawn_positions[i] + Vector3(0.0, 0.25, 0.0)
+		vehicle.position = spawn_positions[i]
 		vehicle.mass = 1150.0
 		vehicle.gravity_scale = 1.0
 		vehicle.linear_damp = 0.12
@@ -64,7 +64,7 @@ func _spawn_weather_test_vehicles() -> void:
 		var body_shape := BoxShape3D.new()
 		body_shape.size = Vector3(2.0, 1.0, 4.4)
 		collision.shape = body_shape
-		collision.position = Vector3(0.0, 0.72, 0.0)
+		collision.position = Vector3(0.0, 0.5, 0.0)
 		vehicle.add_child(collision)
 
 		var paint := _mat(paint_colors[i], 0.72)
@@ -185,6 +185,16 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material) -> Me
 
 func _build_ground() -> void:
 	_box(self, Vector3(1900, 2, 1900), Vector3(0, -1.2, 0), grass)
+	# Colisão física contínua para veículos de teste e futuras entidades terrestres.
+	var ground_body := StaticBody3D.new()
+	ground_body.name = "GroundCollision"
+	var ground_shape := CollisionShape3D.new()
+	var ground_box := BoxShape3D.new()
+	ground_box.size = Vector3(1900.0, 2.0, 1900.0)
+	ground_shape.shape = ground_box
+	ground_shape.position = Vector3(0.0, -1.0, 0.0)
+	ground_body.add_child(ground_shape)
+	add_child(ground_body)
 
 func _build_roads() -> void:
 	for i in range(-2, 3):
