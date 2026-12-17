@@ -1,0 +1,35 @@
+name: Build Rio Rise base characters
+
+on:
+  push:
+    branches:
+      - feature/70km-five-cities-neighborhoods
+    paths:
+      - "characters/**"
+      - ".github/workflows/build-characters.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-characters:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Generate male and female GLB characters
+        run: |
+          npx -y ara3d@latest export --params characters/rio_male_base.json --formats glb --animations idle,walk,run --detail medium --out build/characters
+          npx -y ara3d@latest export --params characters/rio_female_base.json --formats glb --animations idle,walk,run --detail medium --out build/characters
+      - name: Upload generated characters
+        uses: actions/upload-artifact@v4
+        with:
+          name: rio-rise-base-characters-glb
+          path: build/characters/**/*.glb
+          if-no-files-found: error
+          retention-days: 30
