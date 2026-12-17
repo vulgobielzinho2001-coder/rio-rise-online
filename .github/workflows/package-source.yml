@@ -1,0 +1,38 @@
+name: Package Rio Rise Online source
+
+on:
+  push:
+    branches:
+      - feature/70km-five-cities-neighborhoods
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+      - name: Verify map configuration
+        shell: bash
+        run: |
+          grep -q 'Mundo regional: 35 km x 35 km' scripts/world.gd
+          grep -q 'Mapa regional de 35 km × 35 km' README.md
+          ! grep -q 'Mapa regional de 70 km' README.md
+      - name: Create complete source ZIP
+        shell: bash
+        run: |
+          zip -r rio-rise-online-35km-source.zip . \
+            -x '.git/*' \
+            -x '*/.DS_Store'
+          test -s rio-rise-online-35km-source.zip
+          unzip -t rio-rise-online-35km-source.zip
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: rio-rise-online-35km-source
+          path: rio-rise-online-35km-source.zip
+          if-no-files-found: error
+          retention-days: 30
