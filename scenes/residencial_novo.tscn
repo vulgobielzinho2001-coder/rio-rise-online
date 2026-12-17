@@ -1,0 +1,27 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/residencial_novo.gd" id="1"]
+
+[node name="NovaCidade" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 350, 410)
+rotation_degrees = Vector3(-39, 0, 0)
+current = true
+fov = 52.0
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-52, -28, 0)
+shadow_enabled = true
+light_energy = 1.15
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 1
+background_color = Color(0.55, 0.68, 0.78, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.72, 0.76, 0.8, 1)
+ambient_light_energy = 0.55
