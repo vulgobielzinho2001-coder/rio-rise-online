@@ -23,10 +23,12 @@ var joystick_radius := 62.0
 func _ready() -> void:
 	name = "PersonagemVooTeste"
 	add_to_group("weather_focus")
+	add_to_group("weather_test_controller")
 	floor_stop_on_slope = false
 	_build_avatar()
 	_build_camera()
 	_build_touch_controls()
+	_build_weather_test_controls()
 
 func _physics_process(delta: float) -> void:
 	# O analógico acompanha a direção da câmera, como nos jogos RP mobile.
@@ -246,3 +248,64 @@ func _rotate_camera(delta: Vector2) -> void:
 	camera_pitch = clamp(camera_pitch - delta.y * LOOK_SENSITIVITY, PITCH_MIN, PITCH_MAX)
 	camera_pivot.rotation.y = camera_yaw
 	camera_pivot.get_node("CameraVoo").rotation.x = camera_pitch
+
+
+func _build_weather_test_controls() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "WeatherTestAdminPanel"
+	add_child(layer)
+	var panel := PanelContainer.new()
+	panel.name = "WeatherPanel"
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.anchor_top = 0.0
+	panel.anchor_bottom = 0.0
+	panel.offset_left = -166.0
+	panel.offset_right = -8.0
+	panel.offset_top = 12.0
+	panel.offset_bottom = 340.0
+	layer.add_child(panel)
+	var column := VBoxContainer.new()
+	panel.add_child(column)
+	var title := Label.new()
+	title.text = "CLIMA • TESTE ADM"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+	var weather_options := [
+		["SOL", "sol"],
+		["CHUVA", "chuva"],
+		["TEMPESTADE", "tempestade"],
+		["GRANIZO", "granizo"],
+		["FURACÃO", "furacao"],
+		["TORNADO", "tornado"]
+	]
+	for option in weather_options:
+		var button := Button.new()
+		button.text = option[0]
+		button.custom_minimum_size = Vector2(0, 38)
+		button.pressed.connect(_on_weather_test_pressed.bind(option[1]))
+		column.add_child(button)
+	var time_row := HBoxContainer.new()
+	column.add_child(time_row)
+	var morning := Button.new()
+	morning.text = "DIA"
+	morning.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	morning.pressed.connect(_on_weather_time_pressed.bind(12.0))
+	time_row.add_child(morning)
+	var night := Button.new()
+	night.text = "NOITE"
+	night.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	night.pressed.connect(_on_weather_time_pressed.bind(0.0))
+	time_row.add_child(night)
+
+
+func _on_weather_test_pressed(weather_name: String) -> void:
+	var weather := get_tree().get_first_node_in_group("weather_controller")
+	if weather != null:
+		weather.call("admin_set_weather", self, weather_name)
+
+
+func _on_weather_time_pressed(hour: float) -> void:
+	var weather := get_tree().get_first_node_in_group("weather_controller")
+	if weather != null:
+		weather.call("admin_set_time", self, hour)
