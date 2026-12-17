@@ -18,6 +18,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Download lightweight CC0 PBR materials
+        run: bash scripts/prepare_visual_assets.sh
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
