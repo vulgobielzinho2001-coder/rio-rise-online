@@ -31,14 +31,16 @@ fetch_material "Asphalt002" "asphalt"
 fetch_material "Concrete034" "concrete"
 fetch_material "Grass001" "grass"
 fetch_material "Bricks001" "bricks"
+fetch_material "Bark001" "bark"
 
 cat > assets/materials/ASSET_CREDITS.txt <<'EOF'
 Visual materials downloaded during CI for Nova Cidade RP.
-All four materials are from ambientCG and licensed CC0 1.0:
+All five materials are from ambientCG and licensed CC0 1.0:
 - Asphalt002: road surface
 - Concrete034: sidewalks and concrete structures
 - Grass001: grass and terrain
 - Bricks001: house and favela facade variation
+- Bark001: tree trunks
 Source: https://ambientcg.com
 License: https://docs.ambientcg.com/knowledge-base/license/
 EOF
