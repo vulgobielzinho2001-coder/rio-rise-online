@@ -66,6 +66,10 @@ func _apply_downloaded_pbr_materials() -> void:
 	_apply_pbr(concrete, "res://assets/materials/concrete", Vector3(14, 14, 14))
 	_apply_pbr(grass, "res://assets/materials/grass", Vector3(120, 120, 120))
 	_apply_pbr(wall_mat, "res://assets/materials/concrete", Vector3(5, 5, 5))
+	_apply_pbr(garage_mat, "res://assets/materials/concrete", Vector3(4, 4, 4))
+	for i in range(house_mats.size()):
+		var texture_base := "res://assets/materials/bricks" if i == 2 else "res://assets/materials/concrete"
+		_apply_pbr(house_mats[i], texture_base, Vector3(3, 3, 3))
 
 func _apply_pbr(material: StandardMaterial3D, base_path: String, tiling: Vector3) -> void:
 	var color_path := base_path + "_color.jpg"
@@ -248,7 +252,9 @@ func _service_building(parent: Node3D, pos: Vector3, sign_text: String, dimensio
 	root.position = pos
 	parent.add_child(root)
 	var facade := _mat(facade_color)
+	_apply_pbr(facade, "res://assets/materials/concrete", Vector3(3, 3, 3))
 	var roof := _mat(roof_color)
+	_apply_pbr(roof, "res://assets/materials/concrete", Vector3(3, 3, 3))
 	var glass := _mat(Color(0.12, 0.30, 0.39), 0.2)
 	var trim := _mat(Color(0.88, 0.84, 0.72))
 	var dark := _mat(Color(0.12, 0.14, 0.16))
