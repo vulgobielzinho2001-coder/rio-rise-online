@@ -380,8 +380,9 @@ func apply_camera_drag(delta: Vector2) -> void:
         return
     if is_instance_valid(camera_pivot):
         # A câmera gira em torno do jogador sem alterar o rumo do personagem.
-        camera_yaw = wrapf(camera_yaw - delta.x * 0.0045, -TAU, TAU)
-        camera_pitch = clampf(camera_pitch - delta.y * 0.0032, deg_to_rad(-55.0), deg_to_rad(30.0))
+        # Sensibilidade reduzida para movimentos de dedo mais controláveis no celular.
+        camera_yaw = wrapf(camera_yaw - delta.x * 0.0032, -TAU, TAU)
+        camera_pitch = clampf(camera_pitch - delta.y * 0.0024, deg_to_rad(-55.0), deg_to_rad(30.0))
 
 func _make_model_matte(root: Node) -> void:
     if root is MeshInstance3D:
