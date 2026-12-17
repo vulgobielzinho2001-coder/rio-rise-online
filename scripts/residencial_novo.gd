@@ -33,6 +33,7 @@ func _ready() -> void:
 	_build_favelas()
 	_build_connecting_avenue()
 	_build_post_apocalyptic_world()
+	_build_outer_world_expansion()
 	_spawn_flying_character()
 	_spawn_weather_test_vehicles()
 
@@ -191,13 +192,14 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material) -> Me
 	return instance
 
 func _build_ground() -> void:
-	_box(self, Vector3(1900, 2, 1900), Vector3(0, -1.2, 0), grass)
-	# Colisão física contínua para veículos de teste e futuras entidades terrestres.
+	# Primeira expansão territorial: 2,6 km x 2,6 km, mantendo o piso em uma única malha.
+	_box(self, Vector3(2600, 2, 2600), Vector3(0, -1.2, 0), grass)
+	# Uma única colisão grande evita centenas de corpos físicos no terreno.
 	var ground_body := StaticBody3D.new()
 	ground_body.name = "GroundCollision"
 	var ground_shape := CollisionShape3D.new()
 	var ground_box := BoxShape3D.new()
-	ground_box.size = Vector3(1900.0, 2.0, 1900.0)
+	ground_box.size = Vector3(2600.0, 2.0, 2600.0)
 	ground_shape.shape = ground_box
 	ground_shape.position = Vector3(0.0, -1.0, 0.0)
 	ground_body.add_child(ground_shape)
@@ -823,3 +825,69 @@ func _build_overgrowth_patch(parent: Node3D, pos: Vector3) -> void:
 		weed.scale = Vector3(1.2, 0.9 + float(i % 3) * 0.35, 1.1)
 		weed.material_override = dry_material if i == 2 else weed_material
 		patch.add_child(weed)
+
+
+
+# Expansão inicial do mundo: áreas rurais e serranas ao redor das duas cidades.
+# Os elementos distantes são apenas visuais, sem colisões ou física, para poupar o Android.
+func _build_outer_world_expansion() -> void:
+	var dirt := _mat(Color(0.30, 0.25, 0.17), 1.0)
+	var mountain_near := _mat(Color(0.24, 0.31, 0.23), 1.0)
+	var mountain_far := _mat(Color(0.34, 0.39, 0.34), 1.0)
+	var tree_trunk := _mat(Color(0.25, 0.16, 0.10), 1.0)
+	var tree_leaves := _mat(Color(0.12, 0.25, 0.12), 1.0)
+
+	# Estradas de terra levam o jogador para fora dos centros urbanos.
+	_box(self, Vector3(18, 0.10, 760), Vector3(850, 0.08, -650), dirt)
+	_box(self, Vector3(18, 0.10, 760), Vector3(-850, 0.08, 650), dirt)
+	_box(self, Vector3(520, 0.10, 16), Vector3(850, 0.08, -1030), dirt)
+	_box(self, Vector3(520, 0.10, 16), Vector3(-850, 0.08, 1030), dirt)
+
+	# Morros de baixa geometria no horizonte; sem colisão para não pesar na física.
+	var hill_positions: Array[Vector3] = [
+		Vector3(-1050, 45, -1050), Vector3(-780, 32, -1120),
+		Vector3(-430, 38, -1160), Vector3(0, 52, -1160),
+		Vector3(430, 34, -1160), Vector3(800, 44, -1110),
+		Vector3(1080, 48, -1000), Vector3(-1080, 42, 1000),
+		Vector3(-790, 34, 1120), Vector3(-420, 48, 1160),
+		Vector3(0, 36, 1170), Vector3(420, 54, 1150),
+		Vector3(800, 38, 1110), Vector3(1080, 50, 1000)
+	]
+	for i in range(hill_positions.size()):
+		var hill := MeshInstance3D.new()
+		var hill_mesh := SphereMesh.new()
+		hill_mesh.radial_segments = 8
+		hill_mesh.rings = 4
+		hill_mesh.radius = 1.0
+		hill_mesh.height = 2.0
+		hill.mesh = hill_mesh
+		hill.position = hill_positions[i]
+		var scale_x := 170.0 + float((i * 37) % 90)
+		var scale_y := 65.0 + float((i * 19) % 55)
+		var scale_z := 125.0 + float((i * 23) % 80)
+		hill.scale = Vector3(scale_x, scale_y, scale_z)
+		hill.material_override = mountain_near if i % 2 == 0 else mountain_far
+		add_child(hill)
+
+	# Pequenos bosques nas saídas das cidades, usando materiais compartilhados.
+	for i in range(18):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := side * (760.0 + float((i * 41) % 230))
+		var z := -780.0 + float(i) * 88.0
+		var tree := Node3D.new()
+		tree.position = Vector3(x, 0, z)
+		add_child(tree)
+		_box(tree, Vector3(1.4, 7.0, 1.4), Vector3(0, 3.5, 0), tree_trunk)
+		var crown := MeshInstance3D.new()
+		var crown_mesh := SphereMesh.new()
+		crown_mesh.radial_segments = 7
+		crown_mesh.rings = 4
+		crown_mesh.radius = 4.5
+		crown_mesh.height = 9.0
+		crown.mesh = crown_mesh
+		crown.position = Vector3(0, 8.0, 0)
+		crown.material_override = tree_leaves
+		tree.add_child(crown)
+
+	_add_city_label(self, "ESTRADA RURAL", Vector3(850, 18, -900))
+	_add_city_label(self, "REGIÃO SERRANA", Vector3(0, 85, -1120))
