@@ -422,7 +422,7 @@ func _update_weather_parameters() -> void:
 	hurricane_vortex.global_position = focus + Vector3(0.0, 7.0, 0.0)
 	rain.global_position = focus + Vector3(0.0, 24.0, 0.0)
 	if tornado.visible:
-		tornado.global_position = focus + Vector3(65.0, 52.0, 45.0)
+		tornado.global_position = focus + Vector3(0.0, 52.0, 0.0)
 	var wetness := 0.0
 	if weather_state == WeatherState.RAIN:
 		wetness = 0.45
