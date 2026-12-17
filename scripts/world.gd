@@ -119,10 +119,12 @@ func _load_pbr_material(asset_id: String, repeat_scale: Vector3, fallback_color:
     var roughness_texture := load(texture_prefix + "Roughness.jpg") as Texture2D
     if roughness_texture != null:
         material.roughness_texture = roughness_texture
-    var ao_texture := load(texture_prefix + "AmbientOcclusion.jpg") as Texture2D
-    if ao_texture != null:
-        material.ao_enabled = true
-        material.ao_texture = ao_texture
+    var ao_path := texture_prefix + "AmbientOcclusion.jpg"
+    if FileAccess.file_exists(ao_path):
+        var ao_texture := load(ao_path) as Texture2D
+        if ao_texture != null:
+            material.ao_enabled = true
+            material.ao_texture = ao_texture
     return material
 
 func _make_ground_shader() -> StandardMaterial3D:
