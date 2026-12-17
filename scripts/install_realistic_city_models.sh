@@ -30,3 +30,13 @@ install_model "https://cdn.mint.gg/owned-artifacts/4f101089794cc8af7dc286e558e8c
 install_model "https://cdn.mint.gg/owned-artifacts/649ed49f0be53c04f365e060cff2c69e2535489349735c96bb5c05b31774ed0a" "assets/3d/city_kit/comercial/restaurante.glb"
 
 echo "Modelos arquitetônicos GLB realistas instalados e verificados."
+
+# Veículos realistas CC0 da Mint: GLB 2.0 com três texturas incorporadas.
+install_model "https://cdn.mint.gg/owned-artifacts/24409916c6a5cd556bb79b7624f1913d7b048c54545cd9d3a74c08cecd8f72bc" "assets/3d/vehicles/hatchback_popular.glb"
+install_model "https://cdn.mint.gg/owned-artifacts/b65107200927a811595bf86225253f0f275e5a9785fd2e160149ffbe92ee2206" "assets/3d/vehicles/sedan_medio.glb"
+install_model "https://cdn.mint.gg/owned-artifacts/5a6547c9c1a21ec549545c3a577fa782acc6e908a39859fa0bea84382361804f" "assets/3d/vehicles/suv_luxo.glb"
+install_model "https://cdn.mint.gg/owned-artifacts/6b01b28de9369e7d95fb3371b3cd7e857f02f060c35f0fdb9a37325cf0913ef4" "assets/3d/vehicles/sedan_luxo.glb"
+install_model "https://cdn.mint.gg/owned-artifacts/c62db39976cd79e537ecdf6b3fce45a1962b745bfde63c0c7798c9033be2aa16" "assets/3d/vehicles/moto_esportiva.glb"
+install_model "https://cdn.mint.gg/owned-artifacts/ce9daf8275c26a9957b9c22743d8f1da0cb9386b0a1ef75c80205701614079c6" "assets/3d/vehicles/moto_urbana.glb"
+
+echo "Modelos realistas CC0 de carros e motos instalados e verificados."
