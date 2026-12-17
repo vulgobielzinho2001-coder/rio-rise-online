@@ -2170,6 +2170,7 @@ func _spawn_vehicle_display(asset_path: String, position: Vector3, scale_factor:
 
 
 func _make_vehicle_dealerships() -> void:
+    # Exibe os quatro carros GLB realistas da garagem; os dois GLBs de motos ficam na loja ao lado.
     # Concessionária: estrutura comercial e veículos expostos em escala de rua.
     _city_asset("res://assets/3d/city_kit/comercial/loja_simples.glb", Vector3(82, 0, 130), 6.0, Vector3(30, 20, 24), -1.0)
     _box(self, Vector3(82, 0.07, 130), Vector3(30, 0.14, 26), Color(0.28, 0.30, 0.32))
