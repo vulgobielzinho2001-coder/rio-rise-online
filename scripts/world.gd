@@ -1686,52 +1686,18 @@ func get_clock_text() -> String:
     return "%02d:%02d" % [hours, minutes]
 
 func _make_building_model_materials(root: Node) -> void:
-    # Mantém mapas originais de vidro, letreiros e superfícies já texturizadas.
-    # Nas superfícies sem mapa, escolhe PBR realista por nome e cor do material.
+    # Preserva integralmente cores e texturas originais dos GLBs.
+    # Não aplica ruído procedural nas fachadas: isso causava o padrão cinza/manchado.
     if root is MeshInstance3D:
         var mesh_instance := root as MeshInstance3D
         if mesh_instance.mesh != null:
             for surface_index in range(mesh_instance.mesh.get_surface_count()):
                 var source_material := mesh_instance.get_active_material(surface_index)
                 if source_material is StandardMaterial3D:
-                    var source_standard := source_material as StandardMaterial3D
-                    var source_color := source_standard.albedo_color
-                    var hint := (mesh_instance.name + " " + source_standard.resource_name).to_lower()
-                    var has_texture := source_standard.albedo_texture != null
-                    var protected_surface := has_texture
-                    for token in ["glass", "window", "vidro", "janela", "vitrine", "sign", "letreiro", "metal", "aluminium", "aluminum"]:
-                        if hint.contains(token):
-                            protected_surface = true
-                    var replacement_material: StandardMaterial3D = null
-                    if not protected_surface:
-                        if hint.contains("roof") or hint.contains("telha") or hint.contains("cobertura"):
-                            replacement_material = _make_roof_material()
-                        elif hint.contains("brick") or hint.contains("tijolo"):
-                            replacement_material = _make_brick_material()
-                        elif hint.contains("wood") or hint.contains("madeira") or hint.contains("door") or hint.contains("porta"):
-                            replacement_material = _make_wood_material()
-                        elif hint.contains("wall") or hint.contains("facade") or hint.contains("parede") or hint.contains("fachada"):
-                            replacement_material = _make_facade_material()
-                        elif source_color.r > source_color.g * 1.12 and source_color.r > source_color.b * 1.22:
-                            if source_color.v < 0.55:
-                                replacement_material = _make_wood_material()
-                            else:
-                                replacement_material = _make_brick_material()
-                        elif source_color.v > 0.42 and source_color.s < 0.38:
-                            replacement_material = _make_facade_material()
-                        elif source_color.v > 0.20 and source_color.s < 0.20:
-                            replacement_material = _make_concrete_material()
-                    var material_copy: StandardMaterial3D
-                    if replacement_material != null:
-                        material_copy = replacement_material.duplicate() as StandardMaterial3D
-                        material_copy.albedo_color = source_color
-                    else:
-                        material_copy = source_standard.duplicate() as StandardMaterial3D
-                    material_copy.roughness = maxf(material_copy.roughness, 0.82)
-                    material_copy.metallic = 0.0
-                    material_copy.emission_enabled = false
-                    material_copy.emission = Color.BLACK
-                    material_copy.clearcoat = 0.0
+                    var material_copy := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+                    material_copy.roughness = clampf(material_copy.roughness, 0.45, 0.92)
+                    material_copy.metallic = clampf(material_copy.metallic, 0.0, 0.18)
+                    # Mantém albedo_texture, normal_texture, albedo_color e transparência originais.
                     mesh_instance.set_surface_override_material(surface_index, material_copy)
     for child in root.get_children():
         _make_building_model_materials(child)
