@@ -1,5 +1,7 @@
 extends Node3D
 
+# Fachadas GLB brasileiras otimizadas: casas, sobrados, apartamentos e comércio.
+
 const ROAD_DARK := Color(0.105, 0.11, 0.12)
 const SIDEWALK := Color(0.58, 0.57, 0.53)
 const WINDOW := Color(0.20, 0.42, 0.58)
