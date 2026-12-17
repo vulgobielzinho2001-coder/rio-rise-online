@@ -1475,7 +1475,8 @@ func _make_residential_home(pos: Vector3, wall_color: Color, variant: int) -> vo
     var width := 12.0 if variant % 2 == 0 else 10.0
     var depth := 9.0
     var height := 5.2
-    _box(home, Vector3(0, height * 0.5, 0), Vector3(width, height, depth), wall_color)
+    var residential_facade := _box(home, Vector3(0, height * 0.5, 0), Vector3(width, height, depth), wall_color)
+    residential_facade.material_override = _make_facade_material()
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = Vector3(width, height, depth)
