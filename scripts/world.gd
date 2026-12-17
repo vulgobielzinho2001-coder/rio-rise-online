@@ -1812,7 +1812,7 @@ func _expand_capital_district(center: Vector3) -> void:
         for block_z in range(-4, 5):
             if abs(block_x) < 2 and abs(block_z) < 2:
                 continue
-            var p := center + Vector3(float(block_x) * 1500.0, 0, float(block_z) * 1500.0)
+            var p := center + Vector3(float(block_x) * 240.0, 0, float(block_z) * 240.0)
             var asset_path: String
             if abs(block_x) <= 2 or abs(block_z) <= 2:
                 asset_path = commercial_assets[absi(block_x * 3 + block_z * 5) % commercial_assets.size()]
@@ -1843,7 +1843,7 @@ func _update_capital_district_streaming() -> void:
             district_root.name = "CapitalBlock_" + district_id
             district_root.position = district_position
             add_child(district_root)
-            _regional_asset(district_root, str(definition["asset"]), Vector3.ZERO, 4.0, Vector3(132, 30, 108))
+            _regional_asset(district_root, str(definition["asset"]), Vector3.ZERO, 4.0, Vector3(54, 28, 46))
             capital_district_roots[district_id] = district_root
 
 func _make_capital_neighborhood_roads(center: Vector3) -> void:
