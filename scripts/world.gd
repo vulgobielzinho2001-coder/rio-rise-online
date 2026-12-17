@@ -947,8 +947,7 @@ func _city_asset(scene_path: String, pos: Vector3, model_scale: float, collision
     building.add_child(collision)
 
 func _fit_building_model(model: Node3D, target_size: Vector3) -> void:
-    # Normaliza a caixa visual completa do GLB para dimensões reais em metros.
-    # A escala é calculada por eixo para preencher o lote sem deixar o modelo minúsculo.
+    # Escala uniforme: 1 unidade Godot = 1 metro. Nunca deforma o GLB por eixo.
     var combined_bounds := AABB()
     var has_bounds := false
     var pending: Array[Node] = [model]
@@ -964,19 +963,18 @@ func _fit_building_model(model: Node3D, target_size: Vector3) -> void:
                 combined_bounds = combined_bounds.merge(local_bounds)
         for child in current.get_children():
             pending.append(child)
-    if not has_bounds or combined_bounds.size.x <= 0.001 or combined_bounds.size.y <= 0.001 or combined_bounds.size.z <= 0.001:
+    if not has_bounds or minf(combined_bounds.size.x, minf(combined_bounds.size.y, combined_bounds.size.z)) <= 0.001:
         push_warning("Não foi possível medir o modelo de construção: " + model.name)
         return
-    var scale_vector := Vector3(
-        target_size.x / combined_bounds.size.x,
-        target_size.y / combined_bounds.size.y,
-        target_size.z / combined_bounds.size.z
-    )
-    model.scale = scale_vector
+    var fit_x := target_size.x / combined_bounds.size.x
+    var fit_y := target_size.y / combined_bounds.size.y
+    var fit_z := target_size.z / combined_bounds.size.z
+    var uniform_scale := minf(fit_x, minf(fit_y, fit_z))
+    model.scale = Vector3.ONE * uniform_scale
     model.position = Vector3(
-        -combined_bounds.get_center().x * scale_vector.x,
-        -combined_bounds.position.y * scale_vector.y,
-        -combined_bounds.get_center().z * scale_vector.z
+        -combined_bounds.get_center().x * uniform_scale,
+        -combined_bounds.position.y * uniform_scale,
+        -combined_bounds.get_center().z * uniform_scale
     )
 
 
