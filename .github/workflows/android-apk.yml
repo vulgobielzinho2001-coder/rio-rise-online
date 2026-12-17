@@ -108,6 +108,20 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           cp "$HOME/.android/debug.keystore" "$RUNNER_TEMP/debug.keystore"
+          python - <<'PY'
+          from pathlib import Path
+          import os
+          p = Path("export_presets.cfg")
+          s = p.read_text()
+          section = "[preset.0.options]"
+          if section not in s:
+              raise SystemExit("Seção Android ausente em export_presets.cfg")
+          before, after = s.split(section, 1)
+          after = after.replace('keystore/debug=""', f'keystore/debug="{os.environ["RUNNER_TEMP"]}/debug.keystore"')
+          after = after.replace('keystore/debug_user=""', 'keystore/debug_user="androiddebugkey"')
+          after = after.replace('keystore/debug_password=""', 'keystore/debug_password="android"')
+          p.write_text(before + section + after)
+          PY
           mkdir -p build
           godot --headless --verbose --path . --export-debug "Android" build/RP-debug.apk
 
