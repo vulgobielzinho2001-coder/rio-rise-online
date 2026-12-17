@@ -195,17 +195,17 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
     button.text = short_caption
     # Grade compacta de 4 colunas: mantém todos os comandos visíveis em telas
     # Android baixas, sem empilhar os últimos botões para fora do viewport.
-    button.custom_minimum_size = Vector2(88, 46)
-    button.size = Vector2(88, 46)
+    button.custom_minimum_size = Vector2(140, 66)
+    button.size = Vector2(140, 66)
     button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
     button.focus_mode = Control.FOCUS_NONE
     button.mouse_filter = Control.MOUSE_FILTER_STOP
     button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
     var grid_column := action_button_index % 4
     var grid_row := int(action_button_index / 4)
-    button.position = Vector2(-96.0 - float(grid_column) * 92.0, -52.0 - float(grid_row) * 50.0)
+    button.position = Vector2(-148.0 - float(grid_column) * 148.0, -72.0 - float(grid_row) * 72.0)
     action_button_index += 1
-    button.add_theme_font_size_override("font_size", 10)
+    button.add_theme_font_size_override("font_size", 13)
     button.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
     button.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
     button.add_theme_color_override("font_pressed_color", Color(1.0, 0.86, 0.55))
