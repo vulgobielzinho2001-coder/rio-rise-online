@@ -873,7 +873,7 @@ func _city_asset(scene_path: String, pos: Vector3, model_scale: float, collision
     if front_sign < 0.0:
         model.rotation.y = PI
     building.add_child(model)
-    _make_model_matte(model)
+    _make_building_model_materials(model)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = collision_size
@@ -1461,7 +1461,7 @@ func _make_residential_home(pos: Vector3, wall_color: Color, variant: int) -> vo
             imported_house.position = Vector3.ZERO
             imported_house.scale = Vector3(2.5, 2.5, 2.5)
             home.add_child(imported_house)
-            _make_model_matte(imported_house)
+            _make_building_model_materials(imported_house)
             var imported_collision := CollisionShape3D.new()
             var imported_shape := BoxShape3D.new()
             imported_shape.size = Vector3(12.0, 5.2, 10.0)
@@ -1573,6 +1573,35 @@ func get_clock_text() -> String:
     var hours := total_minutes / 60
     var minutes := total_minutes % 60
     return "%02d:%02d" % [hours, minutes]
+
+func _make_building_model_materials(root: Node) -> void:
+    # Preserva texturas já existentes nos modelos importados. Aplica o reboco PBR
+    # apenas em superfícies opacas, claras e sem mapa de cor (paredes sem textura).
+    if root is MeshInstance3D:
+        var mesh_instance := root as MeshInstance3D
+        if mesh_instance.mesh != null:
+            for surface_index in range(mesh_instance.mesh.get_surface_count()):
+                var source_material := mesh_instance.get_active_material(surface_index)
+                if source_material is StandardMaterial3D:
+                    var source_standard := source_material as StandardMaterial3D
+                    var material_copy: StandardMaterial3D
+                    var source_color := source_standard.albedo_color
+                    var looks_like_untextured_wall := source_standard.albedo_texture == null and source_color.v > 0.42 and source_color.s < 0.38
+                    if looks_like_untextured_wall:
+                        material_copy = _make_facade_material().duplicate() as StandardMaterial3D
+                        material_copy.albedo_color = source_color
+                    else:
+                        material_copy = source_standard.duplicate() as StandardMaterial3D
+                    material_copy.roughness = 1.0
+                    material_copy.metallic = 0.0
+                    material_copy.specular = 0.04
+                    material_copy.emission_enabled = false
+                    material_copy.emission = Color.BLACK
+                    material_copy.clearcoat = 0.0
+                    mesh_instance.set_surface_override_material(surface_index, material_copy)
+    for child in root.get_children():
+        _make_building_model_materials(child)
+
 
 func _make_model_matte(root: Node) -> void:
     if root is MeshInstance3D:
@@ -1840,7 +1869,7 @@ func _regional_asset(parent: Node3D, scene_path: String, pos: Vector3, model_sca
         return
     model.scale = Vector3.ONE * model_scale
     body.add_child(model)
-    _make_model_matte(model)
+    _make_building_model_materials(model)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = collision_size
