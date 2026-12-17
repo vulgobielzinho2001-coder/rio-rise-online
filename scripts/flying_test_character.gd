@@ -31,6 +31,7 @@ func _physics_process(_delta: float) -> void:
 	# O analógico acompanha a direção da câmera, como nos jogos RP mobile.
 	var forward := Vector3(sin(camera_yaw), 0.0, -cos(camera_yaw))
 	var right := Vector3(cos(camera_yaw), 0.0, sin(camera_yaw))
+	rotation.y = camera_yaw
 	var move := forward * -joystick_vector.y + right * joystick_vector.x
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
 		move += forward
