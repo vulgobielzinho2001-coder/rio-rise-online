@@ -286,10 +286,11 @@ func _process_flight(delta: float) -> void:
     ) + touch_direction
     input_dir = input_dir.limit_length()
     var direction := (global_transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
-    var horizontal_speed := 15.0 if touch_run else 11.0
+    # Voo mais rápido, com aceleração direta e controle vertical mais responsivo.
+    var horizontal_speed := 42.0 if touch_run else 30.0
     velocity.x = direction.x * horizontal_speed * input_dir.length()
     velocity.z = direction.z * horizontal_speed * input_dir.length()
-    velocity.y = touch_flight_vertical * 10.0
+    velocity.y = touch_flight_vertical * 18.0
     if input_dir.length() > 0.08:
         rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), 5.0 * delta)
     move_and_slide()
