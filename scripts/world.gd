@@ -1456,3 +1456,5 @@ func _make_model_matte(root: Node) -> void:
                     mesh_instance.set_surface_override_material(surface_index, matte_material)
     for child in root.get_children():
         _make_model_matte(child)
+
+# Revalidate Android export after setting the debug keystore in the export preset.
