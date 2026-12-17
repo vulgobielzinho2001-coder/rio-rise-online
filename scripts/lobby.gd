@@ -11,6 +11,9 @@ var avatar_arm_left: Node3D
 var avatar_arm_right: Node3D
 var stage_time := 0.0
 var status_text: Label
+var play_button: Button
+var entry_overlay: ColorRect
+var is_queueing := false
 
 const COLOR_BG := Color(0.012, 0.022, 0.052)
 const COLOR_PANEL := Color(0.018, 0.035, 0.075, 0.94)
@@ -22,6 +25,7 @@ const COLOR_MUTED := Color(0.52, 0.64, 0.79)
 func _ready() -> void:
 	_build_lobby_world()
 	_build_interface()
+	_run_lobby_entry_countdown()
 
 func _process(delta: float) -> void:
 	stage_time += delta
@@ -244,7 +248,7 @@ func _build_interface() -> void:
 	_add_mode_button(root, "DUPLA", Rect2(426, 590, 132, 52))
 	_add_mode_button(root, "SQUAD", Rect2(568, 590, 132, 52))
 	_refresh_mode_buttons()
-	_button(root, "JOGAR TREINO", Rect2(728, 584, 225, 64), COLOR_BLUE, _start_training)
+	play_button = _button(root, "JOGAR TREINO", Rect2(728, 584, 225, 64), COLOR_BLUE, _start_training)
 	_label(root, "ONLINE AINDA NÃO DISPONÍVEL", Rect2(284, 658, 420, 18), 11, Color(0.94, 0.72, 0.34), true)
 	_label(root, "VERSÃO DE DESENVOLVIMENTO", Rect2(1000, 674, 252, 18), 10, Color(0.42, 0.53, 0.68), true)
 
@@ -332,10 +336,51 @@ func _refresh_mode_buttons() -> void:
 		style.corner_radius_bottom_right = 8
 		item.add_theme_stylebox_override("normal", style)
 
+
+func _run_lobby_entry_countdown() -> void:
+	entry_overlay = ColorRect.new()
+	entry_overlay.color = Color(0.005, 0.012, 0.03, 0.94)
+	entry_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	entry_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	var layer := get_node_or_null("CanvasLayer")
+	if layer != null:
+		layer.add_child(entry_overlay)
+	var title := Label.new()
+	title.text = "VAYRON ROYALE"
+	title.position = Vector2(420, 220)
+	title.size = Vector2(440, 60)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_color_override("font_color", COLOR_CYAN)
+	entry_overlay.add_child(title)
+	var countdown := Label.new()
+	countdown.position = Vector2(520, 300)
+	countdown.size = Vector2(240, 100)
+	countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	countdown.add_theme_font_size_override("font_size", 76)
+	countdown.add_theme_color_override("font_color", COLOR_TEXT)
+	entry_overlay.add_child(countdown)
+	for count in range(3, 0, -1):
+		countdown.text = str(count)
+		await get_tree().create_timer(1.0).timeout
+	countdown.text = "ENTRAR"
+	await get_tree().create_timer(0.45).timeout
+	entry_overlay.queue_free()
+	status_text.text = "LOBBY PRONTO • ESCOLHA SUA FILA"
+
 func _start_training() -> void:
+	if is_queueing:
+		return
+	is_queueing = true
+	play_button.disabled = true
+	for count in range(5, 0, -1):
+		status_text.text = "PARTIDA COMEÇA EM  %02d" % count
+		await get_tree().create_timer(1.0).timeout
+	status_text.text = "ABRINDO PORTAL..."
 	var session := {"mode": selected_mode, "session_type": "LOCAL_TRAINING"}
 	get_tree().set_meta("vayron_session", session)
 	get_tree().change_scene_to_file(MATCH_SCENE)
+
 
 func _add_box(at: Vector3, dimensions: Vector3, tint: Color, roughness := 0.7, metallic := 0.0) -> MeshInstance3D:
 	var item := MeshInstance3D.new()
