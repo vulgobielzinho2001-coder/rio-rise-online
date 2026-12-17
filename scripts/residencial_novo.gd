@@ -254,7 +254,7 @@ func _add_city_label(parent: Node3D, label_text: String, pos: Vector3) -> void:
 func _spawn_flying_character() -> void:
 	var character := CharacterBody3D.new()
 	character.name = "FlyingTestCharacter"
-	character.position = Vector3(0, 65, 0)
+	character.position = Vector3(0, 12, 0)
 	character.set_script(load("res://scripts/flying_test_character.gd"))
 	add_child(character)
 
