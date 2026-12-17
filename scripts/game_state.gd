@@ -18,10 +18,19 @@ func set_character_gender(value: String) -> void:
 const MAX_CURRENCY := 2000000000
 const MAX_ITEM_COUNT := 999
 const CATALOG := {
-    "celular_basico": {"name": "Celular básico", "price": 800},
-    "caixa_som": {"name": "Caixa de som", "price": 1200},
-    "paredao": {"name": "Paredão", "price": 3500},
-    "drone_recon": {"name": "Drone de reconhecimento", "price": 4500}
+    "celular_basico": {"name": "Celular básico", "price": 800, "store": "electronics"},
+    "caixa_som": {"name": "Caixa de som", "price": 1200, "store": "electronics"},
+    "paredao": {"name": "Paredão", "price": 3500, "store": "electronics"},
+    "drone_recon": {"name": "Drone de reconhecimento", "price": 4500, "store": "electronics"},
+    "carro_popular": {"name": "Carro popular", "price": 18000, "store": "dealership", "model": "hatchback_popular", "vehicle": true, "speed": 14.0},
+    "sedan_medio": {"name": "Sedã médio", "price": 32000, "store": "dealership", "model": "sedan_medio", "vehicle": true, "speed": 16.0},
+    "suv_luxo": {"name": "SUV de luxo", "price": 68000, "store": "dealership", "model": "suv_luxo", "vehicle": true, "speed": 15.0},
+    "moto_esportiva": {"name": "Moto esportiva", "price": 28000, "store": "mobility", "model": "moto_esportiva", "vehicle": true, "speed": 20.0},
+    "moto_urbana": {"name": "Moto urbana", "price": 16000, "store": "mobility", "model": "moto_urbana", "vehicle": true, "speed": 16.0},
+    "bicicleta": {"name": "Bicicleta", "price": 1800, "store": "mobility", "model": "bicicleta", "vehicle": true, "speed": 7.0},
+    "patinete_eletrico": {"name": "Patinete elétrico", "price": 3200, "store": "mobility", "model": "patinete_eletrico", "vehicle": true, "speed": 10.0},
+    "skateboard": {"name": "Skate", "price": 900, "store": "mobility", "model": "skateboard", "vehicle": true, "speed": 8.0},
+    "patins": {"name": "Patins", "price": 1100, "store": "mobility", "model": "patins", "vehicle": true, "speed": 22.2}
 }
 
 var money: int = 5000
