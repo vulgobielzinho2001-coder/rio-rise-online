@@ -855,7 +855,6 @@ func _toggle_full_map(show_map: bool = true) -> void:
             full_map_view.set("player", player)
             full_map_view.set("world", world)
             full_map_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-            full_map_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
             full_map_overlay.add_child(full_map_view)
             var controls := HBoxContainer.new()
             controls.set_anchors_preset(Control.PRESET_TOP_RIGHT)
