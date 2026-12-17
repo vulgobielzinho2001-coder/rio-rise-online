@@ -119,8 +119,10 @@ func _build_environment() -> void:
 	sky_material.sky_horizon_color = Color(0.72, 0.79, 0.86)
 	sky_material.ground_bottom_color = Color(0.12, 0.14, 0.17)
 	sky_material.ground_horizon_color = Color(0.55, 0.58, 0.56)
-	sky.sky_material = sky_material
-	environment.sky = sky
+	procedural_sky.sky_material = sky_material
+	clear_panorama_sky = _make_panorama_sky("res://assets/materials/sky_clear.exr")
+	cloudy_panorama_sky = _make_panorama_sky("res://assets/materials/sky_cloudy.exr")
+	environment.sky = procedural_sky
 	world_environment = WorldEnvironment.new()
 	world_environment.environment = environment
 	add_child(world_environment)
