@@ -4,7 +4,7 @@ signal status_changed(message: String)
 signal chat_received(message: String)
 
 const DEFAULT_PORT := 2456
-const MAX_CLIENTS := 32
+const MAX_CLIENTS := 500
 const POSITION_SEND_INTERVAL := 0.05
 var player_name := "Jogador"
 var peer_names: Dictionary = {}
