@@ -11,6 +11,7 @@ var map_camera: Camera3D
 var status_label: Label
 var parachute_button: Button
 var timer_label: Label
+var result_button: Button
 var elapsed := 0.0
 var landed := false
 var zone_radius := 48.0
@@ -305,6 +306,15 @@ func _build_hud() -> void:
 	parachute_button.pressed.connect(_open_parachute)
 	root.add_child(parachute_button)
 
+	result_button = Button.new()
+	result_button.text = "VOLTAR AO LOBBY"
+	result_button.position = Vector2(470, 520)
+	result_button.size = Vector2(340, 76)
+	result_button.add_theme_font_size_override("font_size", 22)
+	result_button.visible = false
+	result_button.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/lobby.tscn"))
+	root.add_child(result_button)
+
 	var back_button := Button.new()
 	back_button.text = "SAIR"
 	back_button.position = Vector2(30, 630)
@@ -363,7 +373,12 @@ func _physics_process(delta: float) -> void:
 		if player.is_on_floor():
 			landed = true
 			parachute_button.visible = false
-			status_label.text = "VOCÊ POUSOU  •  TREINO LOCAL"
+			if player.get_meta("parachute_open", false):
+				status_label.text = "VOCÊ POUSOU  •  TREINO LOCAL"
+			else:
+				player.velocity = Vector3.ZERO
+				status_label.text = "ELIMINADO  •  PARAQUEDAS NÃO FOI ABERTO"
+				result_button.visible = true
 	if landed:
 		elapsed += delta
 		timer_label.text = "%02d:%02d" % [int(elapsed) / 60, int(elapsed) % 60]
