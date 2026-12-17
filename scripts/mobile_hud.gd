@@ -338,14 +338,14 @@ func _on_joystick_input(event: InputEvent) -> void:
             joystick_active = false
             if is_instance_valid(player):
                 player.touch_direction = Vector2.ZERO
-                player.set_drone_vertical(0.0)
+                player.set_vertical_control(0.0)
     elif event is InputEventScreenDrag and event.index == joystick_touch:
         _set_joystick(event.position)
     elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
         joystick_active = event.pressed
         if not joystick_active and is_instance_valid(player):
             player.touch_direction = Vector2.ZERO
-            player.set_drone_vertical(0.0)
+            player.set_vertical_control(0.0)
     elif event is InputEventMouseMotion and joystick_active:
         _set_joystick(event.position)
 
