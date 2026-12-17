@@ -117,3 +117,5 @@ jobs:
           name: RP-debug-APK
           path: build/RP-debug.apk
           if-no-files-found: error
+
+# Rebuild trigger after the realistic GLB assets were added to the branch.
