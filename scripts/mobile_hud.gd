@@ -8,6 +8,8 @@ var message_label: Label
 var mission_status_label: Label
 var vehicle_status_label: Label
 var shop_panel: PanelContainer
+var vehicle_shop_panel: PanelContainer
+var mobility_shop_panel: PanelContainer
 var joystick_control: Control
 var joystick_active := false
 var joystick_touch := -1
@@ -220,6 +222,8 @@ func _build_ui() -> void:
     _add_action_button(root, "CORRER", Vector2.ZERO, "run")
     _add_action_button(root, "PULAR", Vector2(-105, -205), "jump")
     _add_action_button(root, "LOJA", Vector2(-105, -105), "shop")
+    _add_action_button(root, "VEÍCULOS", Vector2.ZERO, "vehicle_shop")
+    _add_action_button(root, "LOJA DE MOTOS", Vector2.ZERO, "mobility_shop")
     _add_action_button(root, "ENTRAR / SAIR", Vector2(-250, -205), "enter")
     _add_action_button(root, "CARRO", Vector2(-250, -280), "car")
     _add_action_button(root, "DRONE", Vector2(-250, -355), "drone")
@@ -240,6 +244,8 @@ func _build_ui() -> void:
     _add_action_button(root, "PERSONAGEM", Vector2.ZERO, "character")
     _build_minimap(root)
     _build_shop(root)
+    _build_vehicle_shop(root)
+    _build_mobility_shop(root)
     _build_career(root)
     _build_bank(root)
     _build_phone(root)
@@ -315,6 +321,10 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
             button.pressed.connect(_jump)
         "shop":
             button.pressed.connect(_show_shop)
+        "vehicle_shop":
+            button.pressed.connect(_show_vehicle_shop)
+        "mobility_shop":
+            button.pressed.connect(_show_mobility_shop)
         "enter":
             button.pressed.connect(_toggle_shop_entry)
         "car":
@@ -379,6 +389,57 @@ func _build_shop(root: Control) -> void:
     close_button.text = "FECHAR"
     close_button.pressed.connect(func(): shop_panel.visible = false)
     layout.add_child(close_button)
+
+func _build_vehicle_shop(root: Control) -> void:
+    vehicle_shop_panel = PanelContainer.new()
+    vehicle_shop_panel.set_anchors_preset(Control.PRESET_CENTER)
+    vehicle_shop_panel.position = Vector2(-180, -170)
+    vehicle_shop_panel.custom_minimum_size = Vector2(360, 340)
+    vehicle_shop_panel.visible = false
+    vehicle_shop_panel.z_index = 30
+    root.add_child(vehicle_shop_panel)
+    var layout := VBoxContainer.new()
+    vehicle_shop_panel.add_child(layout)
+    var heading := Label.new()
+    heading.text = "CONCESSIONÁRIA — CARROS"
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 20)
+    layout.add_child(heading)
+    _add_product_button(layout, "Carro popular — R$ 18.000", "carro_popular")
+    _add_product_button(layout, "Sedã médio — R$ 32.000", "sedan_medio")
+    _add_product_button(layout, "SUV de luxo — R$ 68.000", "suv_luxo")
+    var close_button := Button.new()
+    close_button.text = "FECHAR"
+    close_button.pressed.connect(func(): vehicle_shop_panel.visible = false)
+    layout.add_child(close_button)
+
+
+func _build_mobility_shop(root: Control) -> void:
+    mobility_shop_panel = PanelContainer.new()
+    mobility_shop_panel.set_anchors_preset(Control.PRESET_CENTER)
+    mobility_shop_panel.position = Vector2(-180, -190)
+    mobility_shop_panel.custom_minimum_size = Vector2(360, 380)
+    mobility_shop_panel.visible = false
+    mobility_shop_panel.z_index = 30
+    root.add_child(mobility_shop_panel)
+    var layout := VBoxContainer.new()
+    mobility_shop_panel.add_child(layout)
+    var heading := Label.new()
+    heading.text = "MOTOS E MOBILIDADE"
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 20)
+    layout.add_child(heading)
+    _add_product_button(layout, "Moto esportiva — R$ 28.000", "moto_esportiva")
+    _add_product_button(layout, "Moto urbana — R$ 16.000", "moto_urbana")
+    _add_product_button(layout, "Bicicleta — R$ 1.800", "bicicleta")
+    _add_product_button(layout, "Patinete elétrico — R$ 3.200", "patinete_eletrico")
+    _add_product_button(layout, "Skate — R$ 900", "skateboard")
+    _add_product_button(layout, "Patins — R$ 1.100", "patins")
+    var close_button := Button.new()
+    close_button.text = "FECHAR"
+    close_button.pressed.connect(func(): mobility_shop_panel.visible = false)
+    layout.add_child(close_button)
+
 
 func _add_product_button(parent: VBoxContainer, caption: String, item_id: String) -> void:
     var button := Button.new()
@@ -468,6 +529,22 @@ func _jump() -> void:
 func _show_shop() -> void:
     shop_panel.visible = not shop_panel.visible
 
+func _show_vehicle_shop() -> void:
+    if not is_instance_valid(player) or not is_instance_valid(world) or not bool(world.call("is_near_vehicle_dealership", player)):
+        RPState.notification.emit("Vá até a concessionária de Nova Aurora para comprar carros.")
+        return
+    vehicle_shop_panel.visible = not vehicle_shop_panel.visible
+    shop_panel.visible = false
+    mobility_shop_panel.visible = false
+
+func _show_mobility_shop() -> void:
+    if not is_instance_valid(player) or not is_instance_valid(world) or not bool(world.call("is_near_mobility_shop", player)):
+        RPState.notification.emit("Vá até a loja de motos e mobilidade de Nova Aurora.")
+        return
+    mobility_shop_panel.visible = not mobility_shop_panel.visible
+    shop_panel.visible = false
+    vehicle_shop_panel.visible = false
+
 func _toggle_shop_entry() -> void:
     if is_instance_valid(player):
         if is_instance_valid(world): world.call("toggle_nearby_building", player)
@@ -486,6 +563,8 @@ func _update_money(amount: int) -> void:
 func _update_inventory(_items: Dictionary) -> void:
     if is_instance_valid(inventory_label):
         inventory_label.text = "Mochila: " + str(RPState.get_inventory_count()) + " | Entregas: " + str(RPState.deliveries_completed)
+    if is_instance_valid(player) and not player.vehicle_mode and player.has_method("refresh_vehicle_model"):
+        player.call("refresh_vehicle_model")
 
 func _show_message(message: String) -> void:
     if is_instance_valid(message_label): message_label.text = message
