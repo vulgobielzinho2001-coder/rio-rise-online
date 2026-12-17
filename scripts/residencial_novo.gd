@@ -187,9 +187,18 @@ func _build_city_hub(center: Vector3, city_name: String, facade: Color) -> void:
 	add_child(district)
 	_box(district, Vector3(310, 0.16, 310), Vector3(0, 0.02, 0), grass)
 	# Avenidas largas e quadras conectadas.
+	var sidewalk_mat := _mat(Color(0.58, 0.57, 0.53))
+	var curb_mat := _mat(Color(0.39, 0.40, 0.39))
 	for offset in [-120.0, -40.0, 40.0, 120.0]:
 		_box(district, Vector3(16, 0.14, 310), Vector3(offset, 0.12, 0), asphalt)
 		_box(district, Vector3(310, 0.14, 16), Vector3(0, 0.12, offset), asphalt)
+		# Calçadas contínuas dos dois lados de cada avenida, com guia elevada.
+		for side in [-1.0, 1.0]:
+			var edge := offset + side * 10.0
+			_box(district, Vector3(3.6, 0.22, 310), Vector3(edge, 0.20, 0), sidewalk_mat)
+			_box(district, Vector3(310, 0.22, 3.6), Vector3(0, 0.20, edge), sidewalk_mat)
+			_box(district, Vector3(0.22, 0.28, 310), Vector3(offset + side * 8.15, 0.22, 0), curb_mat)
+			_box(district, Vector3(310, 0.28, 0.22), Vector3(0, 0.22, offset + side * 8.15), curb_mat)
 	# Centro comercial com fachadas maiores e legíveis.
 	_service_building(district, Vector3(-78, 0, -78), "SHOPPING / LOJAS", Vector3(54, 15, 34), facade, Color(0.28, 0.31, 0.34))
 	_service_building(district, Vector3(78, 0, -78), "HOSPITAL", Vector3(48, 17, 38), Color(0.82, 0.84, 0.82), Color(0.20, 0.48, 0.36))
