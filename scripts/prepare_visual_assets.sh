@@ -93,6 +93,8 @@ fetch_with_fallback favela_brick Bricks039 Bricks061
 fetch_with_fallback favela_roof CorrugatedSteel009 CorrugatedSteel007B CorrugatedSteel006A
 fetch_with_fallback favela_roof_painted CorrugatedSteel007B CorrugatedSteel006B CorrugatedSteel009
 fetch_with_fallback bark Bark001 Bark002
+# Rusted vehicle panels and salvage details for the post-apocalyptic city layer.
+fetch_with_fallback rusted_metal Metal056A Metal021 Metal024
 
 cat > assets/materials/ASSET_CREDITS.txt <<'EOF'
 Visual materials downloaded during CI for Nova Cidade RP.
@@ -101,6 +103,7 @@ AmbientCG materials and 1K sky panoramas are selected under CC0 1.0:
 - Concrete034: sidewalks and concrete structures
 - Grass003: natural matte grass and terrain
 - Bricks001: house and favela facade variation
+- Metal056A / Metal021 / Metal024: rusted vehicle panels and salvage metal
 - Bark001: tree trunks
 - Concrete012 / Concrete035 / Concrete040 / Concrete021: varied weathered favela plaster
 - Bricks039 / Bricks061: exposed masonry on house facades
