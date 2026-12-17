@@ -84,7 +84,7 @@ func _make_noise_image_texture(width: int, height: int, seed_value: int, cloudy:
 func _make_streak_image_texture() -> ImageTexture:
 	var image := Image.create(16, 64, false, Image.FORMAT_RGBA8)
 	for y in range(64):
-		var edge := minf(float(y) / 8.0, float(63 - y) / 8.0, 1.0)
+		var edge := minf(minf(float(y) / 8.0, float(63 - y) / 8.0), 1.0)
 		for x in range(16):
 			var across := 1.0 - absf(float(x) - 7.5) / 8.0
 			var alpha := clampf(edge * across * 0.72, 0.0, 0.72)
