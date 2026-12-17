@@ -1,10 +1,15 @@
-# Créditos de assets 3D
+# Créditos de assets 3D usados no Rio Rise Online
 
-## Kit Cidade Low Poly
+## Modelos realistas CC0 — Mint
+Os quatro modelos são arquivos GLB com texturas PBR embutidas, licença CC0 1.0 Universal e uso comercial permitido:
+- Brazilian House — 19.664 triângulos, 2,4 MB: https://mint.gg/free-3d-models/brazilian-house
+- Brazilian Sobrado House — 18.932 triângulos, 2,8 MB: https://mint.gg/free-3d-models/brazilian-sobrado-house
+- Apartment Tower Block — 19.944 triângulos, 3,8 MB: https://mint.gg/free-3d-models/apartment-tower-block
+- Antique Shop Storefront — 19.184 triângulos, 1,7 MB: https://mint.gg/free-3d-models/antique-shop-storefront
+
+Os arquivos são baixados automaticamente pelo workflow Android diretamente da origem pública, sem depender de envio de ZIP pelo usuário.
+
+## Kit Cidade Low Poly — modelos auxiliares não usados nas fachadas principais
 - Autor: Kayque Rotondo (kayquer)
 - Repositório: https://github.com/kayquer/kit-cidade-lowpoly
 - Licença: CC0 1.0 Universal
-- Uso no projeto: casas, sobrados, prédio de apartamentos, loja de esquina e mercado de bairro.
-- Os modelos são GLB, sem texturas externas, com até 1.500 triângulos por modelo, conforme o catálogo do autor.
-
-Os modelos foram selecionados para reduzir o peso dos arquivos e o custo de renderização em dispositivos móveis. O desempenho final ainda depende da quantidade de instâncias visíveis e do dispositivo.

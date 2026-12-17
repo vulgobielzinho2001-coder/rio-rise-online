@@ -107,9 +107,9 @@ func _make_neighborhood() -> void:
         _building(Vector3(x, 3.0, -17.0), Vector3(13, 6, 10), palette[index % palette.size()], 1.0)
         _building(Vector3(x, 3.0, 17.0), Vector3(13, 6, 10), palette[(index + 2) % palette.size()], -1.0)
         index += 1
-    _place_building_model("predio-apartamentos.glb", Vector3(-22, 0, 55), 6.0, -1.0, 2.84)
-    _place_building_model("loja-esquina.glb", Vector3(4, 0, 55), 6.0, -1.0, 1.24)
-    _place_building_model("mercado-bairro.glb", Vector3(31, 0, 55), 6.0, -1.0, 0.93)
+    _place_building_model("apartment-tower-block.glb", Vector3(-22, 0, 55), Vector3(11.0, 8.0, 12.0), -1.0, Vector3(9.1, 15.2, 7.9))
+    _place_building_model("antique-shop-storefront.glb", Vector3(4, 0, 55), Vector3(7.0, 5.5, 7.0), -1.0, Vector3(11.4, 10.3, 8.0))
+    _place_building_model("antique-shop-storefront.glb", Vector3(31, 0, 55), Vector3(7.0, 5.5, 7.0), -1.0, Vector3(11.4, 10.3, 8.0))
     _building(Vector3(82, 3, 55), Vector3(18, 6, 14), Color(0.72, 0.61, 0.47), 1.0)
     _building(Vector3(-82, 3, 55), Vector3(18, 6, 14), Color(0.76, 0.70, 0.59), 1.0)
     for x in [-60.0, -42.0, -24.0, 24.0, 42.0, 60.0]:
@@ -130,12 +130,12 @@ func _make_nova_aurora() -> void:
     _box(self, Vector3(0, 0.025, 151), Vector3(150, 0.09, 10), ROAD_DARK)
     _box(self, Vector3(0, 0.12, 143), Vector3(150, 0.22, 2.0), SIDEWALK)
     _box(self, Vector3(0, 0.12, 159), Vector3(150, 0.22, 2.0), SIDEWALK)
-    _place_building_model("predio-apartamentos.glb", Vector3(-28, 0, 130), 6.0, 1.0, 2.84)
-    _place_building_model("predio-apartamentos.glb", Vector3(0, 0, 130), 6.0, 1.0, 2.84)
-    _place_building_model("loja-esquina.glb", Vector3(29, 0, 130), 6.0, 1.0, 1.24)
-    _place_building_model("loja-esquina.glb", Vector3(-30, 0, 174), 6.0, -1.0, 1.24)
-    _place_building_model("mercado-bairro.glb", Vector3(0, 0, 174), 6.0, -1.0, 0.93)
-    _place_building_model("loja-esquina.glb", Vector3(30, 0, 174), 6.0, -1.0, 1.24)
+    _place_building_model("apartment-tower-block.glb", Vector3(-28, 0, 130), Vector3(11.0, 8.0, 12.0), 1.0, Vector3(9.1, 15.2, 7.9))
+    _place_building_model("apartment-tower-block.glb", Vector3(0, 0, 130), Vector3(11.0, 8.0, 12.0), 1.0, Vector3(9.1, 15.2, 7.9))
+    _place_building_model("antique-shop-storefront.glb", Vector3(29, 0, 130), Vector3(7.0, 5.5, 7.0), 1.0, Vector3(11.4, 10.3, 8.0))
+    _place_building_model("antique-shop-storefront.glb", Vector3(-30, 0, 174), Vector3(7.0, 5.5, 7.0), -1.0, Vector3(11.4, 10.3, 8.0))
+    _place_building_model("antique-shop-storefront.glb", Vector3(0, 0, 174), Vector3(7.0, 5.5, 7.0), -1.0, Vector3(11.4, 10.3, 8.0))
+    _place_building_model("antique-shop-storefront.glb", Vector3(30, 0, 174), Vector3(7.0, 5.5, 7.0), -1.0, Vector3(11.4, 10.3, 8.0))
 
     # Posto de combustível de Nova Aurora.
     _box(self, Vector3(-49, 0.035, 116), Vector3(24, 0.12, 22), Color(0.42, 0.43, 0.41))
@@ -740,7 +740,7 @@ func _update_pedestrian_job(player: CharacterBody3D) -> void:
             clear_navigation_target()
         RPState.notification.emit("Trabalho concluído: " + npc_job_name + "! Você recebeu R$ " + str(npc_job_reward) + ".")
 
-func _place_building_model(file_name: String, pos: Vector3, model_scale: float, front_sign: float, model_height: float) -> void:
+func _place_building_model(file_name: String, pos: Vector3, model_scale: Vector3, front_sign: float, collision_size: Vector3) -> void:
     var model_scene := load("res://assets/3d/buildings/" + file_name) as PackedScene
     if model_scene == null:
         push_warning("Modelo de construção não encontrado: " + file_name)
@@ -753,14 +753,14 @@ func _place_building_model(file_name: String, pos: Vector3, model_scale: float, 
     if model == null:
         body.queue_free()
         return
-    model.scale = Vector3.ONE * model_scale
+    model.scale = model_scale
     model.rotation.y = PI if front_sign > 0.0 else 0.0
     body.add_child(model)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
-    shape.size = Vector3(model_scale * 1.9, model_height * model_scale, model_scale * 1.9)
+    shape.size = collision_size
     collision.shape = shape
-    collision.position = Vector3(0, model_height * model_scale * 0.5, 0)
+    collision.position = Vector3(0, collision_size.y * 0.5, 0)
     body.add_child(collision)
 
 func _building(pos: Vector3, size: Vector3, color: Color, front_sign: float) -> void:
@@ -1316,29 +1316,28 @@ func _make_residential_home(pos: Vector3, wall_color: Color, variant: int) -> vo
     home.position = pos
     add_child(home)
 
-    # Alterna três fachadas brasileiras leves para variar o bairro sem pesar no celular.
-    var house_file := "casa-simples.glb"
-    var house_height := 1.15
-    if variant % 3 == 1:
-        house_file = "casa-sobrado.glb"
-        house_height = 1.40
-    elif variant % 3 == 2:
-        house_file = "casa-madeira-sul.glb"
-        house_height = 1.40
+    # Modelos realistas CC0: casa térrea brasileira e sobrado de dois andares.
+    var house_file := "brazilian-house.glb"
+    var house_scale := Vector3(5.5, 5.5, 5.5)
+    var house_collision := Vector3(10.0, 6.7, 10.5)
+    if variant % 2 == 1:
+        house_file = "brazilian-sobrado.glb"
+        house_scale = Vector3(8.5, 6.5, 8.5)
+        house_collision = Vector3(10.2, 12.3, 9.3)
     var house_scene := load("res://assets/3d/buildings/" + house_file) as PackedScene
     if house_scene != null:
         var imported_house := house_scene.instantiate() as Node3D
         if imported_house != null:
             imported_house.position = Vector3.ZERO
-            imported_house.scale = Vector3(5.5, 5.5, 5.5)
+            imported_house.scale = house_scale
             home.add_child(imported_house)
             var imported_collision := CollisionShape3D.new()
             var imported_shape := BoxShape3D.new()
-            imported_shape.size = Vector3(10.5, house_height * 5.5, 10.5)
+            imported_shape.size = house_collision
             imported_collision.shape = imported_shape
-            imported_collision.position = Vector3(0, house_height * 2.75, 0)
+            imported_collision.position = Vector3(0, house_collision.y * 0.5, 0)
             home.add_child(imported_collision)
-            _label(home, Vector3(0, house_height * 5.5 + 0.35, -5.2), "RESIDÊNCIA " + str(variant + 1), 16, Color(1, 0.93, 0.78))
+            _label(home, Vector3(0, house_collision.y + 0.35, -5.2), "RESIDÊNCIA " + str(variant + 1), 16, Color(1, 0.93, 0.78))
             return
 
     # Reserva visual caso o arquivo externo não esteja disponível.
