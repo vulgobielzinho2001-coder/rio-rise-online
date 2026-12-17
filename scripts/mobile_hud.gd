@@ -418,23 +418,19 @@ func _build_mobility_shop(root: Control) -> void:
     mobility_shop_panel = PanelContainer.new()
     mobility_shop_panel.set_anchors_preset(Control.PRESET_CENTER)
     mobility_shop_panel.position = Vector2(-180, -190)
-    mobility_shop_panel.custom_minimum_size = Vector2(360, 380)
+    mobility_shop_panel.custom_minimum_size = Vector2(360, 230)
     mobility_shop_panel.visible = false
     mobility_shop_panel.z_index = 30
     root.add_child(mobility_shop_panel)
     var layout := VBoxContainer.new()
     mobility_shop_panel.add_child(layout)
     var heading := Label.new()
-    heading.text = "MOTOS E MOBILIDADE"
+    heading.text = "LOJA DE MOTOS"
     heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     heading.add_theme_font_size_override("font_size", 20)
     layout.add_child(heading)
     _add_product_button(layout, "Moto esportiva — R$ 28.000", "moto_esportiva")
     _add_product_button(layout, "Moto urbana — R$ 16.000", "moto_urbana")
-    _add_product_button(layout, "Bicicleta — R$ 1.800", "bicicleta")
-    _add_product_button(layout, "Patinete elétrico — R$ 3.200", "patinete_eletrico")
-    _add_product_button(layout, "Skate — R$ 900", "skateboard")
-    _add_product_button(layout, "Patins — R$ 1.100", "patins")
     var close_button := Button.new()
     close_button.text = "FECHAR"
     close_button.pressed.connect(func(): mobility_shop_panel.visible = false)
