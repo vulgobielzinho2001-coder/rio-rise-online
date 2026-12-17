@@ -78,8 +78,8 @@ func _make_environment() -> void:
     sun_light.light_energy = 1.15
     sun_light.shadow_enabled = true
     sun_light.shadow_bias = 0.035
-    sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-    sun_light.directional_shadow_max_distance = 650.0
+    sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+    sun_light.directional_shadow_max_distance = 250.0
     add_child(sun_light)
 
     world_environment = WorldEnvironment.new()
@@ -94,7 +94,7 @@ func _make_environment() -> void:
     sky_material.sun_angle_max = 14.0
     sky_material.use_debanding = true
     sky.sky_material = sky_material
-    sky.radiance_size = Sky.RADIANCE_SIZE_256
+    sky.radiance_size = Sky.RADIANCE_SIZE_128
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
     env.ambient_light_energy = 0.82
