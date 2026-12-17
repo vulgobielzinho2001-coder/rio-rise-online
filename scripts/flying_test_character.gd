@@ -28,7 +28,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_touch_controls()
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	# O analógico acompanha a direção da câmera, como nos jogos RP mobile.
 	var forward := Vector3(sin(camera_yaw), 0.0, -cos(camera_yaw))
 	var right := Vector3(cos(camera_yaw), 0.0, sin(camera_yaw))
