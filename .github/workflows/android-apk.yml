@@ -1,9 +1,9 @@
-name: Build Android APK
+name: VAYRON ROYALE Android
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [vayron-royale]
     paths:
       - "project.godot"
       - "export_presets.cfg"
@@ -15,18 +15,11 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Download lightweight CC0 PBR materials
-        run: bash scripts/prepare_visual_assets.sh
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-
+          java-version: "17"
       - name: Install Android SDK components
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
@@ -35,11 +28,9 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
-          if [ -z "$SDKMANAGER" ]; then echo "Android sdkmanager não encontrado no runner"; exit 1; fi
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "cmdline-tools;latest" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
-
-      - name: Install Godot 4.4.1 and Android export templates
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Godot 4.4.1 and Android templates
         run: |
           mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
           wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -O godot.zip
@@ -48,39 +39,28 @@ jobs:
           wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -O templates.tpz
           unzip -q templates.tpz -d templates
           cp -a templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
-
-      - name: Configure Godot Android export environment
+      - name: Configure Android signing
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
           mkdir -p "$HOME/.config/godot" "$HOME/.android"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          fi
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
           [resource]
           export/android/android_sdk_path = "$ANDROID_HOME"
-          export/android/java_sdk_path = "$JAVA_HOME"
           export/android/debug_keystore = "$HOME/.android/debug.keystore"
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-
-      - name: Import Godot project
+      - name: Import project
         run: godot --headless --editor --path . --quit
-
-      - name: Export Android debug APK
-        env:
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/debug.keystore
-          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
-          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+      - name: Export ARM64 APK
         run: |
-          cp "$HOME/.android/debug.keystore" "$RUNNER_TEMP/debug.keystore"
           mkdir -p build
-          godot --headless --verbose --path . --export-debug "Android" build/RP-debug.apk
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+          godot --headless --verbose --path . --export-debug "Android" build/VAYRON-ROYALE-debug.apk
+      - uses: actions/upload-artifact@v4
         with:
-          name: RP-debug-APK
-          path: build/RP-debug.apk
+          name: VAYRON-ROYALE-APK
+          path: build/VAYRON-ROYALE-debug.apk
           if-no-files-found: error
