@@ -28,6 +28,7 @@ func _ready() -> void:
 	_build_park()
 	_build_lights()
 	_build_city_centers()
+	_build_favelas()
 	_build_connecting_avenue()
 	_spawn_flying_character()
 
@@ -321,3 +322,55 @@ func _build_city_streetscape(parent: Node3D) -> void:
 
 func trim_material() -> StandardMaterial3D:
 	return _mat(Color(0.78, 0.76, 0.68))
+
+
+# Bairros de morro em escala urbana, com vielas e casas em patamares.
+# Geometria compartilhada e simples para preservar o desempenho em Android.
+func _build_favelas() -> void:
+	_build_favela(Vector3(430, 0, 325), "MORRO DA AURORA", Color(0.72, 0.48, 0.34))
+	_build_favela(Vector3(-430, 0, -325), "MORRO DO VALE", Color(0.66, 0.60, 0.43))
+
+func _build_favela(center: Vector3, district_name: String, base_color: Color) -> void:
+	var area := Node3D.new()
+	area.position = center
+	add_child(area)
+	var earth := _mat(Color(0.25, 0.22, 0.17))
+	var path_mat := _mat(Color(0.43, 0.42, 0.38))
+	var wall := _mat(Color(0.57, 0.53, 0.46))
+	var roof := _mat(Color(0.25, 0.24, 0.22))
+	var glass := _mat(Color(0.12, 0.27, 0.31), 0.25)
+	var colors: Array[StandardMaterial3D] = [
+		_mat(base_color), _mat(Color(0.72, 0.66, 0.53)),
+		_mat(Color(0.56, 0.61, 0.57)), _mat(Color(0.68, 0.54, 0.43)),
+		_mat(Color(0.76, 0.72, 0.61))
+	]
+	# Encosta larga com três terraços; alturas graduais criam leitura de morro.
+	_box(area, Vector3(230, 1.2, 154), Vector3(0, 0.1, 0), earth)
+	for tier in range(3):
+		var z := -48.0 + float(tier) * 48.0
+		var elevation := 3.0 + float(tier) * 5.0
+		_box(area, Vector3(205.0 - float(tier) * 12.0, 1.1, 42), Vector3(0, elevation, z), wall)
+		_box(area, Vector3(190.0 - float(tier) * 12.0, 0.22, 5.0), Vector3(0, elevation + 0.7, z + 23), path_mat)
+	# Vielas transversais e escadarias ligam os níveis do bairro.
+	for x in [-78.0, -26.0, 26.0, 78.0]:
+		_box(area, Vector3(4.5, 0.3, 142), Vector3(x, 1.0, 0), path_mat)
+		for step in range(8):
+			_box(area, Vector3(4.5, 0.25, 2.0), Vector3(x, 1.5 + float(step) * 0.55, -24.0 + float(step) * 6.0), wall)
+	# Casas compactas, mas em dimensões habitáveis (8–12 metros).
+	for row in range(3):
+		var z := -49.0 + float(row) * 48.0
+		var elevation := 4.0 + float(row) * 5.0
+		for col in range(8):
+			var x := -84.0 + float(col) * 24.0
+			var w := 10.0 if (col + row) % 3 == 0 else 12.0
+			var h := 6.0 + float((col * 2 + row) % 3)
+			var house := Node3D.new()
+			house.position = Vector3(x, elevation + 0.8, z)
+			area.add_child(house)
+			var body := colors[(col + row) % colors.size()]
+			_box(house, Vector3(w, h, 9.0), Vector3(0, h * 0.5, 0), body)
+			_box(house, Vector3(w + 0.5, 0.55, 9.5), Vector3(0, h + 0.28, 0), roof)
+			_box(house, Vector3(2.2, 1.8, 0.16), Vector3(0, h * 0.55, 4.58), glass)
+	# Mirante e identificação do bairro.
+	_box(area, Vector3(24, 0.5, 12), Vector3(0, 20.0, 61.0), path_mat)
+	_add_city_label(area, district_name, Vector3(0, 25, 68))
