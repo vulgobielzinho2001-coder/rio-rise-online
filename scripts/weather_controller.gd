@@ -15,9 +15,11 @@ var weather_state: int = WeatherState.CLEAR
 var wind_direction := Vector3(1.0, 0.0, 0.0)
 var wind_strength := 0.0
 var lightning_flash := 0.0
-var lightning_timer := 8.0
+var lightning_timer := 2.0
 var lightning_bolt: MeshInstance3D
 var lightning_bolt_timer := 0.0
+var lightning_segment_material: StandardMaterial3D
+var lightning_segment_nodes: Array[MeshInstance3D] = []
 var thunder_player: AudioStreamPlayer3D
 var rng := RandomNumberGenerator.new()
 
@@ -552,15 +554,16 @@ func _build_lightning() -> void:
 	bolt_material.emission_enabled = true
 	bolt_material.emission = Color(0.55, 0.78, 1.0)
 	bolt_material.emission_energy_multiplier = 5.0
+	lightning_segment_material = bolt_material
 	lightning_bolt.material_override = bolt_material
 	lightning_bolt.visible = false
 	add_child(lightning_bolt)
 
 	thunder_player = AudioStreamPlayer3D.new()
 	thunder_player.name = "ProceduralThunder"
-	thunder_player.volume_db = -7.0
-	thunder_player.max_distance = 900.0
-	thunder_player.unit_size = 80.0
+	thunder_player.volume_db = -1.0
+	thunder_player.max_distance = 1800.0
+	thunder_player.unit_size = 120.0
 	thunder_player.stream = _make_thunder_stream()
 	add_child(thunder_player)
 
@@ -587,19 +590,41 @@ func _make_thunder_stream() -> AudioStreamWAV:
 	stream.stereo = false
 	return stream
 
+func _add_lightning_segment(point_a: Vector3, point_b: Vector3, radius: float) -> void:
+	var direction := point_b - point_a
+	var segment_length := direction.length()
+	if segment_length < 0.1:
+		return
+	var segment_mesh := CylinderMesh.new()
+	segment_mesh.top_radius = radius * 0.72
+	segment_mesh.bottom_radius = radius
+	segment_mesh.height = segment_length
+	segment_mesh.radial_segments = 5
+	var segment := MeshInstance3D.new()
+	segment.mesh = segment_mesh
+	segment.material_override = lightning_segment_material
+	segment.position = (point_a + point_b) * 0.5
+	segment.basis = Basis(Vector3.UP, direction.normalized())
+	lightning_bolt.add_child(segment)
+	lightning_segment_nodes.append(segment)
+
 func _show_lightning_bolt() -> void:
 	if lightning_bolt == null:
 		return
+	for old_segment in lightning_segment_nodes:
+		if is_instance_valid(old_segment):
+			old_segment.queue_free()
+	lightning_segment_nodes.clear()
 	var focus := _focus_position()
 	var strike_x := rng.randf_range(-85.0, 85.0)
 	var strike_z := rng.randf_range(-85.0, 85.0)
-	var start := focus + Vector3(strike_x, 125.0, strike_z)
+	var start := focus + Vector3(strike_x, 150.0, strike_z)
 	var finish := focus + Vector3(strike_x + rng.randf_range(-18.0, 18.0), 1.5, strike_z + rng.randf_range(-18.0, 18.0))
 	var mesh := lightning_bolt.mesh as ImmediateMesh
 	mesh.clear_surfaces()
 	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
 	var points: Array[Vector3] = [start]
-	var segments := 13
+	var segments := 15
 	for i in range(1, segments):
 		var ratio := float(i) / float(segments)
 		var point := start.lerp(finish, ratio)
@@ -610,13 +635,15 @@ func _show_lightning_bolt() -> void:
 	for i in range(points.size() - 1):
 		mesh.surface_add_vertex(points[i])
 		mesh.surface_add_vertex(points[i + 1])
-		if i in [3, 6, 9]:
-			var branch_end := points[i] + Vector3(rng.randf_range(-18.0, 18.0), -rng.randf_range(12.0, 25.0), rng.randf_range(-18.0, 18.0))
+		_add_lightning_segment(points[i], points[i + 1], 0.72)
+		if i in [3, 7, 11]:
+			var branch_end := points[i] + Vector3(rng.randf_range(-22.0, 22.0), -rng.randf_range(18.0, 34.0), rng.randf_range(-22.0, 22.0))
 			mesh.surface_add_vertex(points[i])
 			mesh.surface_add_vertex(branch_end)
+			_add_lightning_segment(points[i], branch_end, 0.38)
 	mesh.surface_end()
 	lightning_bolt.visible = true
-	lightning_bolt_timer = 0.24
+	lightning_bolt_timer = 0.42
 	if thunder_player != null:
 		thunder_player.global_position = finish
 		thunder_player.play()
@@ -628,7 +655,7 @@ func _update_lightning(delta: float) -> void:
 	if lightning_bolt != null and lightning_bolt_timer <= 0.0:
 		lightning_bolt.visible = false
 	if weather_state >= WeatherState.STORM and lightning_timer <= 0.0:
-		lightning_timer = rng.randf_range(3.5, 9.0)
+		lightning_timer = rng.randf_range(2.2, 4.8)
 		lightning_flash = 0.24
 		_show_lightning_bolt()
 	var time_of_day := fposmod(elapsed / DAY_LENGTH_SECONDS, 1.0)
