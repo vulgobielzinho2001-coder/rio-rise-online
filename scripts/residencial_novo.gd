@@ -201,6 +201,7 @@ func _build_city_hub(center: Vector3, city_name: String, facade: Color) -> void:
 		_service_building(district, Vector3(x, 0, -22), "COMÉRCIO", Vector3(24, 8, 18), Color(0.75, 0.68, 0.56), Color(0.30, 0.24, 0.20))
 		_service_building(district, Vector3(x, 0, 22), "SERVIÇOS", Vector3(24, 8, 18), Color(0.68, 0.73, 0.72), Color(0.24, 0.31, 0.34))
 	_build_apartments(district, city_name)
+	_build_city_streetscape(district)
 	_add_city_label(district, city_name, Vector3(0, 24, -145))
 
 func _service_building(parent: Node3D, pos: Vector3, sign_text: String, dimensions: Vector3, facade_color: Color, roof_color: Color) -> void:
@@ -229,6 +230,14 @@ func _service_building(parent: Node3D, pos: Vector3, sign_text: String, dimensio
 	for i in range(3):
 		var park_x := -dimensions.x * 0.32 + float(i) * dimensions.x * 0.32
 		_box(root, Vector3(0.18, 0.025, 5.2), Vector3(park_x, 0.16, dimensions.z * 0.5 + 7.0), stripe_mat)
+	# Elementos de fachada e cobertura para evitar aparência de caixas lisas.
+	for y in range(1, int(dimensions.y / 3.5)):
+		for side in [-1.0, 1.0]:
+			_box(root, Vector3(dimensions.x * 0.12, 1.35, 0.18), Vector3(side * dimensions.x * 0.25, float(y) * 3.2, -dimensions.z * 0.5 - 0.12), glass)
+	_box(root, Vector3(dimensions.x * 0.55, 0.35, 0.5), Vector3(0, dimensions.y * 0.82, -dimensions.z * 0.5 - 0.3), trim)
+	# Equipamentos de ar-condicionado discretos na cobertura.
+	for side in [-1.0, 1.0]:
+		_box(root, Vector3(3.2, 1.2, 2.4), Vector3(side * dimensions.x * 0.3, dimensions.y + 1.7, 0), dark)
 	_add_city_label(root, sign_text, Vector3(0, dimensions.y + 4.0, dimensions.z * 0.5 + 2.2))
 
 func _add_city_label(parent: Node3D, label_text: String, pos: Vector3) -> void:
@@ -287,3 +296,28 @@ func _build_apartments(parent: Node3D, city_name: String) -> void:
 		for z in [-4.0, 0.0, 4.0]:
 			_box(building, Vector3(0.16, 0.025, 3.2), Vector3(0, 0.22, 22 + z), stripe_mat)
 	_add_city_label(parent, "RESIDENCIAL", Vector3(0, 12, 145))
+
+
+func _build_city_streetscape(parent: Node3D) -> void:
+	var pole_mat := _mat(Color(0.16, 0.17, 0.18))
+	var sign_mat := _mat(Color(0.08, 0.30, 0.22))
+	var planter_mat := _mat(Color(0.14, 0.25, 0.12))
+	# Calçadas, postes, placas e canteiros nos corredores comerciais.
+	for x in [-112.0, -32.0, 48.0, 112.0]:
+		for z in [-112.0, 112.0]:
+			_box(parent, Vector3(0.35, 6.5, 0.35), Vector3(x, 3.25, z), pole_mat)
+			_box(parent, Vector3(2.8, 0.25, 0.8), Vector3(x + 0.9, 6.1, z), trim_material())
+			_box(parent, Vector3(1.2, 2.0, 0.18), Vector3(x + 1.5, 4.5, z + 0.8), sign_mat)
+	# Árvores e canteiros ao longo das avenidas, fora da faixa de circulação.
+	for x in [-145.0, 145.0]:
+		for z in range(-100, 101, 40):
+			_box(parent, Vector3(5.0, 0.25, 5.0), Vector3(x, 0.18, float(z)), planter_mat)
+			_tree(parent, Vector3(x, 0.3, float(z)))
+	# Faixas de pedestres nos quatro cruzamentos internos.
+	for offset in [-120.0, -40.0, 40.0, 120.0]:
+		for stripe in range(5):
+			var z := offset - 5.0 + float(stripe) * 2.5
+			_box(parent, Vector3(7.0, 0.035, 1.0), Vector3(-40.0, 0.22, z), stripe_mat)
+
+func trim_material() -> StandardMaterial3D:
+	return _mat(Color(0.78, 0.76, 0.68))
