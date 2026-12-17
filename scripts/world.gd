@@ -1778,7 +1778,7 @@ func _make_regional_world() -> void:
     _make_regional_highways(city_centers)
 
 func _expand_capital_district(center: Vector3) -> void:
-    # Expande a cidade inicial com quadras maiores e edifícios de vários pavimentos.
+    # Capital com área urbana planejada de aproximadamente 7 km x 7 km.
     var colors: Array[Color] = [
         Color(0.50, 0.55, 0.60), Color(0.62, 0.58, 0.50),
         Color(0.43, 0.50, 0.56), Color(0.68, 0.65, 0.58)
@@ -1787,20 +1787,20 @@ func _expand_capital_district(center: Vector3) -> void:
         for block_z in range(-3, 4):
             if abs(block_x) < 2 and abs(block_z) < 2:
                 continue
-            var p := center + Vector3(float(block_x) * 500.0, 0, float(block_z) * 500.0)
+            var p := center + Vector3(float(block_x) * 900.0, 0, float(block_z) * 900.0)
             var floors: int = 5 + (absi(block_x * 3 + block_z * 5) % 8)
             var height := float(floors) * 3.2
-            _regional_building(self, p, Vector3(112, height, 90), colors[abs(block_x + block_z) % colors.size()], floors)
+            _regional_building(self, p, Vector3(132, height, 108), colors[abs(block_x + block_z) % colors.size()], floors)
 
 func _make_capital_neighborhood_roads(center: Vector3) -> void:
     # A capital recebe uma malha de ruas locais entre os quarteirões de edifícios.
-    for offset in [-1250.0, -750.0, -250.0, 250.0, 750.0, 1250.0]:
-        _road_surface(self, center + Vector3(0, 0.055, offset), Vector3(3200, 0.14, 16))
-        _road_surface(self, center + Vector3(offset, 0.055, 0), Vector3(16, 0.14, 3200))
-        _sidewalk_surface(self, center + Vector3(0, 0.14, offset - 10.0), Vector3(3200, 0.20, 2.5))
-        _sidewalk_surface(self, center + Vector3(0, 0.14, offset + 10.0), Vector3(3200, 0.20, 2.5))
-        _sidewalk_surface(self, center + Vector3(offset - 10.0, 0.14, 0), Vector3(2.5, 0.20, 3200))
-        _sidewalk_surface(self, center + Vector3(offset + 10.0, 0.14, 0), Vector3(2.5, 0.20, 3200))
+    for offset in [-2700.0, -1800.0, -900.0, 900.0, 1800.0, 2700.0]:
+        _road_surface(self, center + Vector3(0, 0.055, offset), Vector3(7000, 0.14, 20))
+        _road_surface(self, center + Vector3(offset, 0.055, 0), Vector3(20, 0.14, 7000))
+        _sidewalk_surface(self, center + Vector3(0, 0.14, offset - 12.0), Vector3(7000, 0.20, 3.0))
+        _sidewalk_surface(self, center + Vector3(0, 0.14, offset + 12.0), Vector3(7000, 0.20, 3.0))
+        _sidewalk_surface(self, center + Vector3(offset - 12.0, 0.14, 0), Vector3(3.0, 0.20, 7000))
+        _sidewalk_surface(self, center + Vector3(offset + 12.0, 0.14, 0), Vector3(3.0, 0.20, 7000))
 
     # Bairros com identidade própria na capital, não apenas pontos cardeais.
     _regional_district_sign(self, center + Vector3(0, 0, -1280), "JARDIM IMPERIAL — RESIDENCIAL")
@@ -1810,13 +1810,13 @@ func _make_capital_neighborhood_roads(center: Vector3) -> void:
 
 func _make_regional_neighborhood_roads(city_root: Node3D, city_index: int) -> void:
     # Quatro bairros conectados ao centro por ruas coletoras e vias locais.
-    for offset in [-960.0, -320.0, 320.0, 960.0]:
-        _road_surface(city_root, Vector3(0, 0.055, offset), Vector3(2400, 0.14, 16))
-        _road_surface(city_root, Vector3(offset, 0.055, 0), Vector3(16, 0.14, 2400))
-        _sidewalk_surface(city_root, Vector3(0, 0.14, offset - 10.0), Vector3(2400, 0.20, 2.5))
-        _sidewalk_surface(city_root, Vector3(0, 0.14, offset + 10.0), Vector3(2400, 0.20, 2.5))
-        _sidewalk_surface(city_root, Vector3(offset - 10.0, 0.14, 0), Vector3(2.5, 0.20, 2400))
-        _sidewalk_surface(city_root, Vector3(offset + 10.0, 0.14, 0), Vector3(2.5, 0.20, 2400))
+    for offset in [-2700.0, -1800.0, -900.0, 900.0, 1800.0, 2700.0]:
+        _road_surface(city_root, Vector3(0, 0.055, offset), Vector3(7000, 0.14, 20))
+        _road_surface(city_root, Vector3(offset, 0.055, 0), Vector3(20, 0.14, 7000))
+        _sidewalk_surface(city_root, Vector3(0, 0.14, offset - 12.0), Vector3(7000, 0.20, 3.0))
+        _sidewalk_surface(city_root, Vector3(0, 0.14, offset + 12.0), Vector3(7000, 0.20, 3.0))
+        _sidewalk_surface(city_root, Vector3(offset - 12.0, 0.14, 0), Vector3(3.0, 0.20, 7000))
+        _sidewalk_surface(city_root, Vector3(offset + 12.0, 0.14, 0), Vector3(3.0, 0.20, 7000))
 
     # Cada município recebe bairros próprios, com identidade urbana distinta.
     var district_names: Array[String] = []
@@ -1881,20 +1881,20 @@ func _make_regional_city(center: Vector3, city_name: String, city_index: int) ->
     city_root.position = center
     add_child(city_root)
 
-    # Centro com avenida principal, praça, comércio e edifícios altos.
-    _road_surface(city_root, Vector3(0, 0.06, 0), Vector3(2400, 0.16, 38))
-    _road_surface(city_root, Vector3(0, 0.06, 0), Vector3(38, 0.16, 2400))
-    _sidewalk_surface(city_root, Vector3(0, 0.14, 25), Vector3(2400, 0.22, 3.5))
-    _sidewalk_surface(city_root, Vector3(25, 0.14, 0), Vector3(3.5, 0.22, 2400))
+    # Área urbana de aproximadamente 7 km x 7 km, com centro, bairros e comércio.
+    _road_surface(city_root, Vector3(0, 0.06, 0), Vector3(7000, 0.16, 42))
+    _road_surface(city_root, Vector3(0, 0.06, 0), Vector3(42, 0.16, 7000))
+    _sidewalk_surface(city_root, Vector3(0, 0.14, 28), Vector3(7000, 0.22, 4.0))
+    _sidewalk_surface(city_root, Vector3(28, 0.14, 0), Vector3(4.0, 0.22, 7000))
 
     var colors: Array[Color] = [
         Color(0.55, 0.60, 0.64), Color(0.70, 0.66, 0.58),
         Color(0.48, 0.54, 0.59), Color(0.65, 0.61, 0.55)
     ]
     var building_index := 0
-    for district_x in range(-2, 3):
-        for district_z in range(-2, 3):
-            var district := Vector3(float(district_x) * 600.0, 0, float(district_z) * 600.0)
+    for district_x in range(-3, 4):
+        for district_z in range(-3, 4):
+            var district := Vector3(float(district_x) * 900.0, 0, float(district_z) * 900.0)
             if abs(district_x) <= 1 and abs(district_z) <= 1:
                 # Torres comerciais de 8 a 18 andares.
                 var floors := 8 + ((building_index * 3 + city_index) % 11)
