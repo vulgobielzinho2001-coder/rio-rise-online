@@ -27,10 +27,6 @@ const CATALOG := {
     "suv_luxo": {"name": "SUV de luxo", "price": 68000, "store": "dealership", "model": "suv_luxo", "vehicle": true, "speed": 15.0},
     "moto_esportiva": {"name": "Moto esportiva", "price": 28000, "store": "mobility", "model": "moto_esportiva", "vehicle": true, "speed": 20.0},
     "moto_urbana": {"name": "Moto urbana", "price": 16000, "store": "mobility", "model": "moto_urbana", "vehicle": true, "speed": 16.0},
-    "bicicleta": {"name": "Bicicleta", "price": 1800, "store": "mobility", "model": "bicicleta", "vehicle": true, "speed": 7.0},
-    "patinete_eletrico": {"name": "Patinete elétrico", "price": 3200, "store": "mobility", "model": "patinete_eletrico", "vehicle": true, "speed": 10.0},
-    "skateboard": {"name": "Skate", "price": 900, "store": "mobility", "model": "skateboard", "vehicle": true, "speed": 8.0},
-    "patins": {"name": "Patins", "price": 1100, "store": "mobility", "model": "patins", "vehicle": true, "speed": 22.2}
 }
 
 var money: int = 5000
