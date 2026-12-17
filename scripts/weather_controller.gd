@@ -604,7 +604,7 @@ func _add_lightning_segment(point_a: Vector3, point_b: Vector3, radius: float) -
 	segment.mesh = segment_mesh
 	segment.material_override = lightning_segment_material
 	segment.position = (point_a + point_b) * 0.5
-	segment.basis = Basis(Vector3.UP, direction.normalized())
+	segment.quaternion = Quaternion(Vector3.UP, direction.normalized())
 	lightning_bolt.add_child(segment)
 	lightning_segment_nodes.append(segment)
 
