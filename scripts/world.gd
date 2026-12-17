@@ -907,10 +907,10 @@ func _city_asset(scene_path: String, pos: Vector3, model_scale: float, collision
     if model == null:
         building.queue_free()
         return
-    model.scale = Vector3.ONE * model_scale
     if front_sign < 0.0:
         model.rotation.y = PI
     building.add_child(model)
+    _fit_building_model(model, collision_size)
     _make_building_model_materials(model)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
@@ -1947,8 +1947,8 @@ func _regional_asset(parent: Node3D, scene_path: String, pos: Vector3, model_sca
     if model == null:
         body.queue_free()
         return
-    model.scale = Vector3.ONE * model_scale
     body.add_child(model)
+    _fit_building_model(model, collision_size)
     _make_building_model_materials(model)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
