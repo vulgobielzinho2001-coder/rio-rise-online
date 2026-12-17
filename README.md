@@ -1,28 +1,35 @@
-# Rio Rise Online — RP de Sobrevivência Pós-Apocalíptico
+# Rio Rise Online — Battle Royale mobile
 
-Projeto Godot 4.4.1 para Android, com renderer Compatibility e foco em aparelhos modestos.
+Projeto Godot 4.4.1 para Android, renderer Compatibility e foco em aparelhos modestos.
 
-## Direção do projeto
-O jogo será um **Roleplay de sobrevivência**, inspirado no clima de exploração e construção de Oxide, mas não será um survival tradicional. A sobrevivência fará parte da rotina do personagem, enquanto o centro da experiência continuará sendo o RP: profissões, moradia, comércio, comunidades, organizações, serviços e histórias criadas pelos jogadores.
+## Nova direção
+Rio Rise Online passa a ser um **Battle Royale mobile original**, inspirado no ritmo de partidas, progressao competitiva e experiencia de esquadrao de jogos do genero. A referencia de experiencia inclui Free Fire, mas mapas, personagens, interface, nomes, artes, sons e identidade serao proprios.
 
-## Mundo e reaproveitamento
-- Preservar os dois centros urbanos existentes: Nova Aurora e Vale Verde.
-- Reaproveitar ruas, bairros, prédios de serviço, apartamentos, morros/favelas, avenidas e sistema climático.
-- Transformar áreas selecionadas em regiões pós-apocalípticas: veículos abandonados, entulho, vegetação tomando espaços e sinais de deterioração.
-- Manter áreas habitadas e funcionais para sustentar a vida de RP; não transformar o mapa inteiro em ruínas.
-- Não substituir o projeto por uma ilha nova nem apagar o cenário existente.
+## O que preservar
+- Manter Nova Aurora e Vale Verde como base do mapa, adaptando seus setores para rotas de combate, saque, pontos elevados, abrigos e zonas de risco.
+- Preservar o sistema climatico existente: tornados, furacoes, chuva, tempestade, granizo, relampagos e trovoes.
+- Preservar os efeitos climaticos sobre o mundo e os veiculos de teste; nao remover o trabalho ja feito.
+- Manter a ambientacao urbana e pos-apocaliptica seletiva, sem transformar o mapa inteiro em ruinas.
+- Priorizar desempenho em Android de entrada, com renderer Compatibility e efeitos escalaveis.
 
-## Etapas de desenvolvimento
-1. **Identidade visual:** envelhecimento seletivo das cidades, veículos abandonados, destroços, vegetação espontânea e estradas desgastadas, mantendo rotas livres.
-2. **RP e sobrevivência integrada:** fome, sede, abrigo, coleta e recursos como sistemas de apoio à vida do personagem, sem retirar o foco do roleplay.
-3. **Vida nas comunidades:** empregos, comércio, propriedades, organizações, serviços públicos e progressão social.
-4. **Exploração e mundo persistente:** regiões selvagens, locais abandonados, construção e evolução das comunidades.
-5. **Multiplayer e administração:** consolidar interação entre jogadores, persistência e ferramentas administrativas.
+## Sistemas planejados
+1. Lobby, fila e fluxo de partida.
+2. Modos solo, dupla e esquadrao.
+3. Patentes competitivas, temporadas, pontuacao e estatisticas.
+4. Saque, inventario de partida, equipamentos e raridades.
+5. Zona segura dinamica e rotas de deslocamento.
+6. Personagens, roupas, animacoes, interface mobile e personalizacao.
+7. Eventos climaticos integrados a partidas, com regras equilibradas e avisos visuais/sonoros.
+8. Multiplayer autoritativo, contas, persistencia e protecao contra trapaças.
 
-## Desempenho e validação
-- Geometria e efeitos econômicos para Android; evitar excesso de luzes dinâmicas e objetos pesados.
-- Validar importação, análise dos scripts e execução da cena no CI antes de entregar APK.
-- A validação automatizada não substitui o teste visual no celular.
+## Primeira fundacao implementada
+- `scripts/battle_royale_progression.gd`: regras locais iniciais de pontos, patentes e estatisticas por temporada.
+- `scripts/survival_rp_manager.gd`: prototipo anterior de sobrevivencia/construcao mantido no projeto, mas a evolucao desse sistema esta pausada enquanto o foco muda para Battle Royale.
+- `scripts/weather_controller.gd`: sistema climatico existente preservado.
 
-## Estado atual
-A base contém duas cidades procedurais, ruas, centros de serviço, bairros residenciais, morros/favelas, clima e personagens/veículos de teste. A primeira camada pós-apocalíptica visual está sendo adicionada como cenário estático. Isso ainda não representa sistemas completos de sobrevivência, multiplayer ou um APK testado no aparelho.
+A progressao de patentes atual e apenas uma base local de regras: ainda nao possui contas, salvamento persistente, validacao de resultados pelo servidor, leaderboard online ou interface de lobby. O multiplayer real precisa de infraestrutura de servidor antes de ser considerado funcional.
+
+## Validacao
+- Executar validacao de projeto e build Android em cada etapa.
+- A compilacao automatica nao substitui o teste visual e de jogabilidade em aparelho real.
+- Nao declarar uma funcionalidade pronta enquanto nao estiver conectada e testada no jogo.
