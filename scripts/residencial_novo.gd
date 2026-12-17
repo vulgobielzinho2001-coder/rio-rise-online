@@ -6,7 +6,7 @@ extends Node3D
 const BLOCK_SIZE := 92.0
 const ROAD_WIDTH := 18.0
 const SIDEWALK_WIDTH := 3.0
-const CITY_LIMIT := 300.0
+const CITY_LIMIT := 700.0
 
 var asphalt: StandardMaterial3D
 var concrete: StandardMaterial3D
@@ -27,6 +27,8 @@ func _ready() -> void:
 	_build_blocks()
 	_build_park()
 	_build_lights()
+	_build_city_centers()
+	_spawn_flying_character()
 
 func _mat(color: Color, roughness := 0.9) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -64,16 +66,16 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material) -> Me
 	return instance
 
 func _build_ground() -> void:
-	_box(self, Vector3(620, 2, 620), Vector3(0, -1.2, 0), grass)
+	_box(self, Vector3(1420, 2, 1420), Vector3(0, -1.2, 0), grass)
 
 func _build_roads() -> void:
 	for i in range(-2, 3):
 		var p := float(i) * BLOCK_SIZE
-		_box(self, Vector3(ROAD_WIDTH, 0.12, 620), Vector3(p, 0.05, 0), asphalt)
-		_box(self, Vector3(620, 0.12, ROAD_WIDTH), Vector3(0, 0.05, p), asphalt)
+		_box(self, Vector3(ROAD_WIDTH, 0.12, 1420), Vector3(p, 0.05, 0), asphalt)
+		_box(self, Vector3(1420, 0.12, ROAD_WIDTH), Vector3(0, 0.05, p), asphalt)
 		for side in [-1.0, 1.0]:
-			_box(self, Vector3(SIDEWALK_WIDTH, 0.22, 620), Vector3(p + side * (ROAD_WIDTH * 0.5 + SIDEWALK_WIDTH * 0.5), 0.12, 0), concrete)
-			_box(self, Vector3(620, 0.22, SIDEWALK_WIDTH), Vector3(0, 0.12, p + side * (ROAD_WIDTH * 0.5 + SIDEWALK_WIDTH * 0.5)), concrete)
+			_box(self, Vector3(SIDEWALK_WIDTH, 0.22, 1420), Vector3(p + side * (ROAD_WIDTH * 0.5 + SIDEWALK_WIDTH * 0.5), 0.12, 0), concrete)
+			_box(self, Vector3(1420, 0.22, SIDEWALK_WIDTH), Vector3(0, 0.12, p + side * (ROAD_WIDTH * 0.5 + SIDEWALK_WIDTH * 0.5)), concrete)
 		# Faixas centrais tracejadas nas avenidas principais.
 		if i == 0:
 			for z in range(-280, 281, 24):
@@ -170,3 +172,62 @@ func _build_lights() -> void:
 			var p := Vector3(float(i) * BLOCK_SIZE + 13.0, 0, float(z) * BLOCK_SIZE + 13.0)
 			_box(self, Vector3(0.35, 7.5, 0.35), p + Vector3(0, 3.75, 0), lamp_mat)
 			_box(self, Vector3(2.0, 0.22, 0.35), p + Vector3(0.8, 7.3, 0), lamp_mat)
+
+
+# Novos centros urbanos: comércio, saúde e segurança, sem substituir o bairro residencial.
+func _build_city_centers() -> void:
+	_build_city_hub(Vector3(430, 0, 0), "NOVA AURORA", Color(0.76, 0.72, 0.62))
+	_build_city_hub(Vector3(-430, 0, 0), "VALE VERDE", Color(0.67, 0.73, 0.69))
+
+func _build_city_hub(center: Vector3, city_name: String, facade: Color) -> void:
+	var district := Node3D.new()
+	district.position = center
+	add_child(district)
+	_box(district, Vector3(310, 0.16, 310), Vector3(0, 0.02, 0), grass)
+	# Avenidas largas e quadras conectadas.
+	for offset in [-120.0, -40.0, 40.0, 120.0]:
+		_box(district, Vector3(16, 0.14, 310), Vector3(offset, 0.12, 0), asphalt)
+		_box(district, Vector3(310, 0.14, 16), Vector3(0, 0.12, offset), asphalt)
+	# Centro comercial com fachadas maiores e legíveis.
+	_service_building(district, Vector3(-78, 0, -78), "SHOPPING / LOJAS", Vector3(54, 15, 34), facade, Color(0.28, 0.31, 0.34))
+	_service_building(district, Vector3(78, 0, -78), "HOSPITAL", Vector3(48, 17, 38), Color(0.82, 0.84, 0.82), Color(0.20, 0.48, 0.36))
+	_service_building(district, Vector3(-78, 0, 78), "DELEGACIA", Vector3(42, 13, 34), Color(0.65, 0.72, 0.78), Color(0.16, 0.25, 0.38))
+	_service_building(district, Vector3(78, 0, 78), "PREFEITURA", Vector3(44, 14, 34), facade, Color(0.38, 0.34, 0.28))
+	_service_building(district, Vector3(0, 0, 0), city_name, Vector3(62, 18, 42), Color(0.77, 0.69, 0.54), Color(0.32, 0.22, 0.16))
+	# Pequenas lojas de rua em duas fileiras.
+	for i in range(4):
+		var x := -105.0 + float(i) * 70.0
+		_service_building(district, Vector3(x, 0, -22), "COMÉRCIO", Vector3(24, 8, 18), Color(0.75, 0.68, 0.56), Color(0.30, 0.24, 0.20))
+		_service_building(district, Vector3(x, 0, 22), "SERVIÇOS", Vector3(24, 8, 18), Color(0.68, 0.73, 0.72), Color(0.24, 0.31, 0.34))
+	_add_city_label(district, city_name, Vector3(0, 24, -145))
+
+func _service_building(parent: Node3D, pos: Vector3, sign_text: String, dimensions: Vector3, facade_color: Color, roof_color: Color) -> void:
+	var root := Node3D.new()
+	root.position = pos
+	parent.add_child(root)
+	var facade := _mat(facade_color)
+	var roof := _mat(roof_color)
+	var glass := _mat(Color(0.16, 0.34, 0.43), 0.25)
+	_box(root, Vector3(dimensions.x, dimensions.y, dimensions.z), Vector3(0, dimensions.y * 0.5, 0), facade)
+	_box(root, Vector3(dimensions.x + 1.5, 1.0, dimensions.z + 1.5), Vector3(0, dimensions.y + 0.5, 0), roof)
+	for x in [-dimensions.x * 0.32, 0.0, dimensions.x * 0.32]:
+		_box(root, Vector3(dimensions.x * 0.18, dimensions.y * 0.34, 0.22), Vector3(x, dimensions.y * 0.58, dimensions.z * 0.5 + 0.13), glass)
+	_box(root, Vector3(dimensions.x * 0.16, dimensions.y * 0.55, 0.28), Vector3(0, dimensions.y * 0.28, dimensions.z * 0.5 + 0.18), roof)
+	_add_city_label(root, sign_text, Vector3(0, dimensions.y + 3.0, dimensions.z * 0.5 + 1.0))
+
+func _add_city_label(parent: Node3D, label_text: String, pos: Vector3) -> void:
+	var label := Label3D.new()
+	label.text = label_text
+	label.position = pos
+	label.font_size = 48
+	label.pixel_size = 0.012
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.modulate = Color(1.0, 0.94, 0.72)
+	parent.add_child(label)
+
+func _spawn_flying_character() -> void:
+	var character := CharacterBody3D.new()
+	character.name = "FlyingTestCharacter"
+	character.position = Vector3(0, 65, 0)
+	character.set_script(load("res://scripts/flying_test_character.gd"))
+	add_child(character)
