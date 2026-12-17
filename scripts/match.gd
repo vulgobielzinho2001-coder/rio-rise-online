@@ -1,104 +1,272 @@
 extends Node3D
 
+# Primeira arena compacta: 120 x 120 metros. Expansões futuras serão feitas
+# por setores, mantendo o centro e os pontos de interesse já existentes.
+const MAP_SIZE := 120.0
+const MAP_HALF := MAP_SIZE * 0.5
+const GROUND_Y := -0.1
+
 var player: CharacterBody3D
+var map_camera: Camera3D
 var status_label: Label
 var parachute_button: Button
 var timer_label: Label
 var elapsed := 0.0
 var landed := false
-var zone_radius := 95.0
+var zone_radius := 48.0
+var portal_node: MeshInstance3D
+
+var mats: Dictionary = {}
 
 func _ready() -> void:
+	_make_materials()
 	_build_arena()
 	_build_hud()
 	_run_portal_sequence()
+
+func _process(delta: float) -> void:
+	if player != null and map_camera != null:
+		var target := player.global_position + Vector3(0.0, 9.0, 15.0)
+		map_camera.global_position = map_camera.global_position.lerp(target, minf(1.0, delta * 2.8))
+		map_camera.look_at(player.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
+
+func _make_materials() -> void:
+	mats["grass"] = _mat(Color(0.19, 0.34, 0.19), 1.0)
+	mats["grass_light"] = _mat(Color(0.27, 0.42, 0.22), 1.0)
+	mats["road"] = _mat(Color(0.105, 0.12, 0.13), 0.96)
+	mats["road_line"] = _mat(Color(0.82, 0.76, 0.54), 0.9)
+	mats["concrete"] = _mat(Color(0.48, 0.49, 0.45), 0.95)
+	mats["roof"] = _mat(Color(0.22, 0.25, 0.27), 0.95)
+	mats["house_a"] = _mat(Color(0.72, 0.58, 0.39), 0.92)
+	mats["house_b"] = _mat(Color(0.58, 0.66, 0.68), 0.92)
+	mats["house_c"] = _mat(Color(0.68, 0.43, 0.31), 0.92)
+	mats["blue"] = _mat(Color(0.12, 0.35, 0.52), 0.82)
+	mats["water"] = _mat(Color(0.035, 0.19, 0.28), 0.3)
+	mats["bark"] = _mat(Color(0.25, 0.16, 0.095), 1.0)
+	mats["leaves"] = _mat(Color(0.12, 0.29, 0.14), 1.0)
+	mats["leaves_light"] = _mat(Color(0.2, 0.38, 0.17), 1.0)
+	mats["stone"] = _mat(Color(0.32, 0.35, 0.34), 1.0)
+
+func _mat(color: Color, roughness: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	return material
 
 func _build_arena() -> void:
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.22, 0.48, 0.68)
-	environment.ambient_light_color = Color(0.72, 0.78, 0.88)
-	environment.ambient_light_energy = 0.85
+	environment.background_color = Color(0.36, 0.58, 0.72)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.72, 0.78, 0.86)
+	environment.ambient_light_energy = 0.82
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world.environment = environment
 	add_child(world)
 
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52, -25, 0)
-	sun.light_energy = 1.25
+	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	sun.light_color = Color(1.0, 0.91, 0.76)
+	sun.light_energy = 1.1
+	sun.shadow_enabled = true
 	add_child(sun)
 
-	var camera := Camera3D.new()
-	camera.position = Vector3(0, 9, 17)
-	camera.look_at(Vector3.ZERO, Vector3.UP)
-	add_child(camera)
+	map_camera = Camera3D.new()
+	map_camera.position = Vector3(0.0, 24.0, 38.0)
+	map_camera.fov = 62.0
+	add_child(map_camera)
+	map_camera.look_at(Vector3.ZERO, Vector3.UP)
 
+	_build_terrain()
+	_build_roads()
+	_build_pois()
+	_build_nature()
+	_build_map_edge()
+	_build_portal()
+
+func _build_terrain() -> void:
 	var ground_body := StaticBody3D.new()
+	ground_body.name = "ArenaGroundCollision"
 	ground_body.position.y = -0.6
 	var ground_shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(240, 1, 240)
-	ground_shape.shape = box
+	var ground_box := BoxShape3D.new()
+	ground_box.size = Vector3(MAP_SIZE, 1.0, MAP_SIZE)
+	ground_shape.shape = ground_box
 	ground_body.add_child(ground_shape)
 	add_child(ground_body)
 
-	var ground := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(240, 240)
-	ground.mesh = plane
-	ground.position.y = -0.1
-	var ground_material := StandardMaterial3D.new()
-	ground_material.albedo_color = Color(0.18, 0.34, 0.22)
-	ground_material.roughness = 1.0
-	ground.material_override = ground_material
-	add_child(ground)
+	_add_box(Vector3(0.0, GROUND_Y, 0.0), Vector3(MAP_SIZE, 0.25, MAP_SIZE), mats["grass"], "TerrainBase")
+	_add_box(Vector3(0.0, -0.02, 0.0), Vector3(116.0, 0.035, 116.0), mats["grass_light"], "Grassland")
 
-	for i in range(28):
-		var angle := TAU * float(i) / 28.0
-		var distance := 24.0 + float((i * 17) % 55)
-		var tree := MeshInstance3D.new()
-		var trunk := CylinderMesh.new()
-		trunk.top_radius = 0.22
-		trunk.bottom_radius = 0.35
-		trunk.height = 2.2
-		tree.mesh = trunk
-		tree.position = Vector3(cos(angle) * distance, 1.0, sin(angle) * distance)
-		var bark := StandardMaterial3D.new()
-		bark.albedo_color = Color(0.24, 0.16, 0.1)
-		tree.material_override = bark
-		add_child(tree)
+	# Lagoa rasa no canto sudoeste para dar identidade visual ao terreno.
+	var lake := MeshInstance3D.new()
+	var lake_mesh := CylinderMesh.new()
+	lake_mesh.top_radius = 10.0
+	lake_mesh.bottom_radius = 10.0
+	lake_mesh.height = 0.12
+	lake_mesh.radial_segments = 40
+	lake.mesh = lake_mesh
+	lake.position = Vector3(-39.0, 0.015, 37.0)
+	lake.material_override = mats["water"]
+	add_child(lake)
+	_add_box(Vector3(-39.0, 0.0, 26.0), Vector3(21.0, 0.06, 2.0), mats["stone"], "LakeBank")
+	_add_box(Vector3(-50.0, 0.0, 37.0), Vector3(2.0, 0.06, 20.0), mats["stone"], "LakeBank")
 
-		var crown := MeshInstance3D.new()
-		var crown_mesh := SphereMesh.new()
-		crown_mesh.radius = 1.35
-		crown_mesh.height = 2.2
-		crown.mesh = crown_mesh
-		crown.position = tree.position + Vector3(0, 1.8, 0)
-		var leaves := StandardMaterial3D.new()
-		leaves.albedo_color = Color(0.12, 0.3, 0.16)
-		crown.material_override = leaves
-		add_child(crown)
+func _build_roads() -> void:
+	# Duas vias principais e ruas menores ligando todos os pontos de interesse.
+	_add_box(Vector3(0.0, 0.035, 0.0), Vector3(8.0, 0.07, 112.0), mats["road"], "MainRoadNorthSouth")
+	_add_box(Vector3(0.0, 0.04, 0.0), Vector3(112.0, 0.075, 8.0), mats["road"], "MainRoadEastWest")
+	_add_box(Vector3(-25.0, 0.03, -22.0), Vector3(4.5, 0.06, 44.0), mats["road"], "VillageStreet")
+	_add_box(Vector3(26.0, 0.03, 22.0), Vector3(4.5, 0.06, 42.0), mats["road"], "WarehouseStreet")
+	for x in range(-48, 49, 12):
+		if absf(float(x)) > 6.0:
+			_add_box(Vector3(float(x), 0.078, 0.0), Vector3(3.2, 0.012, 0.12), mats["road_line"], "RoadMarking")
+	for z in range(-48, 49, 12):
+		if absf(float(z)) > 6.0:
+			_add_box(Vector3(0.0, 0.08, float(z)), Vector3(0.12, 0.012, 3.2), mats["road_line"], "RoadMarking")
 
-	var portal := MeshInstance3D.new()
+func _build_pois() -> void:
+	# Vila central: casas pequenas, praça e um prédio de serviços.
+	_add_building(Vector3(-20.0, 0.0, -18.0), Vector3(8.0, 4.0, 7.0), mats["house_a"], "VILA CENTRAL")
+	_add_building(Vector3(-31.0, 0.0, -17.0), Vector3(7.0, 3.5, 6.0), mats["house_b"], "CASA")
+	_add_building(Vector3(-20.0, 0.0, -30.0), Vector3(7.0, 3.8, 6.0), mats["house_c"], "CASA")
+	_add_building(Vector3(-32.0, 0.0, -29.0), Vector3(8.0, 4.2, 7.0), mats["house_a"], "CASA")
+	_add_box(Vector3(-25.0, 0.08, -8.0), Vector3(15.0, 0.12, 12.0), mats["concrete"], "VillageSquare")
+	_add_label("VILA CENTRAL", Vector3(-25.0, 4.5, -18.0))
+
+	# Galpão industrial no lado leste.
+	_add_building(Vector3(29.0, 0.0, -25.0), Vector3(18.0, 7.0, 14.0), mats["blue"], "GALPAO")
+	_add_box(Vector3(29.0, 7.08, -25.0), Vector3(19.0, 0.35, 15.0), mats["roof"], "WarehouseRoof")
+	_add_label("GALPAO", Vector3(29.0, 8.5, -25.0))
+
+	# Fazenda compacta no sul, com celeiro e pequenos canteiros.
+	_add_building(Vector3(25.0, 0.0, 36.0), Vector3(12.0, 4.5, 9.0), mats["house_c"], "FAZENDA")
+	for i in range(3):
+		_add_box(Vector3(14.0 + float(i) * 8.0, 0.09, 47.0), Vector3(5.0, 0.12, 2.2), mats["grass_light"], "FarmPlot")
+	_add_label("FAZENDA", Vector3(25.0, 5.8, 36.0))
+
+	# Mirante em uma elevação no noroeste.
+	_add_box(Vector3(-39.0, 1.0, -39.0), Vector3(18.0, 2.0, 16.0), mats["stone"], "LookoutHill")
+	_add_building(Vector3(-39.0, 2.0, -39.0), Vector3(6.0, 3.0, 5.0), mats["house_b"], "MIRANTE")
+	_add_label("MIRANTE", Vector3(-39.0, 6.0, -39.0))
+
+	# Pequeno posto de apoio e área aberta no centro do mapa.
+	_add_building(Vector3(17.0, 0.0, 12.0), Vector3(9.0, 4.0, 8.0), mats["house_b"], "POSTO")
+	_add_label("POSTO", Vector3(17.0, 5.0, 12.0))
+	_add_box(Vector3(0.0, 0.08, 0.0), Vector3(13.0, 0.12, 13.0), mats["concrete"], "CentralLandingPad")
+	_add_label("PONTO DE CHEGADA", Vector3(0.0, 0.6, 7.5))
+
+func _build_nature() -> void:
+	# Árvores simples e leves, concentradas nas bordas e entre as áreas.
+	var tree_positions: Array[Vector2] = [
+		Vector2(-49, -8), Vector2(-48, 8), Vector2(-46, 23), Vector2(-44, 48),
+		Vector2(-30, 49), Vector2(-12, 49), Vector2(10, 49), Vector2(34, 48),
+		Vector2(49, 38), Vector2(48, 18), Vector2(49, -8), Vector2(47, -40),
+		Vector2(32, -48), Vector2(10, -49), Vector2(-12, -48), Vector2(-34, -47),
+		Vector2(-48, -36), Vector2(-46, -20), Vector2(39, 5), Vector2(-39, 8),
+		Vector2(39, 28), Vector2(-8, 35), Vector2(7, -35), Vector2(-12, 20)
+	]
+	for p in tree_positions:
+		_add_tree(Vector3(p.x, 0.0, p.y))
+
+func _add_tree(pos: Vector3) -> void:
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.18
+	trunk_mesh.bottom_radius = 0.27
+	trunk_mesh.height = 2.0
+	trunk.mesh = trunk_mesh
+	trunk.position = pos + Vector3(0.0, 1.0, 0.0)
+	trunk.material_override = mats["bark"]
+	add_child(trunk)
+
+	var crown := MeshInstance3D.new()
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 1.25
+	crown_mesh.height = 2.1
+	crown_mesh.radial_segments = 10
+	crown_mesh.rings = 6
+	crown.mesh = crown_mesh
+	crown.position = pos + Vector3(0.0, 2.35, 0.0)
+	crown.material_override = mats["leaves"] if int(absf(pos.x + pos.z)) % 2 == 0 else mats["leaves_light"]
+	add_child(crown)
+
+func _build_map_edge() -> void:
+	# Água externa e paredões baixos tornam os limites da primeira ilha visíveis.
+	var water := MeshInstance3D.new()
+	var water_mesh := PlaneMesh.new()
+	water_mesh.size = Vector2(210.0, 210.0)
+	water.mesh = water_mesh
+	water.position.y = -1.1
+	water.material_override = mats["water"]
+	add_child(water)
+
+	for side in [-1.0, 1.0]:
+		_add_box(Vector3(side * 60.0, 1.3, 0.0), Vector3(2.0, 3.0, 120.0), mats["stone"], "IslandCliff")
+		_add_box(Vector3(0.0, 1.3, side * 60.0), Vector3(120.0, 3.0, 2.0), mats["stone"], "IslandCliff")
+
+func _build_portal() -> void:
+	portal_node = MeshInstance3D.new()
 	var ring := TorusMesh.new()
 	ring.inner_radius = 2.0
-	ring.outer_radius = 2.35
-	portal.mesh = ring
-	portal.position = Vector3(0, 2.5, -8)
-	portal.rotation_degrees.x = 90
+	ring.outer_radius = 2.28
+	ring.rings = 32
+	ring.ring_segments = 10
+	portal_node.mesh = ring
+	portal_node.position = Vector3(0.0, 2.6, -8.0)
+	portal_node.rotation_degrees.x = 90.0
 	var portal_material := StandardMaterial3D.new()
-	portal_material.albedo_color = Color(0.15, 0.68, 1.0)
+	portal_material.albedo_color = Color(0.12, 0.65, 1.0)
 	portal_material.emission_enabled = true
-	portal_material.emission = Color(0.08, 0.45, 1.0)
-	portal_material.emission_energy_multiplier = 2.2
-	portal.material_override = portal_material
-	portal.name = "Portal"
-	portal.visible = false
-	add_child(portal)
-	set_meta("portal_node", portal)
+	portal_material.emission = Color(0.08, 0.4, 1.0)
+	portal_material.emission_energy_multiplier = 1.6
+	portal_node.material_override = portal_material
+	portal_node.name = "ArrivalPortal"
+	portal_node.visible = false
+	add_child(portal_node)
+
+func _add_box(pos: Vector3, size: Vector3, material: Material, node_name: String) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = size
+	mesh_instance.mesh = box_mesh
+	mesh_instance.position = pos
+	mesh_instance.material_override = material
+	mesh_instance.name = node_name
+	add_child(mesh_instance)
+	return mesh_instance
+
+func _add_building(pos: Vector3, size: Vector3, material: Material, sign_text: String) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos + Vector3(0.0, size.y * 0.5, 0.0)
+	body.name = sign_text.replace(" ", "") + "Building"
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	add_child(body)
+
+	_add_box(body.position, size, material, body.name + "Visual")
+	_add_box(body.position + Vector3(0.0, size.y * 0.5 + 0.16, 0.0), Vector3(size.x + 0.35, 0.32, size.z + 0.35), mats["roof"], body.name + "Roof")
+	_add_box(body.position + Vector3(0.0, 1.15, size.z * 0.5 + 0.025), Vector3(minf(size.x * 0.42, 3.0), 1.25, 0.06), mats["blue"], body.name + "FrontWindow")
+
+func _add_label(value: String, pos: Vector3) -> void:
+	var label := Label3D.new()
+	label.text = value
+	label.position = pos
+	label.font_size = 30
+	label.outline_size = 5
+	label.modulate = Color(0.95, 0.98, 1.0)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.visibility_range_end = 75.0
+	add_child(label)
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
+	layer.layer = 2
 	add_child(layer)
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -106,7 +274,7 @@ func _build_hud() -> void:
 
 	status_label = Label.new()
 	status_label.position = Vector2(30, 24)
-	status_label.size = Vector2(650, 44)
+	status_label.size = Vector2(700, 44)
 	status_label.add_theme_font_size_override("font_size", 25)
 	status_label.add_theme_color_override("font_color", Color.WHITE)
 	root.add_child(status_label)
@@ -119,6 +287,14 @@ func _build_hud() -> void:
 	timer_label.add_theme_font_size_override("font_size", 25)
 	timer_label.add_theme_color_override("font_color", Color.WHITE)
 	root.add_child(timer_label)
+
+	var map_label := Label.new()
+	map_label.position = Vector2(30, 76)
+	map_label.size = Vector2(350, 28)
+	map_label.text = "ARENA INICIAL  •  120 x 120 m"
+	map_label.add_theme_font_size_override("font_size", 16)
+	map_label.add_theme_color_override("font_color", Color(0.84, 0.93, 1.0))
+	root.add_child(map_label)
 
 	parachute_button = Button.new()
 	parachute_button.text = "ABRIR PARAQUEDAS"
@@ -140,8 +316,7 @@ func _run_portal_sequence() -> void:
 	for count in range(5, 0, -1):
 		status_label.text = "PORTAL DE ENTRADA  •  %02d" % count
 		await get_tree().create_timer(1.0).timeout
-	var portal: MeshInstance3D = get_meta("portal_node")
-	portal.visible = true
+	portal_node.visible = true
 	status_label.text = "PORTAL ABERTO  •  PREPARE-SE"
 	await get_tree().create_timer(1.4).timeout
 	_spawn_player()
@@ -149,7 +324,7 @@ func _run_portal_sequence() -> void:
 func _spawn_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "LocalPlayer"
-	player.position = Vector3(0, 32, 0)
+	player.position = Vector3(0.0, 32.0, 0.0)
 	var collision := CollisionShape3D.new()
 	var capsule_shape := CapsuleShape3D.new()
 	capsule_shape.radius = 0.42
