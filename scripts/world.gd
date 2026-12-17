@@ -1901,16 +1901,36 @@ func _regional_building(parent: Node3D, pos: Vector3, size: Vector3, color: Colo
     collision.shape = shape
     body.add_child(collision)
 
-    # Fileiras de janelas visíveis nas fachadas para dar escala de edifício urbano.
-    var window_color := Color(0.12, 0.25, 0.34)
+    # Agrupa todas as janelas em uma única MultiMesh por edifício.
+    # A versão anterior criava um Node3D/MeshInstance para cada janela:
+    # milhares de nós durante _ready() atrasavam ou travavam a inicialização
+    # em celulares Android com memória e CPU limitadas.
     var window_rows := mini(floors, 18)
+    var window_positions: Array[Vector3] = []
     for floor_index in range(window_rows):
         var y := -size.y * 0.5 + 2.2 + float(floor_index) * 3.1
         if y > size.y * 0.5 - 1.0:
             break
         for window_index in range(5):
             var x := -size.x * 0.5 + 9.0 + float(window_index) * ((size.x - 18.0) / 4.0)
-            _box(body, Vector3(x, y, -size.z * 0.5 - 0.06), Vector3(7.0, 1.7, 0.12), window_color)
+            window_positions.append(Vector3(x, y, -size.z * 0.5 - 0.06))
+
+    if not window_positions.is_empty():
+        var window_mesh := BoxMesh.new()
+        window_mesh.size = Vector3(7.0, 1.7, 0.12)
+        var windows := MultiMesh.new()
+        windows.transform_format = MultiMesh.TRANSFORM_3D
+        windows.mesh = window_mesh
+        windows.instance_count = window_positions.size()
+        for window_index in range(window_positions.size()):
+            windows.set_instance_transform(window_index, Transform3D(Basis.IDENTITY, window_positions[window_index]))
+        var window_visual := MultiMeshInstance3D.new()
+        window_visual.name = "FacadeWindows"
+        window_visual.multimesh = windows
+        var window_material := StandardMaterial3D.new()
+        window_material.albedo_color = Color(0.12, 0.25, 0.34)
+        window_visual.material_override = window_material
+        body.add_child(window_visual)
 
 func _regional_asset(parent: Node3D, scene_path: String, pos: Vector3, model_scale: float, collision_size: Vector3) -> void:
     var packed: PackedScene = regional_asset_cache.get(scene_path)
