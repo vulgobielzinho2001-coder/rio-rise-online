@@ -1467,3 +1467,5 @@ func _make_model_matte(root: Node) -> void:
 # Rebuild after mobile flight, camera, touch HUD, and Android export fixes.
 
 # Rebuild after restoring model textures and validating mobile flight/camera controls.
+
+# Rebuild after restoring the shared Kenney city texture dependency.
