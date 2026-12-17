@@ -32,6 +32,7 @@ func _ready() -> void:
 	_build_city_centers()
 	_build_favelas()
 	_build_connecting_avenue()
+	_build_post_apocalyptic_world()
 	_spawn_flying_character()
 	_spawn_weather_test_vehicles()
 
@@ -711,3 +712,103 @@ func _build_traffic_details(parent: Node3D) -> void:
 			_box(parent, Vector3(0.42, 0.42, 0.12), base + Vector3(0, 5.55, 0.31), signal_red)
 			_box(parent, Vector3(0.42, 0.42, 0.12), base + Vector3(0, 5.0, 0.31), signal_amber)
 			_box(parent, Vector3(0.42, 0.42, 0.12), base + Vector3(0, 4.45, 0.31), signal_green)
+
+
+# Primeira camada visual pós-apocalíptica: reaproveita as duas cidades existentes.
+# Props estáticos e econômicos; não substituem ruas, prédios nem sistemas de RP.
+func _build_post_apocalyptic_world() -> void:
+	var city_centers: Array[Vector3] = [Vector3(560, 0, 0), Vector3(-560, 0, 0)]
+	for city_index in range(city_centers.size()):
+		var ruins := Node3D.new()
+		ruins.name = "VestigiosPosApocalipticos_%02d" % (city_index + 1)
+		ruins.position = city_centers[city_index]
+		add_child(ruins)
+		_build_abandoned_vehicle(ruins, Vector3(-145, 0, -145), city_index)
+		_build_abandoned_vehicle(ruins, Vector3(145, 0, 145), city_index + 1)
+		_build_rubble_pile(ruins, Vector3(-190, 0, 105), city_index)
+		_build_rubble_pile(ruins, Vector3(185, 0, -105), city_index + 1)
+		_build_overgrowth_patch(ruins, Vector3(-150, 0.1, 25))
+		_build_overgrowth_patch(ruins, Vector3(150, 0.1, -25))
+		_build_overgrowth_patch(ruins, Vector3(-25, 0.1, 190))
+		_build_overgrowth_patch(ruins, Vector3(25, 0.1, -190))
+	# Marcas de desgaste na avenida entre as cidades, sem bloquear a circulação.
+	var crack_mat := _mat(Color(0.055, 0.060, 0.058), 1.0)
+	for road_x in [-330.0, -270.0, 270.0, 330.0]:
+		var crack := _box(self, Vector3(0.22, 0.035, 5.5), Vector3(road_x, 0.19, 0), crack_mat)
+		crack.rotation.y = 0.18 if int(road_x) % 2 == 0 else -0.22
+		_box(self, Vector3(2.8, 0.035, 0.18), Vector3(road_x + 1.2, 0.19, 1.8), crack_mat)
+
+
+func _build_abandoned_vehicle(parent: Node3D, pos: Vector3, variant: int) -> void:
+	var wreck := Node3D.new()
+	wreck.name = "CarroAbandonado"
+	wreck.position = pos
+	wreck.rotation.y = float(variant) * 0.72
+	parent.add_child(wreck)
+	var rust_colors: Array[Color] = [
+		Color(0.27, 0.19, 0.14), Color(0.31, 0.29, 0.24), Color(0.22, 0.25, 0.24)
+	]
+	var rust := _mat(rust_colors[posmod(variant, rust_colors.size())], 1.0)
+	var dark_rust := _mat(Color(0.12, 0.105, 0.085), 1.0)
+	var broken_glass := _mat(Color(0.12, 0.17, 0.17, 0.55), 0.9)
+	var tire := _mat(Color(0.035, 0.038, 0.036), 1.0)
+	_box(wreck, Vector3(2.0, 0.62, 4.4), Vector3(0, 0.62, 0), rust)
+	var hood := _box(wreck, Vector3(1.95, 0.18, 1.25), Vector3(0, 1.0, -1.45), dark_rust)
+	hood.rotation.x = -0.12
+	_box(wreck, Vector3(1.72, 0.62, 1.95), Vector3(0, 1.25, 0.05), dark_rust)
+	# Vidros escurecidos e parte do para-brisa ausente para sugerir abandono.
+	_box(wreck, Vector3(0.68, 0.42, 0.12), Vector3(-0.48, 1.3, -0.96), broken_glass)
+	_box(wreck, Vector3(0.68, 0.42, 0.12), Vector3(0.48, 1.3, -0.96), broken_glass)
+	_box(wreck, Vector3(1.5, 0.38, 0.12), Vector3(0, 1.3, 1.05), broken_glass)
+	for wheel_x in [-1.02, 1.02]:
+		for wheel_z in [-1.42, 1.42]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.36
+			wheel_mesh.bottom_radius = 0.36
+			wheel_mesh.height = 0.22
+			wheel.mesh = wheel_mesh
+			wheel.position = Vector3(wheel_x, 0.36, wheel_z)
+			wheel.rotation.z = PI * 0.5
+			wheel.material_override = tire
+			wreck.add_child(wheel)
+	# Pequenas manchas de ferrugem no capô e teto.
+	for stain_pos in [Vector3(-0.55, 1.12, -1.35), Vector3(0.48, 1.59, 0.15), Vector3(0.62, 0.96, 1.75)]:
+		var stain := _box(wreck, Vector3(0.48, 0.035, 0.38), stain_pos, dark_rust)
+		stain.rotation.y = 0.3
+
+
+func _build_rubble_pile(parent: Node3D, pos: Vector3, variant: int) -> void:
+	var pile := Node3D.new()
+	pile.position = pos
+	pile.rotation.y = float(variant) * 0.9
+	parent.add_child(pile)
+	var concrete_debris := _mat(Color(0.34, 0.33, 0.29), 1.0)
+	var brick_debris := _mat(Color(0.31, 0.20, 0.15), 1.0)
+	var pieces: Array[Vector3] = [
+		Vector3(-4.0, 0.5, -2.0), Vector3(-1.8, 0.65, 1.0),
+		Vector3(1.5, 0.45, -1.5), Vector3(3.6, 0.35, 1.8),
+		Vector3(0.0, 1.0, 0.0), Vector3(4.5, 0.25, -2.8)
+	]
+	for i in range(pieces.size()):
+		var size := Vector3(2.2 + float(i % 3), 0.7 + float(i % 2) * 0.55, 1.5 + float((i + 1) % 3) * 0.5)
+		var piece := _box(pile, size, pieces[i], brick_debris if i % 2 == 0 else concrete_debris)
+		piece.rotation = Vector3(0.08 * float(i), 0.21 * float(i), 0.13 * float(i))
+
+
+func _build_overgrowth_patch(parent: Node3D, pos: Vector3) -> void:
+	var patch := Node3D.new()
+	patch.position = pos
+	parent.add_child(patch)
+	var weed_material := _mat(Color(0.16, 0.24, 0.12), 1.0)
+	var dry_material := _mat(Color(0.34, 0.29, 0.18), 1.0)
+	for i in range(5):
+		var weed := MeshInstance3D.new()
+		var weed_mesh := SphereMesh.new()
+		weed_mesh.radius = 1.0
+		weed_mesh.height = 2.0
+		weed.mesh = weed_mesh
+		weed.position = Vector3(float(i - 2) * 2.1, 0.8 + float(i % 2) * 0.25, float((i * 3) % 4) - 1.5)
+		weed.scale = Vector3(1.2, 0.9 + float(i % 3) * 0.35, 1.1)
+		weed.material_override = dry_material if i == 2 else weed_material
+		patch.add_child(weed)
