@@ -120,6 +120,8 @@ func _gui_input(event: InputEvent) -> void:
             elif not moved_pointer:
                 _mark_from_screen(event.position)
     elif event is InputEventMouseMotion and pointer_down:
+        if event.position.distance_to(drag_start) > 12.0:
+            moved_pointer = true
         _pan(event.position - last_pointer)
         last_pointer = event.position
     elif event is InputEventScreenTouch:
@@ -170,7 +172,7 @@ func _mark_from_screen(point: Vector2) -> void:
     var mark := {"name":mark_name,"x":world_point.x,"z":world_point.y}
     map_marks.append(mark)
     _save_marks()
-    if is_instance_valid(world):
+    if is_instance_valid(world) and world.has_method("set_navigation_target"):
         world.call("set_navigation_target",mark_name,Vector3(world_point.x,0,world_point.y))
     queue_redraw()
 
@@ -179,8 +181,15 @@ func _load_marks() -> void:
     if config.load(MARKS_PATH) != OK:
         return
     var stored: Variant = config.get_value("map","marks",[])
+    map_marks.clear()
     if stored is Array:
-        map_marks = stored
+        for entry in stored:
+            if entry is Dictionary and entry.has("x") and entry.has("z"):
+                map_marks.append({
+                    "name": str(entry.get("name", "Ponto marcado")),
+                    "x": float(entry.get("x", 0.0)),
+                    "z": float(entry.get("z", 0.0))
+                })
 
 func _save_marks() -> void:
     var config := ConfigFile.new()
