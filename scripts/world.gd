@@ -2182,13 +2182,9 @@ func _make_vehicle_dealerships() -> void:
     _spawn_vehicle_display("res://assets/3d/vehicles/sedan_medio.glb", Vector3(82, 0.32, 134))
     _spawn_vehicle_display("res://assets/3d/vehicles/suv_luxo.glb", Vector3(92, 0.32, 134))
 
-    # Loja de motos e mobilidade: motos, bicicletas e equipamentos sobre suportes.
+    # Loja de motos: exposição exclusiva de motocicletas.
     _city_asset("res://assets/3d/city_kit/comercial/loja_simples.glb", Vector3(82, 0, 190), 6.0, Vector3(30, 20, 24), -1.0)
     _box(self, Vector3(82, 0.07, 190), Vector3(30, 0.14, 26), Color(0.30, 0.31, 0.32))
-    _label(self, Vector3(82, 6.0, 176), "MOTOS E MOBILIDADE", 28, Color(0.95, 0.84, 0.58))
+    _label(self, Vector3(82, 6.0, 176), "LOJA DE MOTOS", 28, Color(0.95, 0.84, 0.58))
     _spawn_vehicle_display("res://assets/3d/vehicles/moto_esportiva.glb", Vector3(72, 0.15, 193))
     _spawn_vehicle_display("res://assets/3d/vehicles/moto_urbana.glb", Vector3(82, 0.15, 193))
-    _spawn_vehicle_display("res://assets/3d/vehicles/bicicleta.glb", Vector3(92, 0.15, 193))
-    _spawn_vehicle_display("res://assets/3d/vehicles/patinete_eletrico.glb", Vector3(72, 0.15, 202))
-    _spawn_vehicle_display("res://assets/3d/vehicles/skateboard.glb", Vector3(82, 0.15, 202))
-    _spawn_vehicle_display("res://assets/3d/vehicles/patins.glb", Vector3(92, 0.15, 202))
