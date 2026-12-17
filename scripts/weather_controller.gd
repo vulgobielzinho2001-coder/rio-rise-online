@@ -21,6 +21,11 @@ var lightning_bolt_timer := 0.0
 var lightning_segment_material: StandardMaterial3D
 var lightning_segment_nodes: Array[MeshInstance3D] = []
 var thunder_player: AudioStreamPlayer3D
+var rain_audio: AudioStreamPlayer3D
+var tornado_wind_audio: AudioStreamPlayer3D
+var hurricane_wind_audio: AudioStreamPlayer3D
+var lightning_crack_audio: AudioStreamPlayer3D
+var thunder_delay := -1.0
 var rng := RandomNumberGenerator.new()
 
 var world_environment: WorldEnvironment
@@ -57,6 +62,7 @@ func _ready() -> void:
 	_build_sky_objects()
 	_build_rain()
 	_build_hail()
+	_build_weather_audio()
 	_build_lightning()
 	_update_weather_parameters()
 	last_applied_weather_state = weather_state
@@ -77,6 +83,7 @@ func _process(delta: float) -> void:
 	_update_weather_followers()
 	_update_lightning(delta)
 	_update_weather_effects(delta)
+	_update_weather_audio(delta)
 
 
 func _build_weather_textures() -> void:
@@ -542,6 +549,145 @@ func _update_weather_followers() -> void:
 
 
 
+
+func _build_weather_audio() -> void:
+	# Camadas sonoras separadas para cada fenômeno. Os loops são leves e gerados uma única vez.
+	rain_audio = AudioStreamPlayer3D.new()
+	rain_audio.name = "RainAmbience"
+	rain_audio.max_distance = 1100.0
+	rain_audio.unit_size = 90.0
+	rain_audio.volume_db = -80.0
+	rain_audio.stream = _make_weather_loop("rain")
+	add_child(rain_audio)
+
+	tornado_wind_audio = AudioStreamPlayer3D.new()
+	tornado_wind_audio.name = "TornadoHowlingWind"
+	tornado_wind_audio.max_distance = 1500.0
+	tornado_wind_audio.unit_size = 150.0
+	tornado_wind_audio.volume_db = -80.0
+	tornado_wind_audio.stream = _make_weather_loop("tornado")
+	add_child(tornado_wind_audio)
+
+	hurricane_wind_audio = AudioStreamPlayer3D.new()
+	hurricane_wind_audio.name = "HurricaneGaleWind"
+	hurricane_wind_audio.max_distance = 1800.0
+	hurricane_wind_audio.unit_size = 180.0
+	hurricane_wind_audio.volume_db = -80.0
+	hurricane_wind_audio.stream = _make_weather_loop("hurricane")
+	add_child(hurricane_wind_audio)
+
+	lightning_crack_audio = AudioStreamPlayer3D.new()
+	lightning_crack_audio.name = "LightningElectricalCrack"
+	lightning_crack_audio.max_distance = 1800.0
+	lightning_crack_audio.unit_size = 120.0
+	lightning_crack_audio.volume_db = -5.0
+	lightning_crack_audio.stream = _make_lightning_crack_stream()
+	add_child(lightning_crack_audio)
+
+
+func _make_weather_loop(kind: String) -> AudioStreamWAV:
+	# Ruído filtrado em camadas, gotas/transientes e rajadas moduladas para evitar um chiado constante.
+	var sample_rate := 16000
+	var seconds := 8
+	var sample_count := sample_rate * seconds
+	var data := PackedByteArray()
+	data.resize(sample_count * 2)
+	var audio_rng := RandomNumberGenerator.new()
+	audio_rng.randomize()
+	var low := 0.0
+	var mid := 0.0
+	var high := 0.0
+	var phase := 0.0
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var white := audio_rng.randf_range(-1.0, 1.0)
+		low = lerpf(low, white, 0.012 if kind != "rain" else 0.035)
+		mid = lerpf(mid, white, 0.11)
+		high = lerpf(high, white, 0.42)
+		var sample_value := 0.0
+		if kind == "rain":
+			var patter := mid * 0.50 + high * 0.22 + low * 0.20
+			# Pequenas gotas irregulares dão textura à chuva sem estalos repetidos em padrão.
+			if audio_rng.randf() > 0.997:
+				patter += audio_rng.randf_range(0.18, 0.62)
+			sample_value = patter * (0.90 + 0.08 * sin(t * TAU_VALUE * 0.17))
+		elif kind == "tornado":
+			phase += TAU_VALUE * (0.22 + 0.10 * sin(t * TAU_VALUE * 0.13)) / float(sample_rate)
+			var howl := sin(phase) * 0.20 + sin(phase * 1.51 + 0.7) * 0.09
+			var gust := 0.58 + 0.26 * sin(t * TAU_VALUE * 0.31) + 0.12 * sin(t * TAU_VALUE * 0.73)
+			sample_value = (low * 0.78 + mid * 0.20 + howl) * gust
+		else:
+			var gust := 0.62 + 0.22 * sin(t * TAU_VALUE * 0.12) + 0.16 * sin(t * TAU_VALUE * 0.27 + 1.4)
+			var deep_gale := sin(t * TAU_VALUE * 38.0) * 0.07 + sin(t * TAU_VALUE * 53.0) * 0.04
+			sample_value = (low * 0.88 + mid * 0.24 + deep_gale) * gust
+		var pcm := int(clampf(sample_value * 12500.0, -32768.0, 32767.0))
+		data.encode_s16(i * 2, pcm)
+	var stream := AudioStreamWAV.new()
+	stream.data = data
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = sample_count
+	return stream
+
+
+func _make_lightning_crack_stream() -> AudioStreamWAV:
+	# Estalo agudo e muito curto do raio; o trovão grave vem depois, separado.
+	var sample_rate := 22050
+	var sample_count := int(sample_rate * 0.42)
+	var data := PackedByteArray()
+	data.resize(sample_count * 2)
+	var audio_rng := RandomNumberGenerator.new()
+	audio_rng.randomize()
+	var low := 0.0
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		low = lerpf(low, audio_rng.randf_range(-1.0, 1.0), 0.48)
+		var crack := audio_rng.randf_range(-1.0, 1.0) * exp(-t * 22.0)
+		var snap := sin(t * TAU_VALUE * (1750.0 - 900.0 * t)) * exp(-t * 18.0)
+		var pcm := int(clampf((crack * 0.48 + snap * 0.36 + low * 0.16) * 19000.0, -32768.0, 32767.0))
+		data.encode_s16(i * 2, pcm)
+	var stream := AudioStreamWAV.new()
+	stream.data = data
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	return stream
+
+
+func _update_weather_audio(delta: float) -> void:
+	var rain_active := weather_state == WeatherState.RAIN or weather_state == WeatherState.STORM or weather_state == WeatherState.HAIL or weather_state == WeatherState.HURRICANE or weather_state == WeatherState.TORNADO
+	var tornado_active := weather_state == WeatherState.TORNADO
+	var hurricane_active := weather_state == WeatherState.HURRICANE
+	rain_audio.global_position = _focus_position()
+	tornado_wind_audio.global_position = _focus_position()
+	hurricane_wind_audio.global_position = _focus_position()
+	_set_loop_audio(rain_audio, rain_active, -15.0 if weather_state == WeatherState.RAIN else -11.0 if rain_active else -80.0)
+	_set_loop_audio(tornado_wind_audio, tornado_active, -7.0)
+	_set_loop_audio(hurricane_wind_audio, hurricane_active, -8.0)
+	if thunder_delay >= 0.0:
+		thunder_delay -= delta
+		if thunder_delay <= 0.0:
+			thunder_delay = -1.0
+			if thunder_player != null:
+				thunder_player.global_position = _focus_position()
+				thunder_player.play()
+
+
+func _set_loop_audio(player: AudioStreamPlayer3D, active: bool, target_db: float) -> void:
+	if player == null:
+		return
+	if active:
+		if not player.playing:
+			player.play()
+		player.volume_db = target_db
+	else:
+		if player.playing:
+			player.stop()
+		player.volume_db = -80.0
+
 func _build_lightning() -> void:
 	# Raio procedural em zigue-zague com ramificações; sem textura ou modelo externo.
 	var bolt_mesh := ImmediateMesh.new()
@@ -644,9 +790,11 @@ func _show_lightning_bolt() -> void:
 	mesh.surface_end()
 	lightning_bolt.visible = true
 	lightning_bolt_timer = 0.42
-	if thunder_player != null:
-		thunder_player.global_position = finish
-		thunder_player.play()
+	thunder_delay = rng.randf_range(0.55, 1.35)
+	if lightning_crack_audio != null:
+		lightning_crack_audio.global_position = finish
+		lightning_crack_audio.play()
+	# O trovão chega depois do clarão, simulando a propagação do som.
 
 func _update_lightning(delta: float) -> void:
 	lightning_timer -= delta
