@@ -767,7 +767,15 @@ func _building(pos: Vector3, size: Vector3, color: Color, front_sign: float) -> 
     var body := StaticBody3D.new()
     body.position = pos
     add_child(body)
-    _box(body, Vector3.ZERO, size, color)
+    var wall_mesh := _box(body, Vector3.ZERO, size, color)
+    var facade_texture := load("res://assets/3d/buildings/Textures/plaster-color.jpg") as Texture2D
+    if facade_texture != null:
+        var facade_material := StandardMaterial3D.new()
+        facade_material.albedo_texture = facade_texture
+        facade_material.albedo_color = color
+        facade_material.roughness = 0.92
+        facade_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+        wall_mesh.material_override = facade_material
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = size
