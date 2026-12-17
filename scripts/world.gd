@@ -1460,3 +1460,5 @@ func _make_model_matte(root: Node) -> void:
 # Revalidate Android export after setting the debug keystore in the export preset.
 
 # Rebuild Android after correcting export preset keystore values.
+
+# Rebuild after mobile flight, camera, touch HUD, and Android export fixes.
