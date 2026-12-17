@@ -1090,6 +1090,9 @@ func toggle_garage(player: CharacterBody3D) -> void:
         RPState.notification.emit("Carro guardado na garagem. Use GARAGEM novamente para retirar.")
 
 func toggle_car(player: CharacterBody3D) -> void:
+    if player.flight_mode:
+        RPState.notification.emit("Desative o voo antes de entrar no carro.")
+        return
     if RPState.garage_car_stored:
         RPState.notification.emit("Seu carro está guardado. Vá até a garagem para retirá-lo.")
         return
