@@ -15,3 +15,5 @@ Modelos adicionados:
 
 Compatibilidade declarada pelo projeto de origem: Godot 4, GLB/glTF 2.0.
 Os modelos são low-poly e sem texturas externas, adequados a orçamento de memória móvel.
+
+Integração visual: as peças modulares de rua e calçada são aplicadas nos centros das cinco cidades; os modelos de uso misto e casa de encosta substituem edifícios genéricos em quadras selecionadas de cada cidade.
