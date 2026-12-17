@@ -70,7 +70,10 @@ func _update_character_animation() -> void:
     var horizontal_speed := Vector2(velocity.x, velocity.z).length()
     var next_animation := "idle"
     if is_on_floor() and horizontal_speed > 0.35:
-        next_animation = "sprint" if (Input.is_action_pressed("ui_accept") or touch_run) else "walk"
+        if Input.is_action_pressed("ui_accept") or touch_run:
+            next_animation = "run" if character_animation_player.has_animation("run") else "walk"
+        else:
+            next_animation = "walk"
     if next_animation == current_character_animation:
         return
     if character_animation_player.has_animation(next_animation):
