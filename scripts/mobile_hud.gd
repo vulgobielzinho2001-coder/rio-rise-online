@@ -351,10 +351,16 @@ func _on_joystick_input(event: InputEvent) -> void:
 
 func _set_joystick(local_position: Vector2) -> void:
     var delta := local_position - Vector2(80, 80)
+    var raw_strength := minf(delta.length() / joystick_radius, 1.0)
+    var deadzone := 0.12
+    var adjusted_strength := 0.0
+    if raw_strength > deadzone:
+        adjusted_strength = (raw_strength - deadzone) / (1.0 - deadzone)
+    var direction := delta.normalized() * adjusted_strength if delta.length_squared() > 0.001 else Vector2.ZERO
     if is_instance_valid(player):
-        player.touch_direction = Vector2(delta.x, delta.y).limit_length(joystick_radius) / joystick_radius
+        player.touch_direction = direction
     if is_instance_valid(joystick_control):
-        joystick_control.set("direction", player.touch_direction if is_instance_valid(player) else Vector2.ZERO)
+        joystick_control.set("direction", direction)
         joystick_control.queue_redraw()
 
 func _start_run() -> void:
