@@ -350,9 +350,9 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
         "talk":
             button.pressed.connect(_talk_to_pedestrian)
         "job":
+            button.pressed.connect(_start_pedestrian_job)
         "character":
             button.pressed.connect(_toggle_character_panel)
-            button.pressed.connect(_start_pedestrian_job)
 
 func _build_shop(root: Control) -> void:
     shop_panel = PanelContainer.new()
