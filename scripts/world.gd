@@ -1594,7 +1594,6 @@ func _make_building_model_materials(root: Node) -> void:
                         material_copy = source_standard.duplicate() as StandardMaterial3D
                     material_copy.roughness = 1.0
                     material_copy.metallic = 0.0
-                    material_copy.specular = 0.04
                     material_copy.emission_enabled = false
                     material_copy.emission = Color.BLACK
                     material_copy.clearcoat = 0.0
