@@ -50,6 +50,37 @@ fetch_with_fallback() {
   return 0
 }
 
+
+fetch_sky_panorama() {
+  local asset_id="$1"
+  local target="$2"
+  local archive="$tmp/${asset_id}.zip"
+  local unpack="$tmp/${asset_id}"
+  echo "Trying CC0 sky panorama: $asset_id"
+  if ! curl -fsSL --connect-timeout 10 --max-time 45 --retry 1 --retry-all-errors --retry-delay 2 "https://ambientcg.com/get?file=${asset_id}_1K.zip" -o "$archive"; then
+    echo "Sky panorama unavailable: $asset_id"
+    return 1
+  fi
+  mkdir -p "$unpack"
+  if ! unzip -oq "$archive" -d "$unpack"; then
+    echo "Invalid sky panorama archive: $asset_id"
+    return 1
+  fi
+  local panorama
+  panorama="$(find "$unpack" -type f \( -iname '*.exr' -o -iname '*.hdr' \) | head -n 1 || true)"
+  if [[ -z "$panorama" ]]; then
+    echo "No HDR panorama found in $asset_id"
+    return 1
+  fi
+  cp "$panorama" "assets/materials/${target}"
+  echo "Selected $asset_id for ${target}"
+  return 0
+}
+
+# 1K panoramas keep photographic clouds detailed without the memory cost of 4K+.
+fetch_sky_panorama DaySkyHDRI069A sky_clear.exr || rm -f assets/materials/sky_clear.exr
+fetch_sky_panorama DaySkyHDRI068A sky_cloudy.exr || rm -f assets/materials/sky_cloudy.exr
+
 fetch_with_fallback asphalt Asphalt016 Asphalt003 Asphalt022
 fetch_with_fallback concrete Concrete034 Concrete006
 fetch_with_fallback grass Grass001 Grass003
@@ -64,7 +95,7 @@ fetch_with_fallback bark Bark001 Bark002
 
 cat > assets/materials/ASSET_CREDITS.txt <<'EOF'
 Visual materials downloaded during CI for Nova Cidade RP.
-Eight ambientCG materials are selected under CC0 1.0:
+AmbientCG materials and 1K sky panoramas are selected under CC0 1.0:
 - Asphalt016: road surface (rough, non-metallic street finish)
 - Concrete034: sidewalks and concrete structures
 - Grass001: grass and terrain
@@ -73,6 +104,8 @@ Eight ambientCG materials are selected under CC0 1.0:
 - Concrete012 / Concrete035 / Concrete040 / Concrete021: varied weathered favela plaster
 - Bricks039 / Bricks061: exposed masonry on house facades
 - CorrugatedSteel009 / CorrugatedSteel007B / CorrugatedSteel006B: dark and painted corrugated metal roofs
+- DaySkyHDRI069A: clear daytime sky panorama with natural clouds (1K)
+- DaySkyHDRI068A: overcast/rain/storm sky panorama (1K)
 Source: https://ambientcg.com
 License: https://docs.ambientcg.com/knowledge-base/license/
 EOF
