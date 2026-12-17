@@ -938,11 +938,12 @@ func _city_asset(scene_path: String, pos: Vector3, model_scale: float, collision
         model.rotation.y = PI
     building.add_child(model)
     _fit_building_model(model, collision_size, model_scale)
+    var actual_collision_size := _building_collision_dimensions(model, collision_size, model_scale)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
-    shape.size = collision_size
+    shape.size = actual_collision_size
     collision.shape = shape
-    collision.position.y = collision_size.y * 0.5
+    collision.position.y = actual_collision_size.y * 0.5
     building.add_child(collision)
 
 func _get_model_visual_bounds(model: Node3D) -> AABB:
@@ -1592,11 +1593,12 @@ func _make_residential_home(pos: Vector3, wall_color: Color, variant: int) -> vo
             var house_size := Vector3(14.0, 8.0, 12.0)
             _fit_building_model(imported_house, house_size, 2.5)
             imported_house.position.y += 0.04
+            var actual_house_collision_size := _building_collision_dimensions(imported_house, house_size, 2.5)
             var imported_collision := CollisionShape3D.new()
             var imported_shape := BoxShape3D.new()
-            imported_shape.size = house_size
+            imported_shape.size = actual_house_collision_size
             imported_collision.shape = imported_shape
-            imported_collision.position = Vector3(0, house_size.y * 0.5, 0)
+            imported_collision.position = Vector3(0, actual_house_collision_size.y * 0.5, 0)
             home.add_child(imported_collision)
             _label(home, Vector3(0, 8.8, -6.0), "RESIDÊNCIA " + str(variant + 1), 16, Color(1, 0.93, 0.78))
             return
