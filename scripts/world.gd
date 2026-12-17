@@ -49,6 +49,9 @@ func _ready() -> void:
     _make_crosswalks()
     _make_traffic_lights()
     _make_player_parking_spots()
+    # Ativa trânsito e veículos estacionados; quantidade limitada para manter FPS no Android.
+    _make_traffic()
+    _make_street_parking()
     _make_residential_homes()
     _make_shop_interior()
     _make_house_interior()
@@ -354,7 +357,8 @@ func _make_traffic() -> void:
         Color(0.18, 0.18, 0.20), Color(0.48, 0.22, 0.56),
         Color(0.16, 0.52, 0.62), Color(0.62, 0.24, 0.18)
     ]
-    for index in range(routes.size()):
+    # Cinco veículos ativos mantêm a cidade viva sem sobrecarregar celulares modestos.
+    for index in range(mini(5, routes.size())):
         _create_traffic_vehicle(routes[index], colors[index], 5.0 + float(index % 3) * 1.1, index)
 
 func _create_traffic_vehicle(route: Array, paint: Color, speed: float, index: int) -> void:
@@ -409,10 +413,10 @@ func _update_traffic(delta: float) -> void:
 func _make_street_parking() -> void:
     # Vagas paralelas nas avenidas, fora das faixas principais de circulação.
     var parking_rows: Array = [
-        {"z": -5.0, "xs": [-48.0, -36.0, 36.0, 48.0]},
-        {"z": 43.0, "xs": [-48.0, -36.0, 36.0, 48.0]},
-        {"z": 146.0, "xs": [-52.0, -40.0, -28.0, 28.0, 40.0, 52.0]},
-        {"z": 156.0, "xs": [-52.0, -40.0, -28.0, 28.0, 40.0, 52.0]}
+        {"z": -5.0, "xs": [-48.0, 48.0]},
+        {"z": 43.0, "xs": [-48.0, 48.0]},
+        {"z": 146.0, "xs": [-40.0, 40.0]},
+        {"z": 156.0, "xs": [-40.0, 40.0]}
     ]
     var paints: Array[Color] = [
         Color(0.68, 0.16, 0.12), Color(0.12, 0.30, 0.66),
