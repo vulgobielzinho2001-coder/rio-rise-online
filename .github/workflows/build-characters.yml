@@ -35,6 +35,18 @@ jobs:
         run: |
           npx -y "ara3d@$ARA3D_VERSION" export --params characters/rio_male_base.json --formats glb --animations idle,walk,run --detail medium --out build/characters
           npx -y "ara3d@$ARA3D_VERSION" export --params characters/rio_female_base.json --formats glb --animations idle,walk,run --detail medium --out build/characters
+      - name: Install generated characters in game project
+        run: |
+          mkdir -p assets/3d/characters
+          cp build/characters/Rio_Rise_Male_Base.glb assets/3d/characters/rio-male-base.glb
+          cp build/characters/Rio_Rise_Female_Base.glb assets/3d/characters/rio-female-base.glb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/3d/characters/rio-male-base.glb assets/3d/characters/rio-female-base.glb
+          if ! git diff --cached --quiet; then
+            git commit -m "Install realistic male and female base characters"
+            git push
+          fi
       - name: Upload generated characters
         uses: actions/upload-artifact@v4
         with:
