@@ -25,8 +25,30 @@ const PLACEMENT_POINTS: Dictionary = {
 const POINTS_PER_ELIMINATION: int = 2
 const SURVIVAL_BONUS_INTERVAL_SECONDS: int = 300
 const MAX_SURVIVAL_BONUS: int = 10
+const SAVE_PATH := "user://vayron_battle_royale_profiles.cfg"
 
 var profiles: Dictionary = {}
+
+
+func _ready() -> void:
+\t_load_profiles()
+
+
+func _load_profiles() -> void:
+\tvar config := ConfigFile.new()
+\tif config.load(SAVE_PATH) != OK:
+\t\treturn
+\tvar saved_profiles: Variant = config.get_value("profiles", "data", {})
+\tif saved_profiles is Dictionary:
+\t\tprofiles = saved_profiles.duplicate(true)
+
+
+func _save_profiles() -> void:
+\tvar config := ConfigFile.new()
+\tconfig.set_value("profiles", "data", profiles)
+\tvar error := config.save(SAVE_PATH)
+\tif error != OK:
+\t\tpush_warning("Nao foi possivel salvar a progressao Battle Royale: %s" % error_string(error))
 
 
 func register_player(player_id: String) -> void:
