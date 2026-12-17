@@ -65,9 +65,6 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
-      - name: Download selected CC0 environment materials
-        run: bash scripts/prepare_visual_assets.sh
-
       - name: Import Godot project
         run: godot --headless --editor --path . --quit
 
