@@ -32,6 +32,8 @@ var rain_process: ParticleProcessMaterial
 var hail_particles: GPUParticles3D
 var hail_process: ParticleProcessMaterial
 var tornado: MeshInstance3D
+var hurricane_vortex: Node3D
+var hurricane_rings: Array[MeshInstance3D] = []
 var weather_noise_texture: ImageTexture
 var rain_streak_texture: ImageTexture
 var hail_speckle_texture: ImageTexture
@@ -159,6 +161,8 @@ func _build_sky_objects() -> void:
 
 	cloud_material = StandardMaterial3D.new()
 	cloud_material.albedo_color = Color(0.86, 0.89, 0.94, 0.48)
+	cloud_material.albedo_texture = weather_noise_texture
+	cloud_material.roughness = 1.0
 	cloud_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cloud_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for i in range(7):
@@ -189,6 +193,31 @@ func _build_sky_objects() -> void:
 	tornado.material_override = funnel_material
 	tornado.visible = false
 	add_child(tornado)
+
+	# Faixas de nuvens em rotação dão volume visual ao furacão sem usar vídeos/texturas pesadas.
+	hurricane_vortex = Node3D.new()
+	hurricane_vortex.visible = false
+	add_child(hurricane_vortex)
+	for i in range(3):
+		var ring_mesh := TorusMesh.new()
+		ring_mesh.inner_radius = 10.0
+		ring_mesh.outer_radius = 13.0
+		ring_mesh.rings = 28
+		ring_mesh.ring_segments = 8
+		var ring := MeshInstance3D.new()
+		ring.mesh = ring_mesh
+		ring.rotation_degrees.x = 90.0
+		ring.position.y = float(i) * 7.0
+		ring.scale = Vector3(2.0 + float(i) * 1.25, 1.0, 2.0 + float(i) * 1.25)
+		var ring_material := StandardMaterial3D.new()
+		ring_material.albedo_color = Color(0.42, 0.46, 0.52, 0.30)
+		ring_material.albedo_texture = weather_noise_texture
+		ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ring_material.roughness = 1.0
+		ring.material_override = ring_material
+		hurricane_vortex.add_child(ring)
+		hurricane_rings.append(ring)
 
 func _build_rain() -> void:
 	rain_process = ParticleProcessMaterial.new()
@@ -389,6 +418,8 @@ func _update_weather_parameters() -> void:
 	rain_process.initial_velocity_min = 18.0 + rain_amount * 12.0
 	rain_process.initial_velocity_max = 24.0 + rain_amount * 15.0
 	tornado.visible = weather_state == WeatherState.TORNADO
+	hurricane_vortex.visible = weather_state == WeatherState.HURRICANE
+	hurricane_vortex.global_position = focus + Vector3(0.0, 7.0, 0.0)
 	rain.global_position = focus + Vector3(0.0, 24.0, 0.0)
 	if tornado.visible:
 		tornado.global_position = focus + Vector3(65.0, 52.0, 45.0)
@@ -424,6 +455,10 @@ func _update_weather_effects(delta: float) -> void:
 		wind_direction = Vector3(cos(elapsed * 0.24), 0.0, sin(elapsed * 0.24)).normalized()
 	if tornado.visible:
 		tornado.rotation.y += delta * 0.7
+	if hurricane_vortex.visible:
+		hurricane_vortex.rotation.y += delta * 0.32
+		for i in range(hurricane_rings.size()):
+			hurricane_rings[i].rotation.y += delta * (0.45 if i % 2 == 0 else -0.35)
 	_apply_disaster_forces(delta)
 
 func _focus_position() -> Vector3:
