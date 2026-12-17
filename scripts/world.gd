@@ -11,6 +11,7 @@ var _grass_material_cache: StandardMaterial3D
 var _dirt_material_cache: StandardMaterial3D
 var _asphalt_material_cache: StandardMaterial3D
 var _highway_material_cache: StandardMaterial3D
+var _facade_material_cache: StandardMaterial3D
 
 
 var game_minutes := 480.0
@@ -146,6 +147,14 @@ func _make_highway_material() -> StandardMaterial3D:
     if _highway_material_cache == null:
         _highway_material_cache = _load_pbr_material("Road015A", Vector3(220.0, 2.0, 1.0), Color(0.10, 0.11, 0.12))
     return _highway_material_cache
+
+func _make_facade_material() -> StandardMaterial3D:
+    if _facade_material_cache == null:
+        _facade_material_cache = _load_pbr_material("Plaster001", Vector3(0.12, 0.12, 0.12), Color(0.88, 0.86, 0.81))
+        _facade_material_cache.uv1_triplanar = true
+        _facade_material_cache.uv1_triplanar_sharpness = 0.5
+        _facade_material_cache.roughness = 0.94
+    return _facade_material_cache
 
 func _make_sidewalk_material() -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
@@ -876,7 +885,8 @@ func _building(pos: Vector3, size: Vector3, color: Color, front_sign: float) -> 
     var body := StaticBody3D.new()
     body.position = pos
     add_child(body)
-    _box(body, Vector3.ZERO, size, color)
+    var facade := _box(body, Vector3.ZERO, size, color)
+    facade.material_override = _make_facade_material()
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = size
@@ -1793,7 +1803,8 @@ func _regional_building(parent: Node3D, pos: Vector3, size: Vector3, color: Colo
     var body := StaticBody3D.new()
     body.position = pos + Vector3(0, size.y * 0.5, 0)
     parent.add_child(body)
-    _box(body, Vector3.ZERO, size, color)
+    var facade := _box(body, Vector3.ZERO, size, color)
+    facade.material_override = _make_facade_material()
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = size
