@@ -77,6 +77,7 @@ fetch_sky_panorama() {
   return 0
 }
 
+# Grass003 is intentionally selected for a softer, natural terrain finish.
 # 1K panoramas keep photographic clouds detailed without the memory cost of 4K+.
 fetch_sky_panorama DaySkyHDRI069A sky_clear.exr || rm -f assets/materials/sky_clear.exr
 fetch_sky_panorama DaySkyHDRI068A sky_cloudy.exr || rm -f assets/materials/sky_cloudy.exr
