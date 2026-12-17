@@ -407,7 +407,7 @@ func _build_vehicle_shop(root: Control) -> void:
     layout.add_child(heading)
     _add_product_button(layout, "Carro popular — R$ 18.000", "carro_popular")
     _add_product_button(layout, "Sedã médio — R$ 32.000", "sedan_medio")
-    _add_product_button(layout, "SUV de luxo — R$ 68.000", "suv_luxo")
+    _add_product_button(layout, "SUV de luxo — R$ 68.000", "suv_luxo")\n    _add_product_button(layout, "Sedã de luxo — R$ 95.000", "sedan_luxo")
     var close_button := Button.new()
     close_button.text = "FECHAR"
     close_button.pressed.connect(func(): vehicle_shop_panel.visible = false)
