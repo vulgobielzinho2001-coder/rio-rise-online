@@ -162,8 +162,9 @@ func _build_ui() -> void:
     _add_action_button(root, "ENTRAR / SAIR", Vector2(-250, -205), "enter")
     _add_action_button(root, "CARRO", Vector2(-250, -280), "car")
     _add_action_button(root, "DRONE", Vector2(-250, -355), "drone")
-    _add_action_button(root, "SUBIR", Vector2(-105, -280), "drone_up")
-    _add_action_button(root, "DESCER", Vector2(-105, -355), "drone_down")
+    _add_action_button(root, "VOAR", Vector2(-105, -280), "fly")
+    _add_action_button(root, "SUBIR", Vector2(-105, -355), "vertical_up")
+    _add_action_button(root, "DESCER", Vector2(-105, -430), "vertical_down")
     _add_action_button(root, "MISSÃO / CANCELAR", Vector2(-105, -430), "mission")
     _add_action_button(root, "BANCO", Vector2(-250, -430), "bank")
     _add_action_button(root, "CELULAR", Vector2(-250, -505), "phone")
@@ -194,15 +195,15 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
     button.text = short_caption
     # Grade compacta de 4 colunas: mantém todos os comandos visíveis em telas
     # Android baixas, sem empilhar os últimos botões para fora do viewport.
-    button.custom_minimum_size = Vector2(82, 42)
-    button.size = Vector2(82, 42)
+    button.custom_minimum_size = Vector2(88, 46)
+    button.size = Vector2(88, 46)
     button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
     button.focus_mode = Control.FOCUS_NONE
     button.mouse_filter = Control.MOUSE_FILTER_STOP
     button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
     var grid_column := action_button_index % 4
     var grid_row := int(action_button_index / 4)
-    button.position = Vector2(-92.0 - float(grid_column) * 86.0, -50.0 - float(grid_row) * 46.0)
+    button.position = Vector2(-96.0 - float(grid_column) * 92.0, -52.0 - float(grid_row) * 50.0)
     action_button_index += 1
     button.add_theme_font_size_override("font_size", 10)
     button.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
@@ -240,12 +241,14 @@ func _add_action_button(root: Control, caption: String, offset: Vector2, action:
             button.pressed.connect(_toggle_car)
         "drone":
             button.pressed.connect(_toggle_drone)
-        "drone_up":
-            button.button_down.connect(func(): _set_drone_vertical(1.0))
-            button.button_up.connect(func(): _set_drone_vertical(0.0))
-        "drone_down":
-            button.button_down.connect(func(): _set_drone_vertical(-1.0))
-            button.button_up.connect(func(): _set_drone_vertical(0.0))
+        "fly":
+            button.pressed.connect(_toggle_flight)
+        "vertical_up":
+            button.button_down.connect(func(): _set_vertical_control(1.0))
+            button.button_up.connect(func(): _set_vertical_control(0.0))
+        "vertical_down":
+            button.button_down.connect(func(): _set_vertical_control(-1.0))
+            button.button_up.connect(func(): _set_vertical_control(0.0))
         "mission":
             button.pressed.connect(_start_mission)
         "bank":
@@ -319,7 +322,7 @@ func _input(event: InputEvent) -> void:
             joystick_active = false
             if is_instance_valid(player):
                 player.touch_direction = Vector2.ZERO
-                player.set_drone_vertical(0.0)
+                player.set_vertical_control(0.0)
     elif event is InputEventScreenDrag and event.index == joystick_touch:
         var drag_local: Vector2 = joystick_control.get_global_transform_with_canvas().affine_inverse() * event.position
         _set_joystick(drag_local)
@@ -429,9 +432,13 @@ func _toggle_drone() -> void:
     if is_instance_valid(player):
         player.toggle_drone()
 
-func _set_drone_vertical(value: float) -> void:
+func _set_vertical_control(value: float) -> void:
     if is_instance_valid(player):
-        player.set_drone_vertical(value)
+        player.set_vertical_control(value)
+
+func _toggle_flight() -> void:
+    if is_instance_valid(player):
+        player.toggle_flight()
 
 func _start_mission() -> void:
     if not is_instance_valid(world):
