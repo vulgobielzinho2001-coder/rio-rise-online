@@ -1790,19 +1790,32 @@ func _make_regional_world() -> void:
     _make_regional_highways(city_centers)
 
 func _expand_capital_district(center: Vector3) -> void:
-    # Capital com área urbana planejada de aproximadamente 14 km x 14 km.
-    var colors: Array[Color] = [
-        Color(0.50, 0.55, 0.60), Color(0.62, 0.58, 0.50),
-        Color(0.43, 0.50, 0.56), Color(0.68, 0.65, 0.58)
+    # Quadras da capital com modelos 3D variados, sem alterar ruas ou terreno.
+    var residential_assets: Array[String] = [
+        "res://assets/3d/city_kit/residencial/casa_media.glb",
+        "res://assets/3d/city_kit/residencial/casa_alto_padrao.glb",
+        "res://assets/3d/city_kit/residencial/casa_sobrado.glb",
+        "res://assets/3d/city_kit/residencial/casas_geminadas.glb",
+        "res://assets/3d/city_kit/residencial/predio_economico.glb",
+        "res://assets/3d/city_kit/residencial/predio_alto.glb"
+    ]
+    var commercial_assets: Array[String] = [
+        "res://assets/3d/city_kit/comercial/escritorio.glb",
+        "res://assets/3d/city_kit/comercial/galeria_salas.glb",
+        "res://assets/3d/city_kit/comercial/loja_simples.glb",
+        "res://assets/3d/city_kit/comercial/hotel.glb"
     ]
     for block_x in range(-4, 5):
         for block_z in range(-4, 5):
             if abs(block_x) < 2 and abs(block_z) < 2:
                 continue
             var p := center + Vector3(float(block_x) * 1500.0, 0, float(block_z) * 1500.0)
-            var floors: int = 5 + (absi(block_x * 3 + block_z * 5) % 8)
-            var height := float(floors) * 3.2
-            _regional_building(self, p, Vector3(132, height, 108), colors[abs(block_x + block_z) % colors.size()], floors)
+            var asset_path: String
+            if abs(block_x) <= 2 or abs(block_z) <= 2:
+                asset_path = commercial_assets[absi(block_x * 3 + block_z * 5) % commercial_assets.size()]
+            else:
+                asset_path = residential_assets[absi(block_x * 7 + block_z * 3) % residential_assets.size()]
+            _regional_asset(self, asset_path, p, 4.0, Vector3(132, 30, 108))
 
 func _make_capital_neighborhood_roads(center: Vector3) -> void:
     # A capital recebe uma malha de ruas locais entre os quarteirões de edifícios.
@@ -1919,15 +1932,33 @@ func _make_regional_city(center: Vector3, city_name: String, city_index: int) ->
                 _regional_building(city_root, district + Vector3(145, 0, 135), Vector3(100, tower_height, 88), colors[building_index % colors.size()], floors)
                 _regional_building(city_root, district + Vector3(-155, 0, -145), Vector3(92, tower_height * 0.82, 82), colors[(building_index + 1) % colors.size()], maxi(5, floors - 3))
             else:
-                # Mistura prédios reais do kit CC0 com a arquitetura procedural leve.
+                # Bairros externos usam casas, sobrados, lojas e prédios GLB do kit CC0.
+                var neighborhood_assets: Array[String] = [
+                    "res://assets/3d/city_kit/residencial/casa_media.glb",
+                    "res://assets/3d/city_kit/residencial/casa_sobrado.glb",
+                    "res://assets/3d/city_kit/residencial/casas_geminadas.glb",
+                    "res://assets/3d/city_kit/residencial/predio_economico.glb",
+                    "res://assets/3d/city_kit/residencial/predio_alto.glb",
+                    "res://assets/3d/city_kit/comercial/loja_simples.glb",
+                    "res://assets/3d/city_kit/comercial/galeria_salas.glb",
+                    "res://assets/3d/city_kit/comercial/escritorio.glb",
+                    "res://assets/3d/city_kit/industrial/oficina.glb"
+                ]
                 if district_x == -3 and district_z == 2:
                     _regional_asset(city_root, "res://assets/3d/city_kit/extra/predio_misto.glb", district, 4.0, Vector3(132, 34, 104))
                 elif district_x == 3 and district_z == -2:
                     _regional_asset(city_root, "res://assets/3d/city_kit/extra/casa_encosta.glb", district, 4.0, Vector3(68, 22, 58))
                 else:
-                    _regional_building(city_root, district + Vector3(0, 0, 0), Vector3(132, 22 + float((building_index % 4) * 3.5), 104), colors[building_index % colors.size()], 7 + building_index % 4)
+                    var selected_asset: String = neighborhood_assets[absi(district_x * 7 + district_z * 11 + city_index) % neighborhood_assets.size()]
+                    _regional_asset(city_root, selected_asset, district, 4.0, Vector3(132, 30, 104))
                 if (district_x + district_z + city_index) % 2 == 0:
-                    _regional_building(city_root, district + Vector3(205, 0, 165), Vector3(86, 15, 76), Color(0.62, 0.55, 0.46), 5)
+                    var secondary_assets: Array[String] = [
+                        "res://assets/3d/city_kit/residencial/casa_simples_precario.glb",
+                        "res://assets/3d/city_kit/comercial/loja_simples.glb",
+                        "res://assets/3d/city_kit/residencial/casas_geminadas.glb"
+                    ]
+                    var secondary_asset: String = secondary_assets[absi(district_x + district_z + city_index) % secondary_assets.size()]
+                    _regional_asset(city_root, secondary_asset, district + Vector3(205, 0, 165), 4.0, Vector3(86, 22, 76))
             building_index += 1
 
     _make_regional_neighborhood_roads(city_root, city_index)
@@ -1937,19 +1968,36 @@ func _make_regional_city(center: Vector3, city_name: String, city_index: int) ->
         "res://assets/3d/city_kit/publicos/hospital.glb",
         "res://assets/3d/city_kit/publicos/policia.glb",
         "res://assets/3d/city_kit/publicos/escola.glb",
-        "res://assets/3d/city_kit/publicos/bombeiros.glb"
+        "res://assets/3d/city_kit/publicos/bombeiros.glb",
+        "res://assets/3d/city_kit/publicos/biblioteca.glb",
+        "res://assets/3d/city_kit/publicos/prefeitura.glb",
+        "res://assets/3d/city_kit/publicos/posto_saude.glb"
     ]
     for i in range(public_assets.size()):
-        _regional_asset(city_root, public_assets[i], Vector3(-850.0 + float(i) * 560.0, 0, 1150.0), 4.0, Vector3(90, 42, 78))
+        _regional_asset(city_root, public_assets[i], Vector3(-1500.0 + float(i) * 500.0, 0, 1150.0), 4.0, Vector3(90, 42, 78))
 
     var commercial_assets: Array[String] = [
         "res://assets/3d/city_kit/comercial/banco.glb",
         "res://assets/3d/city_kit/comercial/mercado.glb",
         "res://assets/3d/city_kit/comercial/restaurante.glb",
-        "res://assets/3d/city_kit/comercial/loja_esquina.glb"
+        "res://assets/3d/city_kit/comercial/loja_esquina.glb",
+        "res://assets/3d/city_kit/comercial/escritorio.glb",
+        "res://assets/3d/city_kit/comercial/feira_livre.glb",
+        "res://assets/3d/city_kit/comercial/galeria_salas.glb",
+        "res://assets/3d/city_kit/comercial/hotel.glb",
+        "res://assets/3d/city_kit/comercial/loja_simples.glb",
+        "res://assets/3d/city_kit/comercial/posto_combustivel.glb"
     ]
     for i in range(commercial_assets.size()):
-        _regional_asset(city_root, commercial_assets[i], Vector3(-900.0 + float(i) * 580.0, 0, -1150.0), 4.5, Vector3(82, 38, 74))
+        _regional_asset(city_root, commercial_assets[i], Vector3(-2250.0 + float(i) * 500.0, 0, -1150.0), 4.5, Vector3(82, 38, 74))
+
+    var industrial_assets: Array[String] = [
+        "res://assets/3d/city_kit/industrial/fabrica.glb",
+        "res://assets/3d/city_kit/industrial/galpao.glb",
+        "res://assets/3d/city_kit/industrial/oficina.glb"
+    ]
+    for i in range(industrial_assets.size()):
+        _regional_asset(city_root, industrial_assets[i], Vector3(-700.0 + float(i) * 700.0, 0, 2300.0), 4.0, Vector3(120, 34, 100))
 
     var sign := Label3D.new()
     sign.name = "CityName"
