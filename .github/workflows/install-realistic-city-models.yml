@@ -26,10 +26,25 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/3d/buildings/suburban-house-a.glb assets/3d/city_kit/residencial assets/3d/city_kit/comercial
+          git add assets/3d/buildings/suburban-house-a.glb assets/3d/city_kit/residencial assets/3d/city_kit/comercial assets/3d/vehicles/hatchback_popular.glb assets/3d/vehicles/sedan_medio.glb assets/3d/vehicles/suv_luxo.glb assets/3d/vehicles/sedan_luxo.glb assets/3d/vehicles/moto_esportiva.glb assets/3d/vehicles/moto_urbana.glb
           if ! git diff --cached --quiet; then
             git commit -m "Install realistic CC0 houses, apartments and shops"
             git push origin HEAD:feature/70km-five-cities-neighborhoods
           else
             echo "The realistic models are already installed."
           fi
+
+      - name: Start Godot validation and Android build for installed vehicles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/validate-godot.yml/dispatches \
+            -d '{"ref":"feature/70km-five-cities-neighborhoods"}'
+          curl -fL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/android-apk.yml/dispatches \
+            -d '{"ref":"feature/70km-five-cities-neighborhoods"}'
