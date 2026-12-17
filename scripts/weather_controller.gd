@@ -204,7 +204,9 @@ func _build_hail() -> void:
 
 
 func _can_control_weather(actor: Node) -> bool:
-	return actor != null and (actor.is_in_group("server_admin") or actor.is_in_group("server_leader"))
+	# Permissão temporária para o personagem local de teste.
+	# Em multiplayer, a validação final deve ser feita pelo servidor.
+	return actor != null and (actor.is_in_group("weather_test_controller") or actor.is_in_group("server_admin") or actor.is_in_group("server_leader"))
 
 
 # API para o futuro painel administrativo. O servidor deve validar o cargo antes de chamar.
