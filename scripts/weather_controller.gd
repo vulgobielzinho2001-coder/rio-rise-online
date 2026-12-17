@@ -667,10 +667,9 @@ func _apply_disaster_forces(delta: float) -> void:
 			continue
 		var player := player_node as Node3D
 		var player_force := get_wind_force(player.global_position)
-		if player is CharacterBody3D:
-			var player_body := player as CharacterBody3D
-			player_body.velocity += player_force * delta
-		elif player is RigidBody3D:
+		# CharacterBody3D recebe o vento no próprio controlador de movimento
+		# para evitar aplicar a mesma força duas vezes por frame.
+		if player is RigidBody3D:
 			var player_rigid := player as RigidBody3D
 			player_rigid.apply_central_force(player_force * player_rigid.mass * 2.0)
 		var distance_to_storm := player.global_position.distance_to(_focus_position())
