@@ -5,7 +5,7 @@ signal close_requested
 var player: Node3D
 var world: Node
 var map_size := Vector2(176, 176)
-var world_half := 25000.0
+var world_half := 17500.0
 var full_map_mode := false
 var zoom := 1.0
 var center_world := Vector2.ZERO
@@ -36,31 +36,31 @@ func _draw() -> void:
     var map_center := center_world if full_map_mode else Vector2.ZERO
     if full_map_mode:
         # Grade cartográfica leve para orientação e escala.
-        for km in range(-25, 26, 5):
+        for km in range(-15, 16, 5):
             var gx := center.x + (float(km) * 1000.0 - map_center.x) * scale_factor
             var gy := center.y + (float(km) * 1000.0 - map_center.y) * scale_factor
             draw_line(Vector2(gx, 0), Vector2(gx, size.y), Color(0.24, 0.31, 0.32, 0.38), 1.0)
             draw_line(Vector2(0, gy), Vector2(size.x, gy), Color(0.24, 0.31, 0.32, 0.38), 1.0)
-        var city_centers := [Vector2(0,0), Vector2(10000,0), Vector2(-10000,0), Vector2(0,10000), Vector2(0,-10000)]
+        var city_centers := [Vector2(0,0), Vector2(10500,10500), Vector2(-10500,10500), Vector2(10500,-10500), Vector2(-10500,-10500)]
         var city_names := ["RIO RISE", "SANTA LUZIA", "VALE VERDE", "PORTO DOURADO", "SERRA AZUL"]
         for i in range(city_centers.size()):
             var c: Vector2 = city_centers[i]
             var p := _world_to_screen(c, center, scale_factor, map_center)
-            var city_radius := 3500.0 * scale_factor
+            var city_radius := 7000.0 * scale_factor
             draw_circle(p, city_radius, Color(0.18, 0.32, 0.35, 0.22))
             draw_arc(p, city_radius, 0.0, TAU, 64, Color(0.42, 0.67, 0.68, 0.9), 2.0)
             draw_string(ThemeDB.fallback_font, p + Vector2(-42, -city_radius - 8), city_names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.94, 0.94, 0.84))
         # Rodovias regionais ligam os cinco municípios à capital.
-        for c in [Vector2(10000,0), Vector2(-10000,0), Vector2(0,10000), Vector2(0,-10000)]:
+        for c in [Vector2(10500,10500), Vector2(-10500,10500), Vector2(10500,-10500), Vector2(-10500,-10500)]:
             draw_line(_world_to_screen(Vector2.ZERO, center, scale_factor, map_center), _world_to_screen(c, center, scale_factor, map_center), Color(0.68,0.62,0.42,0.9), maxf(2.0, 9.0 * scale_factor))
         # Avenidas e bairros simplificados em cada cidade.
         for c in city_centers:
             var p := _world_to_screen(c, center, scale_factor, map_center)
-            for offset in [-2700.0, -1800.0, -900.0, 900.0, 1800.0, 2700.0]:
-                var x1 := _world_to_screen(c + Vector2(-3500, offset), center, scale_factor, map_center)
-                var x2 := _world_to_screen(c + Vector2(3500, offset), center, scale_factor, map_center)
-                var z1 := _world_to_screen(c + Vector2(offset, -3500), center, scale_factor, map_center)
-                var z2 := _world_to_screen(c + Vector2(offset, 3500), center, scale_factor, map_center)
+            for offset in [-6000.0, -4500.0, -3000.0, -1500.0, 1500.0, 3000.0, 4500.0, 6000.0]:
+                var x1 := _world_to_screen(c + Vector2(-7000, offset), center, scale_factor, map_center)
+                var x2 := _world_to_screen(c + Vector2(7000, offset), center, scale_factor, map_center)
+                var z1 := _world_to_screen(c + Vector2(offset, -7000), center, scale_factor, map_center)
+                var z2 := _world_to_screen(c + Vector2(offset, 7000), center, scale_factor, map_center)
                 draw_line(x1, x2, Color(0.52,0.55,0.56,0.7), maxf(1.0, 4.0 * scale_factor))
                 draw_line(z1, z2, Color(0.52,0.55,0.56,0.7), maxf(1.0, 4.0 * scale_factor))
             draw_circle(p, maxf(4.0, 22.0 * scale_factor), Color(0.95,0.75,0.32))
