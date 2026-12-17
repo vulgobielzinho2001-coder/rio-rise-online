@@ -14,6 +14,7 @@ signal backpack_recovered(owner_id: String, bag_id: int)
 const BACKPACK_RECOVERY_WINDOW_MSEC: int = 30 * 60 * 1000
 const SOLO_CONSTRUCTION_HOURS: float = 48.0
 const TEAM_CONSTRUCTION_HOURS: float = 24.0
+const REQUIRED_CONSTRUCTION_WORK_HOURS: float = 48.0
 
 const STARTER_RESOURCES: Dictionary = {
 	"wood": 0,
@@ -88,6 +89,11 @@ func start_base_construction(player_id: String, material_tier: String) -> bool:
 	register_player(player_id)
 	if not BUILD_RECIPES.has(material_tier) or constructions.has(player_id):
 		return false
+	var current_shelter: Dictionary = player_shelters[player_id]
+	var current_type: String = str(current_shelter.get("type", "none"))
+	var required_shelter: String = {"wood": "white_tent", "stone": "wood_base", "metal": "stone_base"}.get(material_tier, "")
+	if current_type != required_shelter:
+		return false
 	var inventory: Dictionary = player_inventories[player_id]
 	var recipe: Dictionary = BUILD_RECIPES[material_tier]
 	for resource_name in recipe:
@@ -119,11 +125,11 @@ func contribute_construction_work(owner_id: String, worker_id: String, game_hour
 	# Cada pessoa contribui com horas de trabalho; duas pessoas ativas
 	# conseguem concluir em 24 horas de jogo, uma pessoa em 48.
 	project["work_hours"] = minf(
-		SOLO_CONSTRUCTION_HOURS,
+		REQUIRED_CONSTRUCTION_WORK_HOURS,
 		float(project.get("work_hours", 0.0)) + game_hours
 	)
-	var required_hours: float = TEAM_CONSTRUCTION_HOURS if workers.size() >= 2 else SOLO_CONSTRUCTION_HOURS
-	var normalized_progress: float = minf(1.0, float(project["work_hours"]) / required_hours)
+	var estimated_hours: float = TEAM_CONSTRUCTION_HOURS if workers.size() >= 2 else SOLO_CONSTRUCTION_HOURS
+	var normalized_progress: float = minf(1.0, float(project["work_hours"]) / REQUIRED_CONSTRUCTION_WORK_HOURS)
 	if normalized_progress >= 1.0:
 		project["completed"] = true
 		var shelter: Dictionary = player_shelters[owner_id]
@@ -132,7 +138,7 @@ func contribute_construction_work(owner_id: String, worker_id: String, game_hour
 		player_shelters[owner_id] = shelter
 		shelter_changed.emit(owner_id, shelter.duplicate(true))
 	constructions[owner_id] = project
-	construction_progress.emit(owner_id, normalized_progress, required_hours)
+	construction_progress.emit(owner_id, normalized_progress, estimated_hours)
 	return true
 
 
