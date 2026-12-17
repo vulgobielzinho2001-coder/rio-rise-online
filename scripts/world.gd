@@ -285,9 +285,11 @@ func _make_nova_aurora() -> void:
     _city_asset("res://assets/3d/city_kit/comercial/banco.glb", Vector3(-36, 0, 130), 6.0, Vector3(26, 18, 22), 1.0)
     _city_asset("res://assets/3d/city_kit/comercial/mercado.glb", Vector3(0, 0, 130), 6.0, Vector3(26, 18, 22), 1.0)
     _city_asset("res://assets/3d/city_kit/comercial/restaurante.glb", Vector3(36, 0, 130), 6.0, Vector3(26, 18, 22), 1.0)
-    _city_asset("res://assets/3d/city_kit/publicos/escola.glb", Vector3(-42, 0, 190), 3.2, Vector3(32, 22, 28), -1.0)
-    _city_asset("res://assets/3d/city_kit/publicos/hospital.glb", Vector3(0, 0, 190), 3.2, Vector3(36, 24, 30), -1.0)
-    _city_asset("res://assets/3d/city_kit/publicos/policia.glb", Vector3(42, 0, 190), 6.0, Vector3(30, 20, 26), -1.0)
+    # Complexo de serviços públicos ampliado: dois hospitais grandes, escola e delegacia.
+    _city_asset("res://assets/3d/city_kit/publicos/escola.glb", Vector3(-72, 0, 190), 6.0, Vector3(28, 22, 28), -1.0)
+    _city_asset("res://assets/3d/city_kit/publicos/hospital_seis_andares.glb", Vector3(-22, 0, 190), 6.0, Vector3(42, 34, 32), -1.0)
+    _city_asset("res://assets/3d/city_kit/publicos/hospital_quatro_alas.glb", Vector3(27, 0, 190), 6.0, Vector3(42, 22, 35), -1.0)
+    _city_asset("res://assets/3d/city_kit/publicos/policia.glb", Vector3(75, 0, 190), 6.0, Vector3(28, 20, 26), -1.0)
     _city_asset("res://assets/3d/city_kit/publicos/bombeiros.glb", Vector3(-82, 0, 130), 6.0, Vector3(28, 18, 24), 1.0)
 
     # Posto de combustível de Nova Aurora.
