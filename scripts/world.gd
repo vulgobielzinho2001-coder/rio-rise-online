@@ -67,14 +67,15 @@ func _ready() -> void:
     _update_territory_war_marker(RPNetwork.get_territory_war_state())
 
 func _make_environment() -> void:
+    # Iluminação natural mais cinematográfica, mantendo o renderizador leve para Android.
     sun_light = DirectionalLight3D.new()
-    sun_light.rotation_degrees = Vector3(-48, -32, 0)
-    sun_light.light_color = Color(1.0, 0.94, 0.84)
-    sun_light.light_energy = 1.25
+    sun_light.rotation_degrees = Vector3(-43, -32, 0)
+    sun_light.light_color = Color(1.0, 0.91, 0.78)
+    sun_light.light_energy = 1.15
     sun_light.shadow_enabled = true
     sun_light.shadow_bias = 0.035
     sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-    sun_light.directional_shadow_max_distance = 900.0
+    sun_light.directional_shadow_max_distance = 650.0
     add_child(sun_light)
 
     world_environment = WorldEnvironment.new()
@@ -82,25 +83,29 @@ func _make_environment() -> void:
     env.background_mode = Environment.BG_SKY
     var sky := Sky.new()
     var sky_material := ProceduralSkyMaterial.new()
-    sky_material.sky_top_color = Color(0.12, 0.29, 0.52)
-    sky_material.sky_horizon_color = Color(0.62, 0.76, 0.88)
-    sky_material.ground_bottom_color = Color(0.16, 0.20, 0.18)
-    sky_material.ground_horizon_color = Color(0.58, 0.66, 0.68)
-    sky_material.sun_angle_max = 18.0
+    sky_material.sky_top_color = Color(0.075, 0.19, 0.36)
+    sky_material.sky_horizon_color = Color(0.52, 0.68, 0.79)
+    sky_material.ground_bottom_color = Color(0.11, 0.15, 0.13)
+    sky_material.ground_horizon_color = Color(0.43, 0.54, 0.56)
+    sky_material.sun_angle_max = 14.0
     sky_material.use_debanding = true
     sky.sky_material = sky_material
     sky.radiance_size = Sky.RADIANCE_SIZE_256
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    env.ambient_light_energy = 0.72
+    env.ambient_light_energy = 0.82
     env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-    env.tonemap_exposure = 1.05
+    env.tonemap_exposure = 1.0
     env.tonemap_white = 5.0
+    env.adjustment_enabled = true
+    env.adjustment_brightness = 1.0
+    env.adjustment_contrast = 1.08
+    env.adjustment_saturation = 1.08
     env.fog_enabled = true
-    env.fog_light_color = Color(0.62, 0.72, 0.80)
-    env.fog_density = 0.000018
-    env.fog_sun_scatter = 0.12
+    env.fog_light_color = Color(0.55, 0.67, 0.75)
+    env.fog_density = 0.000022
+    env.fog_sun_scatter = 0.16
     world_environment.environment = env
     add_child(world_environment)
 
@@ -198,6 +203,16 @@ func _make_concrete_material() -> StandardMaterial3D:
 func _make_sidewalk_material() -> StandardMaterial3D:
     return _make_concrete_material()
 
+func _road_surface(parent: Node3D, pos: Vector3, size: Vector3) -> MeshInstance3D:
+    var surface := _box(parent, pos, size, ROAD_DARK)
+    surface.material_override = _make_asphalt_material()
+    return surface
+
+func _sidewalk_surface(parent: Node3D, pos: Vector3, size: Vector3) -> MeshInstance3D:
+    var surface := _box(parent, pos, size, SIDEWALK)
+    surface.material_override = _make_sidewalk_material()
+    return surface
+
 func _make_ground() -> void:
     var ground_body := StaticBody3D.new()
     ground_body.position = Vector3(0, -0.2, 40)
@@ -211,17 +226,17 @@ func _make_ground() -> void:
     ground_body.add_child(ground_collision)
 
 func _make_streets() -> void:
-    _box(self, Vector3(0, 0.015, 0), Vector3(150, 0.08, 10), ROAD_DARK)
-    _box(self, Vector3(0, 0.02, 38), Vector3(150, 0.08, 9), ROAD_DARK)
-    _box(self, Vector3(0, 0.02, -38), Vector3(150, 0.08, 9), ROAD_DARK)
-    _box(self, Vector3(0, 0.025, 0), Vector3(9, 0.09, 150), ROAD_DARK)
+    _road_surface(self, Vector3(0, 0.015, 0), Vector3(150, 0.08, 10))
+    _road_surface(self, Vector3(0, 0.02, 38), Vector3(150, 0.08, 9))
+    _road_surface(self, Vector3(0, 0.02, -38), Vector3(150, 0.08, 9))
+    _road_surface(self, Vector3(0, 0.025, 0), Vector3(9, 0.09, 150))
     for x in range(-68, 69, 12):
         _box(self, Vector3(float(x), 0.07, 0), Vector3(5.5, 0.025, 0.16), Color(0.88, 0.82, 0.56))
         _box(self, Vector3(float(x), 0.07, 38), Vector3(5.5, 0.025, 0.16), Color(0.88, 0.82, 0.56))
     for z in [-7.0, 7.0, 31.0, 45.0, -45.0, -31.0]:
-        _box(self, Vector3(0, 0.12, z), Vector3(150, 0.22, 2.2), SIDEWALK)
+        _sidewalk_surface(self, Vector3(0, 0.12, z), Vector3(150, 0.22, 2.2))
     for x in [-7.0, 7.0]:
-        _box(self, Vector3(x, 0.12, 0), Vector3(2.2, 0.22, 150), SIDEWALK)
+        _sidewalk_surface(self, Vector3(x, 0.12, 0), Vector3(2.2, 0.22, 150))
 
 func _make_neighborhood() -> void:
     var palette := [Color(0.78, 0.68, 0.54), Color(0.67, 0.72, 0.73), Color(0.78, 0.75, 0.65), Color(0.68, 0.58, 0.49), Color(0.73, 0.70, 0.72), Color(0.82, 0.77, 0.65)]
@@ -247,15 +262,15 @@ func _make_neighborhood() -> void:
 
 func _make_nova_aurora() -> void:
     # A avenida liga o bairro inicial ao segundo centro urbano.
-    _box(self, Vector3(0, 0.025, 112), Vector3(10, 0.09, 76), ROAD_DARK)
+    _road_surface(self, Vector3(0, 0.025, 112), Vector3(10, 0.09, 76))
     _box(self, Vector3(0, 0.07, 112), Vector3(0.16, 0.025, 76), Color(0.9, 0.82, 0.55))
-    _box(self, Vector3(-7.0, 0.12, 112), Vector3(2.0, 0.22, 76), SIDEWALK)
-    _box(self, Vector3(7.0, 0.12, 112), Vector3(2.0, 0.22, 76), SIDEWALK)
+    _sidewalk_surface(self, Vector3(-7.0, 0.12, 112), Vector3(2.0, 0.22, 76))
+    _sidewalk_surface(self, Vector3(7.0, 0.12, 112), Vector3(2.0, 0.22, 76))
 
     # Nova Aurora: avenida central, prédios comerciais e praça pública.
-    _box(self, Vector3(0, 0.025, 151), Vector3(150, 0.09, 10), ROAD_DARK)
-    _box(self, Vector3(0, 0.12, 143), Vector3(150, 0.22, 2.0), SIDEWALK)
-    _box(self, Vector3(0, 0.12, 159), Vector3(150, 0.22, 2.0), SIDEWALK)
+    _road_surface(self, Vector3(0, 0.025, 151), Vector3(150, 0.09, 10))
+    _sidewalk_surface(self, Vector3(0, 0.12, 143), Vector3(150, 0.22, 2.0))
+    _sidewalk_surface(self, Vector3(0, 0.12, 159), Vector3(150, 0.22, 2.0))
     _city_asset("res://assets/3d/city_kit/comercial/banco.glb", Vector3(-36, 0, 130), 6.0, Vector3(26, 18, 22), 1.0)
     _city_asset("res://assets/3d/city_kit/comercial/mercado.glb", Vector3(0, 0, 130), 6.0, Vector3(26, 18, 22), 1.0)
     _city_asset("res://assets/3d/city_kit/comercial/restaurante.glb", Vector3(36, 0, 130), 6.0, Vector3(26, 18, 22), 1.0)
