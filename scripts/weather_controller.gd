@@ -3,7 +3,7 @@ extends Node3D
 # Clima dinâmico leve para Android: ciclo solar, céu noturno, nuvens, chuva e vento.
 enum WeatherState { CLEAR, CLOUDY, RAIN, STORM, HURRICANE, TORNADO }
 
-const DAY_LENGTH_SECONDS := 360.0
+const DAY_LENGTH_SECONDS := 720.0
 const TAU_VALUE := PI * 2.0
 
 var elapsed := 0.0
@@ -252,8 +252,7 @@ func _update_weather_parameters() -> void:
 	var focus := _focus_position()
 	rain.global_position = focus + Vector3(0.0, 24.0, 0.0)
 	if tornado.visible:
-		tornado.global_position = focus + Vector3(105.0, 52.0, 75.0)
-		tornado.rotation.y += 0.65 / 60.0
+		tornado.global_position = focus + Vector3(65.0, 52.0, 45.0)
 	var wetness := 0.0
 	if weather_state == WeatherState.RAIN:
 		wetness = 0.45
