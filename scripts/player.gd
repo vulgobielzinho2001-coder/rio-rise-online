@@ -18,6 +18,7 @@ var active_drone: Node3D
 var player_camera: Camera3D
 var camera_pivot: Node3D
 var camera_pitch := -0.25
+var camera_yaw := 0.0
 var touch_drone_vertical := 0.0
 var vehicle_headlights: Array[SpotLight3D] = []
 var vehicle_fuel: float = 100.0
@@ -31,6 +32,9 @@ func _ready() -> void:
     character_visual = get_node_or_null("Visual")
     player_camera = get_node_or_null("CameraPivot/Camera3D")
     camera_pivot = get_node_or_null("CameraPivot")
+    if is_instance_valid(camera_pivot):
+        camera_pitch = camera_pivot.rotation.x
+        camera_yaw = camera_pivot.global_rotation.y
     vehicle_fuel = RPState.vehicle_fuel
     vehicle_health = RPState.vehicle_health
     _load_imported_character()
@@ -120,6 +124,10 @@ func _vehicle_box(pos: Vector3, size: Vector3, color: Color) -> void:
     material.albedo_color = color
     part.material_override = material
     vehicle_visual.add_child(part)
+
+func _process(_delta: float) -> void:
+    if is_instance_valid(camera_pivot):
+        camera_pivot.global_rotation = Vector3(camera_pitch, camera_yaw, 0.0)
 
 func _physics_process(delta: float) -> void:
     collision_damage_cooldown = maxf(0.0, collision_damage_cooldown - delta)
@@ -369,9 +377,8 @@ func apply_camera_drag(delta: Vector2) -> void:
         return
     if is_instance_valid(camera_pivot):
         # A câmera gira em torno do jogador sem alterar o rumo do personagem.
-        camera_pivot.rotation.y = wrapf(camera_pivot.rotation.y - delta.x * 0.0045, -TAU, TAU)
+        camera_yaw = wrapf(camera_yaw - delta.x * 0.0045, -TAU, TAU)
         camera_pitch = clampf(camera_pitch - delta.y * 0.0032, deg_to_rad(-55.0), deg_to_rad(30.0))
-        camera_pivot.rotation.x = camera_pitch
 
 func _make_model_matte(root: Node) -> void:
     if root is MeshInstance3D:
