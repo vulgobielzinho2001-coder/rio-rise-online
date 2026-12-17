@@ -109,7 +109,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --editor --path . --import --quit 2>&1 | tee android-import.log
-          if grep -E "SCRIPT ERROR:|ERROR:" android-import.log | grep -v "Blender path is invalid or not set"; then
+          if grep -E "SCRIPT ERROR:|ERROR:|PBR color map (could not be loaded|missing)" android-import.log | grep -v "Blender path is invalid or not set"; then
             echo "Godot reported script or project errors during Android import."
             exit 1
           fi
@@ -125,7 +125,7 @@ jobs:
           cp "$HOME/.android/debug.keystore" "$RUNNER_TEMP/debug.keystore"
           mkdir -p build
           godot --headless --verbose --path . --export-debug "Android" build/RP-debug.apk 2>&1 | tee android-export.log
-          if grep -E "SCRIPT ERROR:|ERROR:" android-export.log | grep -Ev "No project icon specified|Blender path is invalid or not set"; then
+          if grep -E "SCRIPT ERROR:|ERROR:|PBR color map (could not be loaded|missing)" android-export.log | grep -Ev "No project icon specified|Blender path is invalid or not set"; then
             echo "Godot reported errors during Android APK export."
             exit 1
           fi
