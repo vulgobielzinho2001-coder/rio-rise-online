@@ -86,10 +86,10 @@ jobs:
             if curl -fL --connect-timeout 10 --max-time 45 --retry 1 --retry-delay 2 "https://ambientcg.com/get?file=${archive}" -o "/tmp/${archive}"; then
               mkdir -p "assets/materials/${asset}"
               if unzip -oq "/tmp/${archive}" -d "assets/materials/${asset}"; then
-                for map in Color NormalGL; do
-                  source="$(find "assets/materials/${asset}" -type f -name "${asset}_1K-JPG_${map}.jpg" -print -quit)"
-                  if [ -n "$source" ] && [ "$source" != "assets/materials/${asset}/${asset}_1K-JPG_${map}.jpg" ]; then cp "$source" "assets/materials/${asset}/"; fi
-                done
+                # Os materiais .tres referenciam todos os mapas PBR (Color,
+                # AmbientOcclusion, Displacement, Roughness, NormalGL e Metalness).
+                # Copiar somente Color/NormalGL deixa referências quebradas no export.
+                find "assets/materials/${asset}" -type f -iname "${asset}_1K-JPG_*.jpg" -exec cp -f {} "assets/materials/${asset}/" \\;
               fi
             else
               echo "::warning::Servidor de materiais indisponível; usando fallback visual."
