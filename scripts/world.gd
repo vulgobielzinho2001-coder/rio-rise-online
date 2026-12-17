@@ -368,7 +368,6 @@ func _create_traffic_vehicle(route: Array, paint: Color, speed: float, index: in
         if sedan != null:
             sedan.scale = Vector3(1.15, 1.15, 1.15)
             car.add_child(sedan)
-            _make_model_matte(sedan)
     else:
         _box(car, Vector3(0, 0.62, 0), Vector3(1.75, 0.62, 3.5), paint)
         _box(car, Vector3(0, 1.12, 0.18), Vector3(1.38, 0.55, 1.65), Color(0.16, 0.25, 0.30))
@@ -482,7 +481,6 @@ func _create_street_parked_car(slot: Vector3, paint: Color, index: int) -> void:
         if sedan != null:
             sedan.scale = Vector3(1.15, 1.15, 1.15)
             car.add_child(sedan)
-            _make_model_matte(sedan)
             return
     _box(car, Vector3(0, 0.62, 0), Vector3(1.8, 0.62, 3.5), paint)
     _box(car, Vector3(0, 1.12, 0.12), Vector3(1.42, 0.55, 1.65), Color(0.16, 0.25, 0.30))
