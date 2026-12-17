@@ -127,7 +127,7 @@ jobs:
               prefix = key + "="
               options = [line for line in options if not line.startswith(prefix)]
               options.insert(0, prefix + value)
-          p.write_text(before + section + "\\n" + "\\n".join(options))
+          p.write_text(before + section + "\n" + "\n".join(options))
           PY
           mkdir -p build
           godot --headless --verbose --path . --export-debug "Android" build/RP-debug.apk
