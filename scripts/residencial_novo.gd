@@ -212,6 +212,7 @@ func _build_city_hub(center: Vector3, city_name: String, facade: Color) -> void:
 		_service_building(district, Vector3(x, 0, 22), "SERVIÇOS", Vector3(24, 8, 18), Color(0.68, 0.73, 0.72), Color(0.24, 0.31, 0.34))
 	_build_apartments(district, city_name)
 	_build_midrise_neighborhood(district, city_name)
+	_build_outer_city_blocks(district, city_name)
 	_build_city_streetscape(district)
 	_build_traffic_details(district)
 	_add_city_label(district, city_name, Vector3(0, 24, -145))
@@ -426,6 +427,42 @@ func _build_midrise_neighborhood(parent: Node3D, city_name: String) -> void:
 		_box(building, Vector3(34, 0.12, 9), Vector3(0, 0.08, 18), asphalt)
 		for bay in [-10.0, 0.0, 10.0]:
 			_box(building, Vector3(0.18, 0.025, 5.0), Vector3(bay, 0.16, 18), stripe_mat)
+
+
+# Quadras residenciais externas para preencher a expansão dos dois centros.
+func _build_outer_city_blocks(parent: Node3D, city_name: String) -> void:
+	var facade_mats: Array[StandardMaterial3D] = [
+		_mat(Color(0.68, 0.66, 0.60)),
+		_mat(Color(0.59, 0.65, 0.67)),
+		_mat(Color(0.72, 0.62, 0.52))
+	]
+	var glass := _mat(Color(0.13, 0.30, 0.39), 0.22)
+	var rail := _mat(Color(0.20, 0.23, 0.24))
+	var roof := _mat(Color(0.28, 0.29, 0.28))
+	var floor_count := 5 if city_name == "NOVA AURORA" else 4
+	var locations: Array[Vector3] = [
+		Vector3(-185, 0, 0), Vector3(185, 0, 0),
+		Vector3(0, 0, -185), Vector3(0, 0, 185)
+	]
+	for i in range(locations.size()):
+		var block := Node3D.new()
+		block.position = locations[i]
+		parent.add_child(block)
+		var height := float(floor_count) * 3.6
+		_box(block, Vector3(38, height, 30), Vector3(0, height * 0.5, 0), facade_mats[i % facade_mats.size()])
+		_box(block, Vector3(40, 0.9, 32), Vector3(0, height + 0.45, 0), roof)
+		for floor_index in range(floor_count):
+			var y := 2.0 + float(floor_index) * 3.6
+			for x in [-13.0, -4.5, 4.5, 13.0]:
+				_box(block, Vector3(3.5, 1.7, 0.18), Vector3(x, y, 15.12), glass)
+				_box(block, Vector3(4.0, 0.18, 1.6), Vector3(x, y - 1.0, 15.8), rail)
+				_box(block, Vector3(4.0, 0.65, 0.16), Vector3(x, y - 0.62, 16.48), rail)
+		_box(block, Vector3(6.0, 2.8, 0.22), Vector3(0, 1.4, 15.15), glass)
+		_box(block, Vector3(12, 0.4, 4), Vector3(0, 2.8, 18), rail)
+		_box(block, Vector3(46, 0.12, 10), Vector3(0, 0.08, 24), asphalt)
+		for bay in [-15.0, -5.0, 5.0, 15.0]:
+			_box(block, Vector3(0.18, 0.025, 5.5), Vector3(bay, 0.16, 24), stripe_mat)
+
 
 # Cruzamentos sinalizados, faixas de pedestres e iluminação viária.
 func _build_traffic_details(parent: Node3D) -> void:
