@@ -12,6 +12,11 @@ var asphalt: StandardMaterial3D
 var concrete: StandardMaterial3D
 var grass: StandardMaterial3D
 var wall_mat: StandardMaterial3D
+var stripe_mat: StandardMaterial3D
+var window_mat: StandardMaterial3D
+var garage_mat: StandardMaterial3D
+var gate_mat: StandardMaterial3D
+var garden_mat: StandardMaterial3D
 var roof_mats: Array[StandardMaterial3D] = []
 var house_mats: Array[StandardMaterial3D] = []
 
@@ -34,6 +39,11 @@ func _make_materials() -> void:
 	concrete = _mat(Color(0.56, 0.56, 0.53))
 	grass = _mat(Color(0.19, 0.34, 0.16))
 	wall_mat = _mat(Color(0.72, 0.68, 0.58))
+	stripe_mat = _mat(Color(0.88, 0.82, 0.58))
+	window_mat = _mat(Color(0.22, 0.42, 0.52), 0.25)
+	garage_mat = _mat(Color(0.62, 0.62, 0.59))
+	gate_mat = _mat(Color(0.22, 0.25, 0.25))
+	garden_mat = _mat(Color(0.12, 0.28, 0.12))
 	house_mats = [
 		_mat(Color(0.78, 0.70, 0.58)), _mat(Color(0.68, 0.72, 0.70)),
 		_mat(Color(0.75, 0.62, 0.52)), _mat(Color(0.82, 0.79, 0.68))
@@ -67,7 +77,7 @@ func _build_roads() -> void:
 		# Faixas centrais tracejadas nas avenidas principais.
 		if i == 0:
 			for z in range(-280, 281, 24):
-				_box(self, Vector3(0.35, 0.035, 10), Vector3(0, 0.14, float(z)), _mat(Color(0.88, 0.82, 0.58)))
+				_box(self, Vector3(0.35, 0.035, 10), Vector3(0, 0.14, float(z)), stripe_mat)
 				_box(self, Vector3(10, 0.035, 0.35), Vector3(float(z), 0.14, 0), _mat(Color(0.88, 0.82, 0.58)))
 
 func _build_blocks() -> void:
@@ -79,12 +89,12 @@ func _build_blocks() -> void:
 			_build_block(center, bx, bz)
 
 func _build_block(center: Vector3, bx: int, bz: int) -> void:
-	var lot_positions := [
+	var lot_positions: Array[Vector3] = [
 		Vector3(-25, 0, -23), Vector3(0, 0, -23), Vector3(25, 0, -23),
 		Vector3(-25, 0, 23), Vector3(0, 0, 23), Vector3(25, 0, 23)
 	]
 	for i in range(lot_positions.size()):
-		var lot := center + lot_positions[i]
+		var lot: Vector3 = center + lot_positions[i]
 		_build_house(lot, (bx * 7 + bz * 11 + i) % house_mats.size())
 
 func _build_house(pos: Vector3, style: int) -> void:
@@ -99,16 +109,16 @@ func _build_house(pos: Vector3, style: int) -> void:
 	_box(root, Vector3(15.8, 0.7, 12.8), Vector3(0, 6.65, -2.5), roof_mat)
 	_box(root, Vector3(5.2, 3.2, 0.22), Vector3(0, 2.0, 3.62), _mat(Color(0.27, 0.18, 0.13)))
 	# Garagem lateral e portão voltado para a rua.
-	_box(root, Vector3(6.2, 2.8, 7.0), Vector3(-5.1, 1.4, 7.0), _mat(Color(0.62, 0.62, 0.59)))
-	_box(root, Vector3(6.5, 2.3, 0.22), Vector3(-5.1, 1.2, 10.55), _mat(Color(0.22, 0.25, 0.25)))
+	_box(root, Vector3(6.2, 2.8, 7.0), Vector3(-5.1, 1.4, 7.0), garage_mat)
+	_box(root, Vector3(6.5, 2.3, 0.22), Vector3(-5.1, 1.2, 10.55), gate_mat)
 	# Janelas frontais.
 	for x in [-4.6, 4.6]:
-		_box(root, Vector3(2.4, 1.7, 0.16), Vector3(x, 3.5, 3.66), _mat(Color(0.22, 0.42, 0.52), 0.25))
+		_box(root, Vector3(2.4, 1.7, 0.16), Vector3(x, 3.5, 3.66), window_mat)
 	# Muros baixos e jardim frontal.
 	_box(root, Vector3(21, 1.0, 0.5), Vector3(0, 0.55, 12.5), wall_mat)
 	_box(root, Vector3(0.5, 1.0, 25), Vector3(-10.5, 0.55, 0), wall_mat)
 	_box(root, Vector3(0.5, 1.0, 25), Vector3(10.5, 0.55, 0), wall_mat)
-	_box(root, Vector3(4.0, 0.16, 3.0), Vector3(6.0, 0.2, 8.3), _mat(Color(0.12, 0.28, 0.12)))
+	_box(root, Vector3(4.0, 0.16, 3.0), Vector3(6.0, 0.2, 8.3), garden_mat)
 
 func _build_park() -> void:
 	var park := Node3D.new()
