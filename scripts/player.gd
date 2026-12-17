@@ -10,6 +10,7 @@ var touch_jump := false
 var vehicle_mode := false
 var vehicle_visual: Node3D
 var character_visual: Node3D
+var imported_character_instance: Node3D
 var character_animation_player: AnimationPlayer
 var current_character_animation := ""
 var drone_mode := false
@@ -37,7 +38,18 @@ func _ready() -> void:
     _load_imported_character()
     _build_vehicle_visual()
 
+func refresh_character_model() -> void:
+    _load_imported_character()
+
 func _load_imported_character() -> void:
+    if is_instance_valid(imported_character_instance):
+        imported_character_instance.queue_free()
+        imported_character_instance = null
+    if is_instance_valid(character_visual):
+        character_visual.visible = true
+        character_visual = get_node_or_null("Visual")
+    character_animation_player = null
+    current_character_animation = ""
     var character_path := "res://assets/3d/characters/rio-female-base.glb" if RPState.character_gender == "female" else "res://assets/3d/characters/rio-male-base.glb"
     var character_scene := load(character_path) as PackedScene
     if character_scene == null:
@@ -47,6 +59,7 @@ func _load_imported_character() -> void:
     if imported_character == null:
         push_warning("Não foi possível instanciar o personagem 3D; usando o modelo reserva.")
         return
+    imported_character_instance = imported_character
     imported_character.name = "ImportedCharacter"
     imported_character.position = Vector3.ZERO
     imported_character.scale = Vector3.ONE
