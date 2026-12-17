@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "The Party Girl",
+  "newFace": 17012027,
+  "params": {
+    "name": "Rio Rise Female Base",
+    "seed": 17012027,
+    "gender": 0,
+    "ageYears": 24,
+    "muscle": 0.42,
+    "weight": 0.46,
+    "height": 0.53,
+    "proportions": 0.58,
+    "attractiveness": 0.68,
+    "detail": "medium",
+    "rig": "game",
+    "faceBones": true,
+    "restPose": "A",
+    "animations": true,
+    "expression": "neutral",
+    "faceShapes": true
+  }
+}
