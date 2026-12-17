@@ -38,7 +38,8 @@ func _ready() -> void:
     _build_vehicle_visual()
 
 func _load_imported_character() -> void:
-    var character_scene := load("res://assets/3d/characters/player-base.glb") as PackedScene
+    var character_path := "res://assets/3d/characters/rio-female-base.glb" if RPState.character_gender == "female" else "res://assets/3d/characters/rio-male-base.glb"
+    var character_scene := load(character_path) as PackedScene
     if character_scene == null:
         push_warning("Modelo 3D do personagem não foi encontrado; usando o modelo reserva.")
         return
