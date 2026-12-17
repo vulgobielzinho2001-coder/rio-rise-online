@@ -2139,10 +2139,12 @@ func _make_regional_highways(city_centers: Array[Vector3]) -> void:
 
 
 func _get_owned_vehicle_model_path() -> String:
-    for item_id in RPState.CATALOG.keys():
-        var product: Dictionary = RPState.CATALOG[item_id]
+    var owned_item_ids: Array = RPState.inventory.keys()
+    owned_item_ids.reverse()
+    for item_id in owned_item_ids:
+        var product: Dictionary = RPState.CATALOG.get(item_id, {})
         if bool(product.get("vehicle", false)) and int(RPState.inventory.get(item_id, 0)) > 0:
-            return "res://assets/3d/vehicles/" + str(product.get("model", "sedan_medio")) + ".glb"
+            return "res://assets/3d/vehicles/" + str(product.get("model", "sedan_medio")) + ".glb
     return "res://assets/3d/vehicles/sedan_medio.glb"
 
 
