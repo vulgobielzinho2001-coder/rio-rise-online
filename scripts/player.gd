@@ -414,7 +414,6 @@ func _make_model_matte(root: Node) -> void:
                     matte.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
                     matte.metallic = 0.0
                     matte.roughness = 1.0
-                    matte.specular = 0.0
                     matte.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
                     matte.emission_enabled = false
                     matte.clearcoat_enabled = false
