@@ -369,6 +369,11 @@ func _update_day_night() -> void:
 	var focus := _focus_position()
 	moon.global_position = focus + Vector3(-260.0, 270.0, -360.0)
 	stars.global_position = focus
+	var night_factor := 1.0 - daylight
+	for street_light in get_tree().get_nodes_in_group("weather_street_lights"):
+		var light := street_light as OmniLight3D
+		if light != null:
+			light.light_energy = night_factor * 0.85
 
 func _update_clouds(delta: float) -> void:
 	var cover := 0.18
@@ -430,7 +435,6 @@ func _update_weather_parameters() -> void:
 		rain_amount = 1.0
 	rain.emitting = rain_amount > 0.0
 	hail_particles.emitting = hail_active
-	hail_particles.global_position = focus + Vector3(0.0, 36.0, 0.0)
 	hail_process.direction = Vector3(wind_direction.x * 0.3, -1.0, wind_direction.z * 0.3).normalized()
 	rain.amount = 260 if rain_amount < 0.7 else 420
 	rain_process.initial_velocity_min = 18.0 + rain_amount * 12.0
@@ -446,11 +450,6 @@ func _update_weather_parameters() -> void:
 		wetness = 1.0
 	if get_parent() != null and get_parent().has_method("set_weather_wetness"):
 		get_parent().call("set_weather_wetness", wetness)
-	var night_factor := 1.0 - maxf(0.0, sin((fposmod(elapsed / DAY_LENGTH_SECONDS, 1.0) - 0.25) * TAU_VALUE))
-	for street_light in get_tree().get_nodes_in_group("weather_street_lights"):
-		var light := street_light as OmniLight3D
-		if light != null:
-			light.light_energy = night_factor * 0.85
 
 func _update_weather_followers() -> void:
 	var focus := _focus_position()
