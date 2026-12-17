@@ -1,13 +1,16 @@
 extends Node3D
 
 # Clima dinâmico leve para Android: ciclo solar, céu noturno, nuvens, chuva e vento.
-enum WeatherState { CLEAR, CLOUDY, RAIN, STORM, HURRICANE, TORNADO }
+enum WeatherState { CLEAR, CLOUDY, RAIN, STORM, HAIL, HURRICANE, TORNADO }
 
 const DAY_LENGTH_SECONDS := 720.0
 const TAU_VALUE := PI * 2.0
 
 var elapsed := 0.0
-var weather_timer := 80.0
+var weather_timer := 999999.0
+var automatic_weather_enabled := false
+var disaster_damage_timer := 0.0
+var damaged_structures: Dictionary = {}
 var weather_state: int = WeatherState.CLEAR
 var wind_direction := Vector3(1.0, 0.0, 0.0)
 var wind_strength := 0.0
@@ -26,6 +29,8 @@ var clouds: Array[MeshInstance3D] = []
 var cloud_material: StandardMaterial3D
 var rain: GPUParticles3D
 var rain_process: ParticleProcessMaterial
+var hail_particles: GPUParticles3D
+var hail_process: ParticleProcessMaterial
 var tornado: MeshInstance3D
 
 func _ready() -> void:
@@ -34,13 +39,15 @@ func _ready() -> void:
 	_build_environment()
 	_build_sky_objects()
 	_build_rain()
+	_build_hail()
 	_update_weather_parameters()
 
 func _process(delta: float) -> void:
 	elapsed += delta
 	weather_timer -= delta
-	if weather_timer <= 0.0:
+	if automatic_weather_enabled and weather_timer <= 0.0:
 		_choose_weather()
+	_update_disaster_damage(delta)
 	_update_day_night()
 	_update_clouds(delta)
 	_update_weather_parameters()
@@ -167,6 +174,72 @@ func _build_rain() -> void:
 	rain.emitting = false
 	add_child(rain)
 
+
+func _build_hail() -> void:
+	hail_process = ParticleProcessMaterial.new()
+	hail_process.direction = Vector3(0.0, -1.0, 0.0)
+	hail_process.spread = 12.0
+	hail_process.initial_velocity_min = 16.0
+	hail_process.initial_velocity_max = 25.0
+	hail_process.gravity = Vector3(0.0, -18.0, 0.0)
+	hail_process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	hail_process.emission_box_extents = Vector3(70.0, 18.0, 70.0)
+	hail_process.scale_min = 0.8
+	hail_process.scale_max = 1.5
+	var ice_mesh := SphereMesh.new()
+	ice_mesh.radius = 0.16
+	ice_mesh.height = 0.32
+	var ice_material := StandardMaterial3D.new()
+	ice_material.albedo_color = Color(0.82, 0.9, 1.0)
+	ice_material.roughness = 0.28
+	hail_particles = GPUParticles3D.new()
+	hail_particles.amount = 130
+	hail_particles.lifetime = 2.0
+	hail_particles.local_coords = true
+	hail_particles.process_material = hail_process
+	hail_particles.draw_pass_1 = ice_mesh
+	hail_particles.material_override = ice_material
+	hail_particles.emitting = false
+	add_child(hail_particles)
+
+
+func _can_control_weather(actor: Node) -> bool:
+	return actor != null and (actor.is_in_group("server_admin") or actor.is_in_group("server_leader"))
+
+
+# API para o futuro painel administrativo. O servidor deve validar o cargo antes de chamar.
+func admin_set_weather(actor: Node, weather_name: String) -> bool:
+	if not _can_control_weather(actor):
+		return false
+	var normalized := weather_name.strip_edges().to_lower()
+	var states := {"sol": WeatherState.CLEAR, "limpo": WeatherState.CLEAR, "nublado": WeatherState.CLOUDY, "chuva": WeatherState.RAIN, "tempestade": WeatherState.STORM, "granizo": WeatherState.HAIL, "furacao": WeatherState.HURRICANE, "furacão": WeatherState.HURRICANE, "tornado": WeatherState.TORNADO}
+	if not states.has(normalized):
+		return false
+	weather_state = int(states[normalized])
+	automatic_weather_enabled = false
+	weather_timer = 999999.0
+	_update_weather_parameters()
+	return true
+
+
+func admin_set_time(actor: Node, hour: float) -> bool:
+	if not _can_control_weather(actor):
+		return false
+	var safe_hour := fposmod(hour, 24.0)
+	elapsed = (safe_hour / 24.0) * DAY_LENGTH_SECONDS
+	_update_day_night()
+	return true
+
+
+func admin_enable_automatic_weather(actor: Node, enabled: bool) -> bool:
+	if not _can_control_weather(actor):
+		return false
+	automatic_weather_enabled = enabled
+	if enabled:
+		weather_timer = 90.0
+	return true
+
+
 func _choose_weather() -> void:
 	var roll := rng.randi_range(0, 99)
 	if roll < 42:
@@ -175,8 +248,10 @@ func _choose_weather() -> void:
 		weather_state = WeatherState.CLOUDY
 	elif roll < 79:
 		weather_state = WeatherState.RAIN
-	elif roll < 92:
+	elif roll < 89:
 		weather_state = WeatherState.STORM
+	elif roll < 93:
+		weather_state = WeatherState.HAIL
 	elif roll < 97:
 		weather_state = WeatherState.HURRICANE
 	else:
@@ -237,13 +312,19 @@ func _update_weather_parameters() -> void:
 			wind_strength = 8.0
 	wind_direction = Vector3(cos(elapsed * 0.055), 0.0, sin(elapsed * 0.055)).normalized()
 	var rain_amount := 0.0
+	var hail_active := weather_state == WeatherState.HAIL
 	if weather_state == WeatherState.RAIN:
 		rain_amount = 0.55
 	elif weather_state == WeatherState.STORM:
 		rain_amount = 0.82
+	elif weather_state == WeatherState.HAIL:
+		rain_amount = 0.7
 	elif weather_state == WeatherState.HURRICANE or weather_state == WeatherState.TORNADO:
 		rain_amount = 1.0
 	rain.emitting = rain_amount > 0.0
+	hail_particles.emitting = hail_active
+	hail_particles.global_position = focus + Vector3(0.0, 22.0, 0.0)
+	hail_process.direction = Vector3(wind_direction.x * 0.3, -1.0, wind_direction.z * 0.3).normalized()
 	rain.amount = 150 if rain_amount < 0.7 else 240
 	rain_process.direction = Vector3(wind_direction.x * 0.45, -1.0, wind_direction.z * 0.45).normalized()
 	rain_process.initial_velocity_min = 18.0 + rain_amount * 12.0
@@ -256,7 +337,7 @@ func _update_weather_parameters() -> void:
 	var wetness := 0.0
 	if weather_state == WeatherState.RAIN:
 		wetness = 0.45
-	elif weather_state == WeatherState.STORM:
+	elif weather_state == WeatherState.STORM or weather_state == WeatherState.HAIL:
 		wetness = 0.75
 	elif weather_state == WeatherState.HURRICANE or weather_state == WeatherState.TORNADO:
 		wetness = 1.0
@@ -285,6 +366,7 @@ func _update_weather_effects(delta: float) -> void:
 		wind_direction = Vector3(cos(elapsed * 0.24), 0.0, sin(elapsed * 0.24)).normalized()
 	if tornado.visible:
 		tornado.rotation.y += delta * 0.7
+	_apply_disaster_forces(delta)
 
 func _focus_position() -> Vector3:
 	var focus_node := get_tree().get_first_node_in_group("weather_focus") as Node3D
@@ -307,3 +389,89 @@ func get_wind_force(target_position: Vector3) -> Vector3:
 			force -= offset.normalized() * (9.0 * influence)
 			force.y += 5.0 * influence
 	return force.limit_length(26.0)
+
+
+func _apply_disaster_forces(delta: float) -> void:
+	if weather_state != WeatherState.HURRICANE and weather_state != WeatherState.TORNADO:
+		return
+	for vehicle_node in get_tree().get_nodes_in_group("weather_vehicles"):
+		var vehicle := vehicle_node as RigidBody3D
+		if vehicle == null or vehicle.freeze:
+			continue
+		var distance := vehicle.global_position.distance_to(_focus_position())
+		var influence := clampf(1.0 - distance / 260.0, 0.0, 1.0)
+		if weather_state == WeatherState.TORNADO:
+			var offset := vehicle.global_position - tornado.global_position
+			influence = clampf(1.0 - Vector2(offset.x, offset.z).length() / 150.0, 0.0, 1.0)
+		if influence > 0.0:
+			var force := get_wind_force(vehicle.global_position) * vehicle.mass * (2.2 + influence * 4.0)
+			force.y += vehicle.mass * influence * (18.0 if weather_state == WeatherState.TORNADO else 5.0)
+			vehicle.apply_central_force(force)
+			vehicle.apply_torque(Vector3(0.0, influence * 450.0, influence * 180.0))
+	for player_node in get_tree().get_nodes_in_group("rp_players"):
+		if not player_node is Node3D:
+			continue
+		var player := player_node as Node3D
+		var distance_to_storm := player.global_position.distance_to(_focus_position())
+		if weather_state == WeatherState.TORNADO:
+			distance_to_storm = Vector2((player.global_position - tornado.global_position).x, (player.global_position - tornado.global_position).z).length()
+		if distance_to_storm < 95.0 and player.has_method("apply_weather_damage"):
+			player.call("apply_weather_damage", 3.0 * delta)
+
+
+func _update_disaster_damage(delta: float) -> void:
+	for structure_variant in damaged_structures.keys():
+		var structure := structure_variant as Node3D
+		var data: Dictionary = damaged_structures[structure_variant]
+		data["remaining"] = float(data["remaining"]) - delta
+		if float(data["remaining"]) <= 0.0:
+			if is_instance_valid(structure):
+				structure.visible = true
+			var debris := data["debris"] as Node3D
+			if is_instance_valid(debris):
+				debris.queue_free()
+			damaged_structures.erase(structure_variant)
+		else:
+			damaged_structures[structure_variant] = data
+	if weather_state != WeatherState.HURRICANE and weather_state != WeatherState.TORNADO:
+		return
+	disaster_damage_timer -= delta
+	if disaster_damage_timer > 0.0:
+		return
+	disaster_damage_timer = 5.0 if weather_state == WeatherState.TORNADO else 9.0
+	var center := tornado.global_position if weather_state == WeatherState.TORNADO else _focus_position()
+	var radius := 115.0 if weather_state == WeatherState.TORNADO else 175.0
+	var closest: Node3D = null
+	var closest_distance := radius
+	for structure_node in get_tree().get_nodes_in_group("weather_destructible"):
+		var structure := structure_node as Node3D
+		if structure == null or damaged_structures.has(structure):
+			continue
+		var distance := Vector2(structure.global_position.x - center.x, structure.global_position.z - center.z).length()
+		if distance < closest_distance:
+			closest = structure
+			closest_distance = distance
+	if closest != null:
+		_damage_structure(closest)
+
+
+func _damage_structure(structure: Node3D) -> void:
+	structure.visible = false
+	var debris := Node3D.new()
+	debris.name = "TemporaryStormDebris"
+	debris.global_position = structure.global_position
+	add_child(debris)
+	var colors := [Color(0.43, 0.40, 0.35), Color(0.58, 0.54, 0.47), Color(0.28, 0.29, 0.29)]
+	for i in range(10):
+		var shard := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(rng.randf_range(1.5, 4.0), rng.randf_range(0.6, 2.2), rng.randf_range(1.2, 3.5))
+		shard.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = colors[rng.randi_range(0, colors.size() - 1)]
+		material.roughness = 0.95
+		shard.material_override = material
+		shard.position = Vector3(rng.randf_range(-13.0, 13.0), rng.randf_range(0.2, 5.0), rng.randf_range(-12.0, 12.0))
+		shard.rotation = Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0.0, TAU_VALUE), rng.randf_range(-0.5, 0.5))
+		debris.add_child(shard)
+	damaged_structures[structure] = {"remaining": 38.0, "debris": debris}
