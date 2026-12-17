@@ -34,6 +34,9 @@ jobs:
           find assets -type f -name "*.blend" -delete
             test -s "assets/materials/${asset}/${asset}_1K-JPG_Color.jpg"
           done
+      - name: Install realistic CC0 architectural models
+        run: bash scripts/install_realistic_city_models.sh
+
       - name: Import and parse project
         shell: bash
         run: |
