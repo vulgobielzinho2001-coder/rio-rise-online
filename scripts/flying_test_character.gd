@@ -76,24 +76,29 @@ func _build_touch_controls() -> void:
 
 	speed_label = Label.new()
 	speed_label.text = "VOO LIVRE  |  130 km/h"
-	speed_label.position = Vector2(24, 22)
-	speed_label.add_theme_font_size_override("font_size", 22)
+	speed_label.anchor_left = 0.02
+	speed_label.anchor_top = 0.02
+	speed_label.offset_right = 280
+	speed_label.offset_bottom = 42
+	speed_label.add_theme_font_size_override("font_size", 18)
 	speed_label.add_theme_color_override("font_color", Color.WHITE)
 	panel.add_child(speed_label)
 
-	_add_button(panel, "SUBIR", "up", Vector2(1080, 500))
-	_add_button(panel, "DESCER", "down", Vector2(1080, 590))
-	_add_button(panel, "FRENTE", "forward", Vector2(930, 590))
-	_add_button(panel, "RÉ", "back", Vector2(930, 500))
-	_add_button(panel, "ESQ.", "left", Vector2(780, 590))
-	_add_button(panel, "DIR.", "right", Vector2(780, 500))
+	_add_button(panel, "SUBIR", "up", Vector2(1, 0))
+	_add_button(panel, "DESCER", "down", Vector2(1, 2))
+	_add_button(panel, "FRENTE", "forward", Vector2(0, 1))
+	_add_button(panel, "RÉ", "back", Vector2(1, 1))
+	_add_button(panel, "ESQ.", "left", Vector2(0, 2))
+	_add_button(panel, "DIR.", "right", Vector2(0, 0))
 
 func _add_button(parent: Control, caption: String, action: String, pos: Vector2) -> void:
 	var button := Button.new()
 	button.text = caption
-	button.position = pos
-	button.size = Vector2(125, 72)
-	button.add_theme_font_size_override("font_size", 18)
+	button.anchor_left = 0.70 + pos.x * 0.14
+	button.anchor_top = 0.70 + pos.y * 0.105
+	button.anchor_right = button.anchor_left + 0.13
+	button.anchor_bottom = button.anchor_top + 0.095
+	button.add_theme_font_size_override("font_size", 12)
 	button.modulate = Color(0.82, 0.9, 1.0, 0.92)
 	button.button_down.connect(func(): controls[action] = true)
 	button.button_up.connect(func(): controls[action] = false)
