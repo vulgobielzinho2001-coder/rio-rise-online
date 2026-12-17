@@ -9,41 +9,56 @@ fetch_material() {
   local asset_id="$1"
   local target="$2"
   local archive="$tmp/${asset_id}.zip"
-  echo "Downloading CC0 material: $asset_id"
-  curl -fL --retry 3 --retry-delay 2 "https://ambientcg.com/get?file=${asset_id}_1K-JPG.zip" -o "$archive"
-  mkdir -p "$tmp/$asset_id"
-  unzip -q "$archive" -d "$tmp/$asset_id"
-
+  local unpack="$tmp/${asset_id}"
+  echo "Trying CC0 material: $asset_id"
+  rm -f "assets/materials/${target}_color.jpg" "assets/materials/${target}_normal.jpg" "assets/materials/${target}_roughness.jpg"
+  if ! curl -fsSL --retry 1 --retry-delay 1 "https://ambientcg.com/get?file=${asset_id}_1K-JPG.zip" -o "$archive"; then
+    echo "Unavailable: $asset_id"
+    return 1
+  fi
+  mkdir -p "$unpack"
+  if ! unzip -oq "$archive" -d "$unpack"; then
+    echo "Invalid archive: $asset_id"
+    return 1
+  fi
   local color normal rough
-  color="$(find "$tmp/$asset_id" -type f -iname '*_Color.jpg' | head -n 1)"
-  normal="$(find "$tmp/$asset_id" -type f \( -iname '*_NormalGL.jpg' -o -iname '*_Normal.jpg' \) | head -n 1)"
-  rough="$(find "$tmp/$asset_id" -type f -iname '*_Roughness.jpg' | head -n 1)"
+  color="$(find "$unpack" -type f -iname '*_Color.jpg' | head -n 1 || true)"
+  normal="$(find "$unpack" -type f \( -iname '*_NormalGL.jpg' -o -iname '*_Normal.jpg' \) | head -n 1 || true)"
+  rough="$(find "$unpack" -type f -iname '*_Roughness.jpg' | head -n 1 || true)"
   if [[ -z "$color" ]]; then
-    echo "Color map missing for $asset_id" >&2
-    exit 1
+    echo "No color map in $asset_id"
+    return 1
   fi
   cp "$color" "assets/materials/${target}_color.jpg"
   if [[ -n "$normal" ]]; then cp "$normal" "assets/materials/${target}_normal.jpg"; fi
   if [[ -n "$rough" ]]; then cp "$rough" "assets/materials/${target}_roughness.jpg"; fi
+  return 0
 }
 
-fetch_material "Asphalt002" "asphalt"
-fetch_material "Concrete034" "concrete"
-fetch_material "Grass001" "grass"
-fetch_material "Bricks001" "bricks"
-fetch_material "Bark001" "bark"
+fetch_with_fallback() {
+  local target="$1"
+  shift
+  local asset_id
+  for asset_id in "$@"; do
+    if fetch_material "$asset_id" "$target"; then
+      echo "Selected $asset_id for $target"
+      return 0
+    fi
+  done
+  echo "No remote texture for $target; Godot will use its built-in material fallback."
+  rm -f "assets/materials/${target}_color.jpg" "assets/materials/${target}_normal.jpg" "assets/materials/${target}_roughness.jpg"
+  return 0
+}
 
-mkdir -p assets/sky
-echo "Downloading CC0 daytime sky HDRI: Kloppenheim 03 (Pure Sky)"
-curl -fL --retry 3 --retry-delay 2 \
-  -H "User-Agent: NovaCidadeRP/1.0 (https://github.com/vulgobielzinho2001-coder/rio-rise-online; mobile RP game)" \
-  "https://api.polyhaven.com/files/kloppenheim_03_puresky" -o "$tmp/sky-files.json"
-sky_url="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["hdri"]["1k"]["hdr"]["url"])' "$tmp/sky-files.json")"
-curl -fL --retry 3 --retry-delay 2 "$sky_url" -o assets/sky/kloppenheim_03_puresky_1k.hdr
+fetch_with_fallback asphalt Asphalt002 Asphalt006
+fetch_with_fallback concrete Concrete034 Concrete006
+fetch_with_fallback grass Grass001 Grass003
+fetch_with_fallback bricks Bricks001 Bricks002
+fetch_with_fallback bark Bark001 Bark002
 
 cat > assets/materials/ASSET_CREDITS.txt <<'EOF'
 Visual materials downloaded during CI for Nova Cidade RP.
-Five ambientCG materials and one Poly Haven sky are included under CC0 1.0:
+Five ambientCG materials are selected under CC0 1.0:
 - Asphalt002: road surface
 - Concrete034: sidewalks and concrete structures
 - Grass001: grass and terrain
