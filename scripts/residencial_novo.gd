@@ -78,7 +78,7 @@ func _build_roads() -> void:
 		if i == 0:
 			for z in range(-280, 281, 24):
 				_box(self, Vector3(0.35, 0.035, 10), Vector3(0, 0.14, float(z)), stripe_mat)
-				_box(self, Vector3(10, 0.035, 0.35), Vector3(float(z), 0.14, 0), _mat(Color(0.88, 0.82, 0.58)))
+				_box(self, Vector3(10, 0.035, 0.35), Vector3(float(z), 0.14, 0), stripe_mat)
 
 func _build_blocks() -> void:
 	for bx in range(-2, 2):
