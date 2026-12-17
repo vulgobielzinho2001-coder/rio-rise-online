@@ -28,6 +28,7 @@ func _ready() -> void:
 	_build_park()
 	_build_lights()
 	_build_city_centers()
+	_build_connecting_avenue()
 	_spawn_flying_character()
 
 func _mat(color: Color, roughness := 0.9) -> StandardMaterial3D:
@@ -207,20 +208,34 @@ func _service_building(parent: Node3D, pos: Vector3, sign_text: String, dimensio
 	parent.add_child(root)
 	var facade := _mat(facade_color)
 	var roof := _mat(roof_color)
-	var glass := _mat(Color(0.16, 0.34, 0.43), 0.25)
+	var glass := _mat(Color(0.12, 0.30, 0.39), 0.2)
+	var trim := _mat(Color(0.88, 0.84, 0.72))
+	var dark := _mat(Color(0.12, 0.14, 0.16))
 	_box(root, Vector3(dimensions.x, dimensions.y, dimensions.z), Vector3(0, dimensions.y * 0.5, 0), facade)
 	_box(root, Vector3(dimensions.x + 1.5, 1.0, dimensions.z + 1.5), Vector3(0, dimensions.y + 0.5, 0), roof)
-	for x in [-dimensions.x * 0.32, 0.0, dimensions.x * 0.32]:
-		_box(root, Vector3(dimensions.x * 0.18, dimensions.y * 0.34, 0.22), Vector3(x, dimensions.y * 0.58, dimensions.z * 0.5 + 0.13), glass)
-	_box(root, Vector3(dimensions.x * 0.16, dimensions.y * 0.55, 0.28), Vector3(0, dimensions.y * 0.28, dimensions.z * 0.5 + 0.18), roof)
-	_add_city_label(root, sign_text, Vector3(0, dimensions.y + 3.0, dimensions.z * 0.5 + 1.0))
+	# Fachada com vitrines, molduras, pilares e entrada destacada.
+	for x in [-dimensions.x * 0.34, 0.0, dimensions.x * 0.34]:
+		_box(root, Vector3(dimensions.x * 0.19, dimensions.y * 0.38, 0.28), Vector3(x, dimensions.y * 0.48, dimensions.z * 0.5 + 0.16), glass)
+		_box(root, Vector3(0.55, dimensions.y * 0.48, 0.55), Vector3(x - dimensions.x * 0.105, dimensions.y * 0.48, dimensions.z * 0.5 + 0.18), trim)
+	_box(root, Vector3(dimensions.x * 0.17, dimensions.y * 0.58, 0.32), Vector3(0, dimensions.y * 0.29, dimensions.z * 0.5 + 0.2), dark)
+	_box(root, Vector3(dimensions.x * 0.72, 0.8, 2.2), Vector3(0, dimensions.y + 1.1, dimensions.z * 0.5 + 1.0), roof)
+	_box(root, Vector3(dimensions.x * 0.78, 0.28, 2.35), Vector3(0, dimensions.y + 0.62, dimensions.z * 0.5 + 1.0), trim)
+	# Marquise e degraus de entrada.
+	_box(root, Vector3(dimensions.x * 0.32, 0.45, 3.2), Vector3(0, dimensions.y * 0.72, dimensions.z * 0.5 + 2.0), dark)
+	_box(root, Vector3(dimensions.x * 0.34, 0.22, 4.0), Vector3(0, 0.18, dimensions.z * 0.5 + 2.0), concrete)
+	# Área de estacionamento frontal, vagas e canteiros.
+	_box(root, Vector3(dimensions.x * 1.05, 0.12, 9.0), Vector3(0, 0.08, dimensions.z * 0.5 + 7.0), asphalt)
+	for i in range(3):
+		var park_x := -dimensions.x * 0.32 + float(i) * dimensions.x * 0.32
+		_box(root, Vector3(0.18, 0.025, 5.2), Vector3(park_x, 0.16, dimensions.z * 0.5 + 7.0), stripe_mat)
+	_add_city_label(root, sign_text, Vector3(0, dimensions.y + 4.0, dimensions.z * 0.5 + 2.2))
 
 func _add_city_label(parent: Node3D, label_text: String, pos: Vector3) -> void:
 	var label := Label3D.new()
 	label.text = label_text
 	label.position = pos
-	label.font_size = 48
-	label.pixel_size = 0.012
+	label.font_size = 64
+	label.pixel_size = 0.02
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.modulate = Color(1.0, 0.94, 0.72)
 	parent.add_child(label)
@@ -231,3 +246,17 @@ func _spawn_flying_character() -> void:
 	character.position = Vector3(0, 65, 0)
 	character.set_script(load("res://scripts/flying_test_character.gd"))
 	add_child(character)
+
+
+func _build_connecting_avenue() -> void:
+	# Eixo viário contínuo que conecta os dois centros urbanos ao bairro residencial.
+	_box(self, Vector3(1040, 0.18, 26), Vector3(0, 0.08, 0), asphalt)
+	_box(self, Vector3(1040, 0.22, 2.0), Vector3(0, 0.19, -15), concrete)
+	_box(self, Vector3(1040, 0.22, 2.0), Vector3(0, 0.19, 15), concrete)
+	for x in range(-500, 501, 24):
+		_box(self, Vector3(10, 0.035, 0.35), Vector3(float(x), 0.19, 0), stripe_mat)
+	# Rotatórias ajardinadas nos acessos dos dois centros.
+	for x in [-430.0, 430.0]:
+		var island := _mat(Color(0.16, 0.31, 0.13))
+		_box(self, Vector3(18, 0.3, 8), Vector3(x, 0.22, 0), island)
+		_tree(self, Vector3(x, 0.35, 0))
