@@ -13,7 +13,7 @@ var look_last_position := Vector2.ZERO
 var controls := {"up": false, "down": false}
 var speed_label: Label
 var camera_pivot: Node3D
-var camera_pitch := deg_to_rad(-27.0)
+var camera_pitch := deg_to_rad(-45.0)
 var camera_yaw := 0.0
 var joystick_base: Panel
 var joystick_knob: Panel
