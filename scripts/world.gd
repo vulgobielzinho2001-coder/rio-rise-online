@@ -1898,6 +1898,11 @@ func _make_regional_city(center: Vector3, city_name: String, city_index: int) ->
     _road_surface(city_root, Vector3(0, 0.06, 0), Vector3(48, 0.16, 14000))
     _sidewalk_surface(city_root, Vector3(0, 0.14, 30), Vector3(14000, 0.22, 4.5))
     _sidewalk_surface(city_root, Vector3(30, 0.14, 0), Vector3(4.5, 0.22, 14000))
+    # Peças modulares CC0 aplicadas no centro urbano de cada uma das cinco cidades.
+    _regional_prop(city_root, "res://assets/3d/city_kit/extra/asfalto_cruzamento.glb", Vector3(0, 0.16, 0), 20.0)
+    _regional_prop(city_root, "res://assets/3d/city_kit/extra/avenida_canteiro.glb", Vector3(0, 0.18, 620), 12.0)
+    _regional_prop(city_root, "res://assets/3d/city_kit/extra/calcada.glb", Vector3(0, 0.18, 38), 8.0)
+    _regional_prop(city_root, "res://assets/3d/city_kit/extra/calcada.glb", Vector3(38, 0.18, 0), 8.0, PI * 0.5)
 
     var colors: Array[Color] = [
         Color(0.55, 0.60, 0.64), Color(0.70, 0.66, 0.58),
@@ -1914,8 +1919,13 @@ func _make_regional_city(center: Vector3, city_name: String, city_index: int) ->
                 _regional_building(city_root, district + Vector3(145, 0, 135), Vector3(100, tower_height, 88), colors[building_index % colors.size()], floors)
                 _regional_building(city_root, district + Vector3(-155, 0, -145), Vector3(92, tower_height * 0.82, 82), colors[(building_index + 1) % colors.size()], maxi(5, floors - 3))
             else:
-                # Bairros de apartamentos e comércio local, com quadras amplas.
-                _regional_building(city_root, district + Vector3(0, 0, 0), Vector3(132, 22 + float((building_index % 4) * 3.5), 104), colors[building_index % colors.size()], 7 + building_index % 4)
+                # Mistura prédios reais do kit CC0 com a arquitetura procedural leve.
+                if district_x == -3 and district_z == 2:
+                    _regional_asset(city_root, "res://assets/3d/city_kit/extra/predio_misto.glb", district, 4.0, Vector3(132, 34, 104))
+                elif district_x == 3 and district_z == -2:
+                    _regional_asset(city_root, "res://assets/3d/city_kit/extra/casa_encosta.glb", district, 4.0, Vector3(68, 22, 58))
+                else:
+                    _regional_building(city_root, district + Vector3(0, 0, 0), Vector3(132, 22 + float((building_index % 4) * 3.5), 104), colors[building_index % colors.size()], 7 + building_index % 4)
                 if (district_x + district_z + city_index) % 2 == 0:
                     _regional_building(city_root, district + Vector3(205, 0, 165), Vector3(86, 15, 76), Color(0.62, 0.55, 0.46), 5)
             building_index += 1
@@ -2016,6 +2026,23 @@ func _regional_asset(parent: Node3D, scene_path: String, pos: Vector3, model_sca
     collision.shape = shape
     collision.position.y = collision_size.y * 0.5
     body.add_child(collision)
+
+func _regional_prop(parent: Node3D, scene_path: String, pos: Vector3, model_scale: float, yaw: float = 0.0) -> void:
+    var packed: PackedScene = regional_asset_cache.get(scene_path)
+    if packed == null:
+        packed = load(scene_path) as PackedScene
+        if packed == null:
+            push_warning("Peça urbana ausente: " + scene_path)
+            return
+        regional_asset_cache[scene_path] = packed
+    var model := packed.instantiate() as Node3D
+    if model == null:
+        return
+    model.position = pos
+    model.scale = Vector3.ONE * model_scale
+    model.rotation.y = yaw
+    parent.add_child(model)
+    _make_model_matte(model)
 
 func _make_regional_highways(city_centers: Array[Vector3]) -> void:
     # Rodovias largas ligam os cinco centros. A malha de asfalto é segmentada para renderização.
