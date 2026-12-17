@@ -157,6 +157,7 @@ func _build_block(center: Vector3, bx: int, bz: int) -> void:
 func _build_house(pos: Vector3, style: int) -> void:
 	var root := Node3D.new()
 	root.position = pos
+	root.add_to_group("weather_destructible")
 	add_child(root)
 	var body_mat: Material = house_mats[posmod(style, house_mats.size())]
 	var roof_mat: Material = roof_mats[posmod(style, roof_mats.size())]
@@ -274,6 +275,7 @@ func _build_city_hub(center: Vector3, city_name: String, facade: Color) -> void:
 func _service_building(parent: Node3D, pos: Vector3, sign_text: String, dimensions: Vector3, facade_color: Color, roof_color: Color) -> void:
 	var root := Node3D.new()
 	root.position = pos
+	root.add_to_group("weather_destructible")
 	parent.add_child(root)
 	var facade := _mat(facade_color)
 	_apply_pbr(facade, "res://assets/materials/concrete", Vector3(3, 3, 3))
@@ -350,6 +352,7 @@ func _build_apartments(parent: Node3D, city_name: String) -> void:
 		var x := -125.0 + float(i) * 250.0
 		var building := Node3D.new()
 		building.position = Vector3(x, 0, 125)
+		building.add_to_group("weather_destructible")
 		parent.add_child(building)
 		var floors := 5 if city_name == "NOVA AURORA" else 3
 		var height := float(floors) * 4.0
@@ -526,6 +529,7 @@ func _build_outer_city_blocks(parent: Node3D, city_name: String) -> void:
 	for i in range(locations.size()):
 		var block := Node3D.new()
 		block.position = locations[i]
+		block.add_to_group("weather_destructible")
 		parent.add_child(block)
 		var height := float(floor_count) * 3.6
 		_box(block, Vector3(38, height, 30), Vector3(0, height * 0.5, 0), facade_mats[i % facade_mats.size()])
