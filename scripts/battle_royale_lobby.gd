@@ -181,7 +181,12 @@ func _show_lobby_page() -> void:
 	profile_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	profile_row.add_child(profile_label)
 	var rank_label := Label.new()
-	rank_label.text = "BRONZE\nTEMPORADA 1"
+	var progression := get_parent().get_node_or_null("BattleRoyaleProgression")
+\tif progression != null:
+\t\tvar current_profile: Dictionary = progression.get_profile("local_player")
+\t\trank_label.text = str(current_profile.get("rank_name", "Bronze")).to_upper() + "\\n" + str(current_profile.get("rank_points", 0)) + " PONTOS"
+\telse:
+\t\trank_label.text = "BRONZE\\nTEMPORADA 1"
 	rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	rank_label.add_theme_color_override("font_color", Color(0.85, 0.68, 0.42))
 	profile_row.add_child(rank_label)
@@ -231,6 +236,8 @@ func _show_rank_page() -> void:
 	_add_body_text("PARTIDAS: " + str(profile.get("matches", 0)))
 	_add_body_text("VITÓRIAS: " + str(profile.get("wins", 0)))
 	_add_body_text("ELIMINAÇÕES: " + str(profile.get("eliminations", 0)))
+\t_add_body_text("TOP 10: " + str(profile.get("top_ten", 0)))
+\t_add_body_text("FALTAM " + str(progression.get_points_to_next_rank(int(profile.get("rank_points", 0)))) + " PONTOS PARA A PRÓXIMA PATENTE")
 	_add_body_text("A pontuação já tem uma base local. Resultado online, temporadas sincronizadas e ranking global dependem do futuro servidor.")
 
 
