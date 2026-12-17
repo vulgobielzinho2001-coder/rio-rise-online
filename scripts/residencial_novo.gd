@@ -200,6 +200,7 @@ func _build_city_hub(center: Vector3, city_name: String, facade: Color) -> void:
 		var x := -105.0 + float(i) * 70.0
 		_service_building(district, Vector3(x, 0, -22), "COMÉRCIO", Vector3(24, 8, 18), Color(0.75, 0.68, 0.56), Color(0.30, 0.24, 0.20))
 		_service_building(district, Vector3(x, 0, 22), "SERVIÇOS", Vector3(24, 8, 18), Color(0.68, 0.73, 0.72), Color(0.24, 0.31, 0.34))
+	_build_apartments(district, city_name)
 	_add_city_label(district, city_name, Vector3(0, 24, -145))
 
 func _service_building(parent: Node3D, pos: Vector3, sign_text: String, dimensions: Vector3, facade_color: Color, roof_color: Color) -> void:
@@ -260,3 +261,29 @@ func _build_connecting_avenue() -> void:
 		var island := _mat(Color(0.16, 0.31, 0.13))
 		_box(self, Vector3(18, 0.3, 8), Vector3(x, 0.22, 0), island)
 		_tree(self, Vector3(x, 0.35, 0))
+
+
+func _build_apartments(parent: Node3D, city_name: String) -> void:
+	var apartment_mat := _mat(Color(0.72, 0.70, 0.64))
+	var balcony_mat := _mat(Color(0.24, 0.28, 0.29))
+	var glass := _mat(Color(0.16, 0.34, 0.43), 0.22)
+	var count := 2 if city_name == "NOVA AURORA" else 1
+	for i in range(count):
+		var x := -125.0 + float(i) * 250.0
+		var building := Node3D.new()
+		building.position = Vector3(x, 0, 125)
+		parent.add_child(building)
+		var floors := 5 if city_name == "NOVA AURORA" else 3
+		var height := float(floors) * 4.0
+		_box(building, Vector3(34, height, 26), Vector3(0, height * 0.5, 0), apartment_mat)
+		_box(building, Vector3(36, 1.0, 28), Vector3(0, height + 0.5, 0), balcony_mat)
+		for floor in range(floors):
+			for side in [-1.0, 1.0]:
+				var y := 2.3 + float(floor) * 4.0
+				_box(building, Vector3(8.0, 2.0, 0.22), Vector3(side * 8.5, y, 13.2), glass)
+				_box(building, Vector3(9.0, 0.22, 1.4), Vector3(side * 8.5, y - 1.15, 14.0), balcony_mat)
+		_box(building, Vector3(8, 3.4, 0.3), Vector3(0, 1.7, 13.3), glass)
+		_box(building, Vector3(42, 0.18, 12), Vector3(0, 0.12, 22), asphalt)
+		for z in [-4.0, 0.0, 4.0]:
+			_box(building, Vector3(0.16, 0.025, 3.2), Vector3(0, 0.22, 22 + z), stripe_mat)
+	_add_city_label(parent, "RESIDENCIAL", Vector3(0, 12, 145))
