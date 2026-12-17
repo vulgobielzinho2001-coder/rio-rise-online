@@ -937,8 +937,7 @@ func _city_asset(scene_path: String, pos: Vector3, model_scale: float, collision
     if front_sign < 0.0:
         model.rotation.y = PI
     building.add_child(model)
-    _fit_building_model(model, collision_size)
-    _make_building_model_materials(model)
+    _fit_building_model(model, collision_size, model_scale)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = collision_size
@@ -946,8 +945,9 @@ func _city_asset(scene_path: String, pos: Vector3, model_scale: float, collision
     collision.position.y = collision_size.y * 0.5
     building.add_child(collision)
 
-func _fit_building_model(model: Node3D, target_size: Vector3) -> void:
-    # Escala uniforme: 1 unidade Godot = 1 metro. Nunca deforma o GLB por eixo.
+func _fit_building_model(model: Node3D, target_size: Vector3, requested_scale: float = 1.0) -> void:
+    # Usa a escala de catálogo do modelo e só reduz quando ultrapassa o lote.
+    # Mantém a proporção 3D sem encolher prédios apenas para preencher um volume de colisão.
     var combined_bounds := AABB()
     var has_bounds := false
     var pending: Array[Node] = [model]
@@ -966,10 +966,11 @@ func _fit_building_model(model: Node3D, target_size: Vector3) -> void:
     if not has_bounds or minf(combined_bounds.size.x, minf(combined_bounds.size.y, combined_bounds.size.z)) <= 0.001:
         push_warning("Não foi possível medir o modelo de construção: " + model.name)
         return
-    var fit_x := target_size.x / combined_bounds.size.x
-    var fit_y := target_size.y / combined_bounds.size.y
-    var fit_z := target_size.z / combined_bounds.size.z
-    var uniform_scale := minf(fit_x, minf(fit_y, fit_z))
+    var base_scale := maxf(requested_scale, 0.001)
+    var fit_x := target_size.x / (combined_bounds.size.x * base_scale)
+    var fit_y := target_size.y / (combined_bounds.size.y * base_scale)
+    var fit_z := target_size.z / (combined_bounds.size.z * base_scale)
+    var uniform_scale := base_scale * minf(1.0, minf(fit_x, minf(fit_y, fit_z)))
     model.scale = Vector3.ONE * uniform_scale
     model.position = Vector3(
         -combined_bounds.get_center().x * uniform_scale,
@@ -1492,6 +1493,10 @@ func _update_territory_war_marker(data: Dictionary) -> void:
             label.text = "GUERRA: " + str(data.get("name", "TERRITÓRIO")) + "\nÁREA DE DISPUTA"
 
 func _process(delta: float) -> void:
+    regional_city_stream_timer += delta
+    if regional_city_stream_timer >= 1.0:
+        regional_city_stream_timer = 0.0
+        _update_regional_city_streaming()
     territory_war_blink += delta
     if is_instance_valid(territory_war_marker) and territory_war_marker.visible:
         var pulse := 0.55 + 0.45 * absf(sin(territory_war_blink * 3.0))
@@ -1687,24 +1692,6 @@ func get_clock_text() -> String:
     var minutes := total_minutes % 60
     return "%02d:%02d" % [hours, minutes]
 
-func _make_building_model_materials(root: Node) -> void:
-    # Preserva integralmente cores e texturas originais dos GLBs. Hospital e apartamentos usam mapas PBR incorporados.
-    # Não aplica ruído procedural nas fachadas: isso causava o padrão cinza/manchado.
-    if root is MeshInstance3D:
-        var mesh_instance := root as MeshInstance3D
-        if mesh_instance.mesh != null:
-            for surface_index in range(mesh_instance.mesh.get_surface_count()):
-                var source_material := mesh_instance.get_active_material(surface_index)
-                if source_material is StandardMaterial3D:
-                    var material_copy := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
-                    material_copy.roughness = clampf(material_copy.roughness, 0.45, 0.92)
-                    material_copy.metallic = clampf(material_copy.metallic, 0.0, 0.18)
-                    # Mantém albedo_texture, normal_texture, albedo_color e transparência originais.
-                    mesh_instance.set_surface_override_material(surface_index, material_copy)
-    for child in root.get_children():
-        _make_building_model_materials(child)
-
-
 func _make_model_matte(root: Node) -> void:
     if root is MeshInstance3D:
         var mesh_instance := root as MeshInstance3D
@@ -1728,6 +1715,11 @@ func _make_model_matte(root: Node) -> void:
 const REGIONAL_MAP_HALF_SIZE := 17500.0
 const REGIONAL_CITY_OFFSET := 10500.0
 var regional_asset_cache: Dictionary = {}
+var regional_city_definitions: Array[Dictionary] = []
+var regional_city_roots: Dictionary = {}
+var regional_city_stream_timer := 0.0
+const REGIONAL_CITY_LOAD_DISTANCE := 8500.0
+const REGIONAL_CITY_UNLOAD_DISTANCE := 11000.0
 
 func _make_regional_world() -> void:
     # Terreno modular para evitar uma única malha colossal e permitir expansão por regiões.
@@ -1769,9 +1761,34 @@ func _make_regional_world() -> void:
             _expand_capital_district(city_centers[index])
             _make_capital_neighborhood_roads(city_centers[index])
         else:
-            _make_regional_city(city_centers[index], city_names[index], index)
+            # Cidades regionais são criadas somente quando o jogador se aproxima.
+            # Isso evita carregar centenas de prédios e colisões das quatro cidades ao iniciar.
+            regional_city_definitions.append({
+                "center": city_centers[index],
+                "name": city_names[index],
+                "index": index
+            })
 
     _make_regional_highways(city_centers)
+
+func _update_regional_city_streaming() -> void:
+    var player := get_node_or_null("Player") as Node3D
+    if player == null:
+        return
+    var player_position := Vector2(player.global_position.x, player.global_position.z)
+    for definition in regional_city_definitions:
+        var city_index := int(definition["index"])
+        var center: Vector3 = definition["center"]
+        var distance := player_position.distance_to(Vector2(center.x, center.z))
+        var loaded_city := regional_city_roots.get(city_index) as Node3D
+        if is_instance_valid(loaded_city):
+            if distance > REGIONAL_CITY_UNLOAD_DISTANCE:
+                regional_city_roots.erase(city_index)
+                loaded_city.queue_free()
+        elif distance <= REGIONAL_CITY_LOAD_DISTANCE:
+            var city_root := _make_regional_city(center, str(definition["name"]), city_index)
+            if city_root != null:
+                regional_city_roots[city_index] = city_root
 
 func _expand_capital_district(center: Vector3) -> void:
     # Quadras da capital com modelos 3D variados, sem alterar ruas ou terreno.
@@ -1884,7 +1901,7 @@ func _regional_park_tree(parent: Node3D, pos: Vector3) -> void:
     crown.material_override = crown_material
     parent.add_child(crown)
 
-func _make_regional_city(center: Vector3, city_name: String, city_index: int) -> void:
+func _make_regional_city(center: Vector3, city_name: String, city_index: int) -> Node3D:
     var city_root := Node3D.new()
     city_root.name = "RegionalCity_%d_%s" % [city_index + 1, city_name.replace(" ", "_")]
     city_root.position = center
@@ -1990,6 +2007,7 @@ func _make_regional_city(center: Vector3, city_name: String, city_index: int) ->
     sign.font_size = 64
     sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     city_root.add_child(sign)
+    return city_root
 
 func _regional_building(parent: Node3D, pos: Vector3, size: Vector3, color: Color, floors: int) -> void:
     var body := StaticBody3D.new()
@@ -2050,8 +2068,7 @@ func _regional_asset(parent: Node3D, scene_path: String, pos: Vector3, model_sca
         body.queue_free()
         return
     body.add_child(model)
-    _fit_building_model(model, collision_size)
-    _make_building_model_materials(model)
+    _fit_building_model(model, collision_size, model_scale)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = collision_size
