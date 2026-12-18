@@ -82,6 +82,7 @@ func _build_lobby_world() -> void:
 
 	_build_lobby_floor()
 	_build_skyline()
+	_build_lobby_details()
 	_build_portal_arch()
 	_build_character_preview()
 
@@ -145,6 +146,47 @@ func _build_skyline() -> void:
 		var light_strip := _add_box(Vector3(side * 4.4, 2.25, -2.67), Vector3(0.035, 4.0, 0.025), COLOR_CYAN, 0.3, 0.4)
 		light_strip.material_override = _glow_material(COLOR_CYAN, 1.3)
 
+func _build_lobby_details() -> void:
+	# Camadas arquitetônicas e painéis de luz para dar profundidade ao cenário.
+	_add_box(Vector3(0.0, 5.15, -3.25), Vector3(10.8, 0.22, 0.32), Color(0.025, 0.07, 0.13), 0.38, 0.62)
+	var overhead_line := _add_box(Vector3(0.0, 5.03, -3.05), Vector3(9.8, 0.035, 0.035), COLOR_CYAN, 0.3, 0.4)
+	overhead_line.material_override = _glow_material(COLOR_CYAN, 1.7)
+
+	for side in [-1.0, 1.0]:
+		var screen_x := side * 5.25
+		_add_box(Vector3(screen_x, 2.15, -1.65), Vector3(1.65, 2.75, 0.18), Color(0.012, 0.028, 0.055), 0.3, 0.7)
+		var screen_face := _add_box(Vector3(screen_x, 2.18, -1.535), Vector3(1.42, 2.42, 0.035), Color(0.018, 0.09, 0.15), 0.28, 0.42)
+		for line_index in range(4):
+			var line_y := 1.35 + float(line_index) * 0.48
+			var accent := _add_box(Vector3(screen_x, line_y, -1.505), Vector3(0.98 if line_index == 0 else 0.72, 0.035, 0.018), COLOR_CYAN if line_index == 0 else Color(0.08, 0.3, 0.48), 0.25, 0.3)
+			accent.material_override = _glow_material(accent.material_override.albedo_color, 0.9)
+		var support := _add_box(Vector3(screen_x, 0.45, -1.65), Vector3(0.12, 0.8, 0.14), Color(0.035, 0.08, 0.13), 0.42, 0.65)
+
+	for side in [-1.0, 1.0]:
+		var beacon := MeshInstance3D.new()
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = 0.16
+		cylinder.bottom_radius = 0.28
+		cylinder.height = 2.8
+		cylinder.radial_segments = 16
+		beacon.mesh = cylinder
+		beacon.position = Vector3(side * 7.1, 1.4, -4.0)
+		beacon.material_override = _material(Color(0.025, 0.07, 0.12), 0.38, 0.7)
+		add_child(beacon)
+		var beacon_light := _add_box(Vector3(side * 7.1, 1.55, -3.82), Vector3(0.045, 2.1, 0.035), COLOR_BLUE, 0.25, 0.4)
+		beacon_light.material_override = _glow_material(COLOR_BLUE, 1.5)
+
+	for radius in [3.05, 3.22]:
+		var floor_ring := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = radius
+		torus.outer_radius = radius + 0.018
+		torus.rings = 48
+		floor_ring.mesh = torus
+		floor_ring.position = Vector3(0.0, 0.035, -0.35)
+		floor_ring.material_override = _glow_material(COLOR_BLUE if radius < 3.1 else COLOR_CYAN, 0.7)
+		add_child(floor_ring)
+
 func _build_portal_arch() -> void:
 	for side in [-1.0, 1.0]:
 		var post := _add_box(Vector3(side * 2.8, 2.0, -3.8), Vector3(0.16, 4.0, 0.18), Color(0.035, 0.09, 0.17), 0.42, 0.65)
@@ -160,42 +202,22 @@ func _build_portal_arch() -> void:
 func _build_character_preview() -> void:
 	avatar_root = Node3D.new()
 	avatar_root.name = "LobbyCharacterPreview"
-	avatar_root.position = Vector3(0.0, 0.18, -0.35)
+	avatar_root.position = Vector3(0.0, 0.24, -0.35)
 	add_child(avatar_root)
 
-	# Character preview is a lightweight temporary mesh; the rigged character pack is planned for replacement.
-	var leg_left := _add_capsule(avatar_root, Vector3(-0.22, 0.48, 0.0), Vector3(0.19, 0.55, 0.2), Color(0.035, 0.055, 0.09))
-	var leg_right := _add_capsule(avatar_root, Vector3(0.22, 0.48, 0.0), Vector3(0.19, 0.55, 0.2), Color(0.035, 0.055, 0.09))
-	_add_box_to(avatar_root, Vector3(-0.22, 0.12, 0.08), Vector3(0.25, 0.18, 0.42), Color(0.018, 0.025, 0.04))
-	_add_box_to(avatar_root, Vector3(0.22, 0.12, 0.08), Vector3(0.25, 0.18, 0.42), Color(0.018, 0.025, 0.04))
+	# Modelo humanoide rigado Quaternius CC0, importado em GLB.
+	var packed_character := load("res://assets/characters/vayron_operator.glb") as PackedScene
+	if packed_character != null:
+		var imported_character := packed_character.instantiate() as Node3D
+		if imported_character != null:
+			imported_character.name = "VayronOperator3D"
+			avatar_root.add_child(imported_character)
+			return
 
-	avatar_torso = Node3D.new()
-	avatar_torso.position = Vector3(0.0, 1.15, 0.0)
-	avatar_root.add_child(avatar_torso)
-	_add_capsule(avatar_torso, Vector3(0.0, 0.0, 0.0), Vector3(0.56, 0.68, 0.34), Color(0.045, 0.22, 0.39))
-	_add_box_to(avatar_torso, Vector3(0.0, 0.04, 0.29), Vector3(0.32, 0.38, 0.035), Color(0.07, 0.42, 0.66))
-	_add_box_to(avatar_torso, Vector3(0.0, -0.35, 0.0), Vector3(0.58, 0.13, 0.37), Color(0.035, 0.06, 0.1))
-	_add_capsule(avatar_torso, Vector3(0.0, 0.53, 0.0), Vector3(0.16, 0.2, 0.16), Color(0.55, 0.36, 0.26))
-	_add_sphere(avatar_torso, Vector3(0.0, 0.88, 0.0), Vector3(0.31, 0.36, 0.29), Color(0.66, 0.46, 0.34))
-	_add_sphere(avatar_torso, Vector3(0.0, 1.08, -0.01), Vector3(0.32, 0.16, 0.3), Color(0.035, 0.045, 0.065))
-	_add_box_to(avatar_torso, Vector3(0.0, 0.83, 0.27), Vector3(0.2, 0.035, 0.018), Color(0.12, 0.17, 0.22))
-
-	avatar_arm_left = Node3D.new()
-	avatar_arm_left.position = Vector3(-0.39, 0.38, 0.0)
-	avatar_torso.add_child(avatar_arm_left)
-	_add_capsule(avatar_arm_left, Vector3(-0.08, -0.2, 0.0), Vector3(0.18, 0.43, 0.18), Color(0.045, 0.2, 0.36))
-	_add_capsule(avatar_arm_left, Vector3(-0.1, -0.62, 0.015), Vector3(0.145, 0.35, 0.15), Color(0.58, 0.39, 0.29))
-	_add_box_to(avatar_arm_left, Vector3(-0.1, -0.43, 0.14), Vector3(0.22, 0.1, 0.035), Color(0.06, 0.38, 0.56))
-
-	avatar_arm_right = Node3D.new()
-	avatar_arm_right.position = Vector3(0.39, 0.38, 0.0)
-	avatar_torso.add_child(avatar_arm_right)
-	_add_capsule(avatar_arm_right, Vector3(0.08, -0.2, 0.0), Vector3(0.18, 0.43, 0.18), Color(0.045, 0.2, 0.36))
-	_add_capsule(avatar_arm_right, Vector3(0.1, -0.62, 0.015), Vector3(0.145, 0.35, 0.15), Color(0.58, 0.39, 0.29))
-	_add_box_to(avatar_arm_right, Vector3(0.1, -0.43, 0.14), Vector3(0.22, 0.1, 0.035), Color(0.06, 0.38, 0.56))
-
-	_add_box_to(avatar_root, Vector3(0.0, 1.9, -0.01), Vector3(0.4, 0.07, 0.35), Color(0.035, 0.045, 0.065))
-	_add_box_to(avatar_root, Vector3(0.0, 1.48, -0.22), Vector3(0.48, 0.52, 0.12), Color(0.08, 0.12, 0.18))
+	# Fallback simples para manter o lobby acessível se o importador falhar.
+	_add_capsule(avatar_root, Vector3(0.0, 0.95, 0.0), Vector3(0.48, 0.95, 0.28), Color(0.035, 0.12, 0.2))
+	_add_sphere(avatar_root, Vector3(0.0, 1.85, 0.0), Vector3(0.3, 0.34, 0.28), Color(0.55, 0.38, 0.3))
+	_add_box_to(avatar_root, Vector3(0.0, 0.48, 0.0), Vector3(0.58, 0.16, 0.34), Color(0.025, 0.035, 0.06))
 
 func _build_interface() -> void:
 	var layer := CanvasLayer.new()
@@ -232,9 +254,9 @@ func _build_interface() -> void:
 	# Character identity panel
 	_label(root, "SEU OPERADOR", Rect2(490, 96, 300, 24), 13, COLOR_CYAN, true)
 	_label(root, "VANGUARDA", Rect2(490, 121, 300, 42), 28, COLOR_TEXT, true)
-	_label(root, "PERSONAGEM DE TESTE", Rect2(490, 161, 260, 20), 12, COLOR_MUTED, true)
+	_label(root, "OPERADOR 3D • MODELO BASE", Rect2(490, 161, 300, 20), 12, COLOR_MUTED, true)
 	_panel(root, Rect2(490, 188, 286, 36), Color(0.02, 0.07, 0.13, 0.88), Color(0.1, 0.42, 0.64, 0.65))
-	_label(root, "VISUAL PROVISÓRIO  •  MODELO 3D", Rect2(503, 198, 260, 18), 11, COLOR_MUTED, true)
+	_label(root, "HUMANOIDE RIGADO • QUATERNIUS CC0", Rect2(503, 198, 270, 18), 10, COLOR_MUTED, true)
 
 	# Right event panel
 	_panel(root, Rect2(1000, 106, 252, 304), COLOR_PANEL, Color(0.08, 0.28, 0.48, 0.7))
@@ -379,7 +401,7 @@ func _start_training() -> void:
 		return
 	is_queueing = true
 	play_button.disabled = true
-	for count in range(5, 0, -1):
+	for count in range(40, 0, -1):
 		status_text.text = "PARTIDA COMEÇA EM  %02d" % count
 		await get_tree().create_timer(1.0).timeout
 	status_text.text = "ABRINDO PORTAL..."
