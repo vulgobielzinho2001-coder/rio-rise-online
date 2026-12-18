@@ -9,6 +9,7 @@ on:
       - "export_presets.cfg"
       - "scenes/**"
       - "scripts/**"
+      - "assets/**"
       - ".github/workflows/android-apk.yml"
 
 jobs:
@@ -53,10 +54,33 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-      - name: Import project
-        run: godot --headless --editor --path . --quit
+      - name: Import project and reject Godot errors
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR:" /tmp/godot-import.log; then
+            echo "Godot reported an import or script error."
+            exit 1
+          fi
       - name: Runtime smoke test (lobby)
-        run: godot --headless --path . --quit-after 120
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --quit-after 180 2>&1 | tee /tmp/godot-lobby.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR:" /tmp/godot-lobby.log; then
+            echo "Lobby runtime test reported a Godot error."
+            exit 1
+          fi
+      - name: Runtime smoke test (match scene)
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --scene res://scenes/match.tscn --quit-after 600 2>&1 | tee /tmp/godot-match.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR:" /tmp/godot-match.log; then
+            echo "Match runtime test reported a Godot error."
+            exit 1
+          fi
       - name: Export ARM64 APK
         run: |
           mkdir -p build
