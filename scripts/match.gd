@@ -18,6 +18,11 @@ var zone_radius := 48.0
 var portal_node: MeshInstance3D
 
 var mats: Dictionary = {}
+var movement_controls: Control
+var movement_input := Vector2.ZERO
+var sprint_held := false
+var jump_requested := false
+var match_active := false
 
 func _ready() -> void:
 	DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE)
@@ -28,9 +33,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if player != null and map_camera != null:
-		var target := player.global_position + Vector3(0.0, 9.0, 15.0)
-		map_camera.global_position = map_camera.global_position.lerp(target, minf(1.0, delta * 2.8))
-		map_camera.look_at(player.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
+		var camera_offset := Vector3(0.0, 5.2, 8.4) if landed else Vector3(0.0, 10.0, 16.0)
+		var target := player.global_position + camera_offset
+		map_camera.global_position = map_camera.global_position.lerp(target, minf(1.0, delta * 5.0))
+		map_camera.look_at(player.global_position + Vector3(0.0, 1.05, 0.0), Vector3.UP)
 
 func _make_materials() -> void:
 	mats["grass"] = _mat(Color(0.19, 0.34, 0.19), 1.0)
@@ -76,7 +82,7 @@ func _build_arena() -> void:
 
 	map_camera = Camera3D.new()
 	map_camera.position = Vector3(0.0, 24.0, 38.0)
-	map_camera.fov = 62.0
+	map_camera.fov = 70.0
 	add_child(map_camera)
 	map_camera.look_at(Vector3.ZERO, Vector3.UP)
 	map_camera.current = true
@@ -318,11 +324,55 @@ func _build_hud() -> void:
 	root.add_child(result_button)
 
 	var back_button := Button.new()
-	back_button.text = "SAIR"
-	back_button.position = Vector2(30, 630)
-	back_button.size = Vector2(130, 48)
+	back_button.text = "VOLTAR AO LOBBY"
+	back_button.position = Vector2(30, 640)
+	back_button.size = Vector2(190, 52)
 	back_button.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/lobby.tscn"))
 	root.add_child(back_button)
+	_build_mobile_controls(root)
+
+func _build_mobile_controls(root: Control) -> void:
+	movement_controls = Control.new()
+	movement_controls.name = "MobileMovementControls"
+	movement_controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	movement_controls.visible = false
+	root.add_child(movement_controls)
+	_make_hold_button(movement_controls, "▲", Rect2(104, 490, 72, 64), Vector2(0.0, 1.0))
+	_make_hold_button(movement_controls, "◀", Rect2(30, 556, 72, 64), Vector2(-1.0, 0.0))
+	_make_hold_button(movement_controls, "▼", Rect2(104, 556, 72, 64), Vector2(0.0, -1.0))
+	_make_hold_button(movement_controls, "▶", Rect2(178, 556, 72, 64), Vector2(1.0, 0.0))
+	var sprint_button := _make_action_button(movement_controls, "CORRER", Rect2(1090, 468, 150, 64), Color(0.04, 0.34, 0.52))
+	sprint_button.button_down.connect(func(): sprint_held = true)
+	sprint_button.button_up.connect(func(): sprint_held = false)
+	var jump_button := _make_action_button(movement_controls, "PULAR", Rect2(1090, 548, 150, 76), Color(0.03, 0.48, 0.62))
+	jump_button.button_down.connect(func(): jump_requested = true)
+
+func _make_hold_button(parent: Control, caption: String, rect: Rect2, direction: Vector2) -> Button:
+	var item := _make_action_button(parent, caption, rect, Color(0.025, 0.12, 0.2, 0.88))
+	item.button_down.connect(func(): movement_input = direction)
+	item.button_up.connect(func(): movement_input = Vector2.ZERO)
+	return item
+
+func _make_action_button(parent: Control, caption: String, rect: Rect2, tint: Color) -> Button:
+	var item := Button.new()
+	item.text = caption
+	item.position = rect.position
+	item.size = rect.size
+	item.add_theme_font_size_override("font_size", 22)
+	item.add_theme_color_override("font_color", Color.WHITE)
+	var style := StyleBoxFlat.new()
+	style.bg_color = tint
+	style.border_color = Color(0.12, 0.78, 0.94, 0.9)
+	style.set_border_width_all(2)
+	style.corner_radius_top_left = 18
+	style.corner_radius_top_right = 18
+	style.corner_radius_bottom_left = 18
+	style.corner_radius_bottom_right = 18
+	item.add_theme_stylebox_override("normal", style)
+	item.add_theme_stylebox_override("hover", style)
+	item.add_theme_stylebox_override("pressed", style)
+	parent.add_child(item)
+	return item
 
 func _run_portal_sequence() -> void:
 	for count in range(5, 0, -1):
@@ -373,7 +423,9 @@ func _open_parachute() -> void:
 	status_label.text = "DESCIDA CONTROLADA"
 
 func _physics_process(delta: float) -> void:
-	if player != null and not landed:
+	if player == null:
+		return
+	if not landed:
 		if player.get_meta("parachute_open", false):
 			player.velocity.y = maxf(player.velocity.y, -4.5)
 		else:
@@ -383,13 +435,41 @@ func _physics_process(delta: float) -> void:
 			landed = true
 			parachute_button.visible = false
 			if player.get_meta("parachute_open", false):
-				status_label.text = "VOCÊ POUSOU  •  TREINO LOCAL"
+				match_active = true
+				movement_controls.visible = true
+				status_label.text = "TREINO LOCAL  •  USE OS CONTROLES PARA SE MOVER"
 			else:
 				player.velocity = Vector3.ZERO
 				status_label.text = "ELIMINADO  •  PARAQUEDAS NÃO FOI ABERTO"
 				result_button.visible = true
-	if landed:
+	elif match_active:
 		elapsed += delta
 		timer_label.text = "%02d:%02d" % [int(elapsed) / 60, int(elapsed) % 60]
-		if int(elapsed) % 30 == 0 and elapsed > 0.0:
-			zone_radius = maxf(18.0, zone_radius - delta * 0.8)
+		var forward := -map_camera.global_transform.basis.z
+		forward.y = 0.0
+		forward = forward.normalized()
+		var right := map_camera.global_transform.basis.x
+		right.y = 0.0
+		right = right.normalized()
+		var direction := right * movement_input.x + forward * movement_input.y
+		if direction.length() > 1.0:
+			direction = direction.normalized()
+		var move_speed := 7.2 if sprint_held else 4.8
+		player.velocity.x = direction.x * move_speed
+		player.velocity.z = direction.z * move_speed
+		if player.is_on_floor():
+			if jump_requested:
+				player.velocity.y = 5.0
+			else:
+				player.velocity.y = 0.0
+		else:
+			player.velocity.y -= 18.0 * delta
+		jump_requested = false
+		player.move_and_slide()
+		if direction.length() > 0.08:
+			player.rotation.y = atan2(-direction.x, -direction.z)
+		var player_flat := Vector2(player.global_position.x, player.global_position.z)
+		if player_flat.length() > zone_radius:
+			status_label.text = "VOLTE PARA A ÁREA SEGURA"
+		else:
+			status_label.text = "TREINO LOCAL  •  EXPLORE A ARENA"

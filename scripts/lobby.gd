@@ -78,8 +78,8 @@ func _build_lobby_world() -> void:
 	add_child(key_light)
 
 	var camera := Camera3D.new()
-	camera.position = Vector3(0.0, 2.9, 9.7)
-	camera.fov = 42.0
+	camera.position = Vector3(0.0, 2.7, 8.8)
+	camera.fov = 46.0
 	add_child(camera)
 	camera.look_at(Vector3(0.0, 1.55, -0.4), Vector3.UP)
 	camera.current = true
@@ -214,6 +214,7 @@ func _build_character_preview() -> void:
 	var operator := Node3D.new()
 	operator.name = "VayronOperator3D"
 	operator.set_script(operator_script)
+	operator.rotation.y = PI
 	avatar_root.add_child(operator)
 
 func _build_interface() -> void:
@@ -227,57 +228,35 @@ func _build_interface() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	layer.add_child(root)
 
-	# Header
-	_panel(root, Rect2(0, 0, 1280, 76), Color(0.012, 0.022, 0.05, 0.96), Color(0.1, 0.34, 0.55, 0.8))
-	_label(root, "VAYRON", Rect2(28, 9, 190, 36), 28, COLOR_TEXT, true)
-	_label(root, "ROYALE", Rect2(31, 43, 150, 20), 13, COLOR_CYAN, true)
-	_label(root, "TEMPORADA 01", Rect2(235, 25, 170, 26), 15, COLOR_MUTED, true)
-	_label(root, "NÍVEL 01", Rect2(430, 25, 120, 26), 15, COLOR_TEXT, true)
-	_label(root, "0", Rect2(1035, 23, 48, 28), 18, Color(1.0, 0.82, 0.36), true)
-	_label(root, "MOEDAS", Rect2(1080, 26, 82, 22), 12, COLOR_MUTED, true)
-	_label(root, "0", Rect2(1170, 23, 30, 28), 18, COLOR_CYAN, true)
-	_label(root, "GEMAS", Rect2(1200, 26, 65, 22), 12, COLOR_MUTED, true)
+	# Barra superior limpa, deixando o operador e o cenário em destaque.
+	_panel(root, Rect2(0, 0, 1280, 76), Color(0.008, 0.018, 0.04, 0.94), Color(0.08, 0.42, 0.62, 0.75))
+	_label(root, "VAYRON", Rect2(30, 10, 190, 36), 30, COLOR_TEXT, true)
+	_label(root, "ROYALE", Rect2(33, 44, 150, 18), 13, COLOR_CYAN, true)
+	_label(root, "TEMPORADA 01", Rect2(245, 27, 180, 24), 14, COLOR_MUTED, true)
+	_label(root, "NÍVEL 01", Rect2(465, 27, 120, 24), 14, COLOR_TEXT, true)
+	_label(root, "0 MOEDAS", Rect2(1035, 27, 110, 24), 14, Color(1.0, 0.82, 0.36), true)
+	_label(root, "0 GEMAS", Rect2(1150, 27, 100, 24), 14, COLOR_CYAN, true)
 
-	# Left navigation
-	_panel(root, Rect2(24, 104, 212, 328), COLOR_PANEL, Color(0.08, 0.28, 0.48, 0.7))
-	_label(root, "MENU PRINCIPAL", Rect2(43, 122, 175, 24), 14, COLOR_CYAN, true)
-	_nav_item(root, "⌂", "INÍCIO", 168, true)
-	_nav_item(root, "◈", "PERSONAGEM", 218, false)
-	_nav_item(root, "▣", "COFRE", 268, false)
-	_nav_item(root, "★", "PASSE DE BATALHA", 318, false)
-	_nav_item(root, "◎", "MISSÕES", 368, false)
-	_label(root, "CONTA LOCAL", Rect2(43, 404, 160, 18), 11, Color(0.38, 0.78, 0.63), true)
+	# Painel lateral compacto: o personagem 3D fica livre no centro da tela.
+	_panel(root, Rect2(26, 112, 300, 300), Color(0.008, 0.025, 0.052, 0.88), Color(0.08, 0.42, 0.62, 0.72))
+	_label(root, "OPERADOR", Rect2(48, 132, 240, 22), 13, COLOR_CYAN, true)
+	_label(root, "VANGUARDA", Rect2(48, 162, 250, 42), 29, COLOR_TEXT, true)
+	_label(root, "PERSONAGEM DE COMBATE", Rect2(48, 207, 245, 22), 12, COLOR_MUTED, true)
+	_panel(root, Rect2(48, 250, 250, 1), Color(0.12, 0.5, 0.7, 0.7), Color(0.12, 0.5, 0.7, 0.7))
+	_label(root, "ARENA DE TREINO", Rect2(48, 275, 240, 26), 17, COLOR_TEXT, true)
+	_label(root, "Explore o mapa e pratique\na movimentação.", Rect2(48, 310, 245, 54), 14, COLOR_MUTED)
 
-	# Character identity panel
-	_label(root, "SEU OPERADOR", Rect2(490, 96, 300, 24), 13, COLOR_CYAN, true)
-	_label(root, "VANGUARDA", Rect2(490, 121, 300, 42), 28, COLOR_TEXT, true)
-	_label(root, "OPERADOR 3D • MODELO BASE", Rect2(490, 161, 300, 20), 12, COLOR_MUTED, true)
-	_panel(root, Rect2(490, 188, 286, 36), Color(0.02, 0.07, 0.13, 0.88), Color(0.1, 0.42, 0.64, 0.65))
-	_label(root, "MODELO PROCEDURAL 3D • TEXTURAS PRÓPRIAS", Rect2(503, 198, 270, 18), 10, COLOR_MUTED, true)
-
-	# Right event panel
-	_panel(root, Rect2(1000, 106, 252, 304), COLOR_PANEL, Color(0.08, 0.28, 0.48, 0.7))
-	_label(root, "DESTAQUE", Rect2(1020, 126, 200, 24), 15, COLOR_CYAN, true)
-	_panel(root, Rect2(1018, 164, 216, 112), Color(0.035, 0.12, 0.2), Color(0.13, 0.48, 0.68, 0.75))
-	_label(root, "A ARENA", Rect2(1033, 180, 180, 28), 20, COLOR_TEXT, true)
-	_label(root, "Uma nova disputa\\ncomeça aqui.", Rect2(1033, 215, 180, 48), 14, COLOR_MUTED)
-	_label(root, "MODO DE TREINO", Rect2(1020, 296, 190, 22), 13, Color(0.36, 0.88, 0.67), true)
-	_label(root, "Partida local para testar\\na movimentação e o mapa.", Rect2(1020, 324, 210, 48), 13, COLOR_MUTED)
-
-	# Match selection dock
-	_panel(root, Rect2(260, 520, 720, 174), Color(0.012, 0.024, 0.055, 0.97), Color(0.1, 0.38, 0.62, 0.9))
-	_label(root, "ESCOLHA SUA FILA", Rect2(284, 535, 240, 24), 15, COLOR_TEXT, true)
-	_label(root, "SELECIONE COMO QUER JOGAR", Rect2(284, 560, 260, 18), 11, COLOR_MUTED)
-	_add_mode_button(root, "SOLO", Rect2(284, 590, 132, 52))
-	_add_mode_button(root, "DUPLA", Rect2(426, 590, 132, 52))
-	_add_mode_button(root, "SQUAD", Rect2(568, 590, 132, 52))
+	# Seleção de modo e botão principal.
+	_panel(root, Rect2(26, 470, 500, 220), Color(0.008, 0.018, 0.04, 0.94), Color(0.08, 0.42, 0.62, 0.78))
+	_label(root, "ESCOLHA O MODO", Rect2(48, 488, 250, 24), 16, COLOR_TEXT, true)
+	_add_mode_button(root, "SOLO", Rect2(48, 530, 132, 56))
+	_add_mode_button(root, "DUPLA", Rect2(190, 530, 132, 56))
+	_add_mode_button(root, "SQUAD", Rect2(332, 530, 150, 56))
 	_refresh_mode_buttons()
-	play_button = _button(root, "JOGAR TREINO", Rect2(728, 584, 225, 64), COLOR_BLUE, _start_training)
-	_label(root, "ONLINE AINDA NÃO DISPONÍVEL", Rect2(284, 658, 420, 18), 11, Color(0.94, 0.72, 0.34), true)
-	_label(root, "VERSÃO DE DESENVOLVIMENTO", Rect2(1000, 674, 252, 18), 10, Color(0.42, 0.53, 0.68), true)
-
-	# Minimal stage guidance
-	status_text = _label(root, "AGUARDANDO JOGADOR", Rect2(495, 470, 300, 22), 12, Color(0.54, 0.75, 0.92), true)
+	play_button = _button(root, "JOGAR", Rect2(900, 552, 330, 94), Color(0.025, 0.42, 0.68), _start_training)
+	play_button.add_theme_font_size_override("font_size", 30)
+	_label(root, "PARTIDA LOCAL • SEM MULTIJOGADOR ONLINE", Rect2(900, 650, 330, 22), 11, Color(0.95, 0.72, 0.34), true)
+	status_text = _label(root, "LOBBY PRONTO • ESCOLHA SUA FILA", Rect2(560, 490, 620, 26), 14, Color(0.68, 0.86, 1.0), true)
 	status_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _nav_item(parent: Control, symbol: String, caption: String, y: float, active: bool) -> void:

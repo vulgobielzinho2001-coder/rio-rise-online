@@ -1,0 +1,7 @@
+Quaternius Universal Base Characters — Superhero Male FullBody
+Source: https://quaternius.com/packs/universalbasecharacters.html
+Official free pack: https://quaternius.itch.io/universal-base-characters
+License: CC0 1.0 Universal
+Original model: Superhero_Male_FullBody.fbx
+Texture: T_Superhero_Male_Ligh.png
+Imported for VAYRON ROYALE. Original creator: Quaternius.

@@ -4,7 +4,32 @@ extends Node3D
 # Malhas simples e texturas pequenas para manter bom desempenho no Android.
 
 func _ready() -> void:
-	_build_operator()
+	if not _load_quaternius_character():
+		_build_operator()
+
+func _load_quaternius_character() -> bool:
+	var packed := load("res://assets/characters/Superhero_Male_FullBody.fbx") as PackedScene
+	if packed == null:
+		return false
+	var model := packed.instantiate()
+	model.name = "QuaterniusSuperheroMale"
+	add_child(model)
+	var skin_texture := load("res://assets/characters/T_Superhero_Male_Ligh.png") as Texture2D
+	if skin_texture != null:
+		_apply_skin_texture(model, skin_texture)
+	return true
+
+func _apply_skin_texture(node: Node, texture: Texture2D) -> void:
+	if node is MeshInstance3D and node.mesh != null:
+		var mesh_instance := node as MeshInstance3D
+		for surface_index in range(mesh_instance.mesh.get_surface_count()):
+			var material := StandardMaterial3D.new()
+			material.albedo_texture = texture
+			material.roughness = 0.84
+			material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+			mesh_instance.set_surface_override_material(surface_index, material)
+	for child in node.get_children():
+		_apply_skin_texture(child, texture)
 
 func _build_operator() -> void:
 	var fabric := _textured_material("res://assets/textures/operator_fabric.svg", Color(0.82, 0.9, 1.0), 0.9)
