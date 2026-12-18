@@ -357,6 +357,10 @@ func _spawn_player() -> void:
 	operator.set_script(operator_script)
 	player.add_child(operator)
 	add_child(player)
+	# Reposiciona a câmera junto com o jogador antes do primeiro frame da queda.
+	# Evita que ela fique no chão olhando para o céu enquanto tenta alcançar o spawn.
+	map_camera.global_position = player.global_position + Vector3(0.0, 10.0, 16.0)
+	map_camera.look_at(player.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
 	parachute_button.visible = true
 	status_label.text = "QUEDA LIVRE  •  TOQUE PARA ABRIR O PARAQUEDAS"
 
