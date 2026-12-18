@@ -207,23 +207,11 @@ func _build_character_preview() -> void:
 	avatar_root.position = Vector3(0.0, 0.24, -0.35)
 	add_child(avatar_root)
 
-	# Modelo humanoide rigado Quaternius CC0, importado em GLB.
-	var packed_character := load("res://assets/characters/vayron_operator.glb") as PackedScene
-	if packed_character != null:
-		var imported_character := packed_character.instantiate() as Node3D
-		if imported_character != null:
-			imported_character.name = "VayronOperator3D"
-			avatar_root.add_child(imported_character)
-			return
-
-	# Operador provisório com mapas de textura próprios e leves.
-	var body := _add_capsule(avatar_root, Vector3(0.0, 0.95, 0.0), Vector3(0.48, 0.95, 0.28), Color.WHITE)
-	body.material_override = _textured_material("res://assets/textures/operator_fabric.svg", Color(0.82, 0.9, 1.0), 0.88)
-	var head := _add_sphere(avatar_root, Vector3(0.0, 1.85, 0.0), Vector3(0.3, 0.34, 0.28), Color.WHITE)
-	head.material_override = _textured_material("res://assets/textures/operator_skin.svg", Color(1.0, 0.94, 0.88), 0.92)
-	var boots := _add_box_to(avatar_root, Vector3(0.0, 0.48, 0.0), Vector3(0.58, 0.16, 0.34), Color.WHITE)
-	boots.material_override = _textured_material("res://assets/textures/operator_boots.svg", Color(0.9, 0.95, 1.0), 0.9)
-	_add_box_to(avatar_root, Vector3(0.0, 1.18, -0.145), Vector3(0.16, 0.24, 0.018), COLOR_CYAN)
+	var operator_script := load("res://scripts/operator_visual.gd") as Script
+	var operator := Node3D.new()
+	operator.name = "VayronOperator3D"
+	operator.set_script(operator_script)
+	avatar_root.add_child(operator)
 
 func _build_interface() -> void:
 	var layer := CanvasLayer.new()
