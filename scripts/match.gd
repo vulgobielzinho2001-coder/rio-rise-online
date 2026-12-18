@@ -328,6 +328,11 @@ func _run_portal_sequence() -> void:
 		status_label.text = "PORTAL DE ENTRADA  •  %02d" % count
 		await get_tree().create_timer(1.0).timeout
 	portal_node.visible = true
+	portal_node.scale = Vector3.ONE * 0.08
+	var portal_tween := create_tween()
+	portal_tween.set_parallel(true)
+	portal_tween.tween_property(portal_node, "scale", Vector3.ONE, 1.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	portal_tween.tween_property(portal_node, "rotation_degrees:z", 360.0, 1.0)
 	status_label.text = "PORTAL ABERTO  •  PREPARE-SE"
 	await get_tree().create_timer(1.4).timeout
 	_spawn_player()
@@ -335,7 +340,9 @@ func _run_portal_sequence() -> void:
 func _spawn_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "LocalPlayer"
-	player.position = Vector3(0.0, 32.0, 0.0)
+	# O operador surge alinhado ao centro do portal e cai de uma altura
+	# maior para dar tempo real de tocar no botão do paraquedas.
+	player.position = Vector3(0.0, 90.0, -8.0)
 	var collision := CollisionShape3D.new()
 	var capsule_shape := CapsuleShape3D.new()
 	capsule_shape.radius = 0.34
