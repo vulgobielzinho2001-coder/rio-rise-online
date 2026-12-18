@@ -1,5 +1,7 @@
 extends Node3D
 
+# Esta cena e validada no teste de inicializacao Android.
+
 const MATCH_SCENE := "res://scenes/match.tscn"
 const SCREEN_SIZE := Vector2(1280.0, 720.0)
 
