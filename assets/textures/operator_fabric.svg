@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs><pattern id="weave" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#263b50"/><path d="M0 2H16M0 10H16" stroke="#344f67" stroke-width="2" opacity=".75"/><path d="M2 0V16M10 0V16" stroke="#172b3d" stroke-width="1.5" opacity=".8"/><path d="M0 5L16 13M-4 9L4 13" stroke="#40566a" stroke-width=".7" opacity=".35"/></pattern></defs>
+<rect width="512" height="512" fill="url(#weave)"/>
+<g opacity=".24" fill="#91b7c9"><path d="M40 90h60v4H40zM300 220h80v3h-80zM160 390h52v4h-52z"/></g>
+</svg>
