@@ -250,7 +250,7 @@ func _build_interface() -> void:
 	_label(root, "VANGUARDA", Rect2(490, 121, 300, 42), 28, COLOR_TEXT, true)
 	_label(root, "OPERADOR 3D • MODELO BASE", Rect2(490, 161, 300, 20), 12, COLOR_MUTED, true)
 	_panel(root, Rect2(490, 188, 286, 36), Color(0.02, 0.07, 0.13, 0.88), Color(0.1, 0.42, 0.64, 0.65))
-	_label(root, "HUMANOIDE RIGADO • QUATERNIUS CC0", Rect2(503, 198, 270, 18), 10, COLOR_MUTED, true)
+	_label(root, "MODELO PROCEDURAL 3D • TEXTURAS PRÓPRIAS", Rect2(503, 198, 270, 18), 10, COLOR_MUTED, true)
 
 	# Right event panel
 	_panel(root, Rect2(1000, 106, 252, 304), COLOR_PANEL, Color(0.08, 0.28, 0.48, 0.7))
