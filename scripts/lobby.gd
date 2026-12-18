@@ -158,8 +158,9 @@ func _build_lobby_details() -> void:
 		var screen_face := _add_box(Vector3(screen_x, 2.18, -1.535), Vector3(1.42, 2.42, 0.035), Color(0.018, 0.09, 0.15), 0.28, 0.42)
 		for line_index in range(4):
 			var line_y := 1.35 + float(line_index) * 0.48
-			var accent := _add_box(Vector3(screen_x, line_y, -1.505), Vector3(0.98 if line_index == 0 else 0.72, 0.035, 0.018), COLOR_CYAN if line_index == 0 else Color(0.08, 0.3, 0.48), 0.25, 0.3)
-			accent.material_override = _glow_material(accent.material_override.albedo_color, 0.9)
+			var accent_color := COLOR_CYAN if line_index == 0 else Color(0.08, 0.3, 0.48)
+			var accent := _add_box(Vector3(screen_x, line_y, -1.505), Vector3(0.98 if line_index == 0 else 0.72, 0.035, 0.018), accent_color, 0.25, 0.3)
+			accent.material_override = _glow_material(accent_color, 0.9)
 		var support := _add_box(Vector3(screen_x, 0.45, -1.65), Vector3(0.12, 0.8, 0.14), Color(0.035, 0.08, 0.13), 0.42, 0.65)
 
 	for side in [-1.0, 1.0]:
