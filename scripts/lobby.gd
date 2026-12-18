@@ -155,7 +155,7 @@ func _build_lobby_details() -> void:
 	overhead_line.material_override = _glow_material(COLOR_CYAN, 1.7)
 
 	for side in [-1.0, 1.0]:
-		var screen_x := side * 5.25
+		var screen_x: float = float(side) * 5.25
 		_add_box(Vector3(screen_x, 2.15, -1.65), Vector3(1.65, 2.75, 0.18), Color(0.012, 0.028, 0.055), 0.3, 0.7)
 		var screen_face := _add_box(Vector3(screen_x, 2.18, -1.535), Vector3(1.42, 2.42, 0.035), Color(0.018, 0.09, 0.15), 0.28, 0.42)
 		for line_index in range(4):
