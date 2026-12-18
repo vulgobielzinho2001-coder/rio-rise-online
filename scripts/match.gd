@@ -20,6 +20,7 @@ var portal_node: MeshInstance3D
 var mats: Dictionary = {}
 
 func _ready() -> void:
+	DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE)
 	_make_materials()
 	_build_arena()
 	_build_hud()
