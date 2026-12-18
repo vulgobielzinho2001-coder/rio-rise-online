@@ -79,6 +79,7 @@ func _build_arena() -> void:
 	map_camera.fov = 62.0
 	add_child(map_camera)
 	map_camera.look_at(Vector3.ZERO, Vector3.UP)
+	map_camera.current = true
 
 	_build_terrain()
 	_build_roads()
