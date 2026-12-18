@@ -55,6 +55,8 @@ jobs:
           EOF
       - name: Import project
         run: godot --headless --editor --path . --quit
+      - name: Runtime smoke test (lobby)
+        run: godot --headless --path . --quit-after 120
       - name: Export ARM64 APK
         run: |
           mkdir -p build
