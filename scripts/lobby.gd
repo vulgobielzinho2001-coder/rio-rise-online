@@ -80,6 +80,7 @@ func _build_lobby_world() -> void:
 	camera.fov = 42.0
 	add_child(camera)
 	camera.look_at(Vector3(0.0, 1.55, -0.4), Vector3.UP)
+	camera.current = true
 
 	_build_lobby_floor()
 	_build_skyline()
