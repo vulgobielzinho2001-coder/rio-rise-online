@@ -26,6 +26,7 @@ const COLOR_MUTED := Color(0.52, 0.64, 0.79)
 
 # Interface principal desenhada para tela horizontal de celular.
 func _ready() -> void:
+	DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE)
 	_build_lobby_world()
 	_build_interface()
 	_run_lobby_entry_countdown()
