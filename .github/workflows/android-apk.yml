@@ -1,4 +1,5 @@
 name: VAYRON ROYALE Android
+# Builda novamente quando a câmera de queda receber correções.
 
 on:
   workflow_dispatch:
