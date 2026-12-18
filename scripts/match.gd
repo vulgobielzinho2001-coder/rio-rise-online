@@ -338,20 +338,16 @@ func _spawn_player() -> void:
 	player.position = Vector3(0.0, 32.0, 0.0)
 	var collision := CollisionShape3D.new()
 	var capsule_shape := CapsuleShape3D.new()
-	capsule_shape.radius = 0.42
+	capsule_shape.radius = 0.34
 	capsule_shape.height = 1.8
 	collision.shape = capsule_shape
 	player.add_child(collision)
 
-	var body := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.42
-	capsule.height = 1.8
-	body.mesh = capsule
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.12, 0.45, 0.82)
-	body.material_override = material
-	player.add_child(body)
+	var operator_script := load("res://scripts/operator_visual.gd") as Script
+	var operator := Node3D.new()
+	operator.name = "VayronOperator3D"
+	operator.set_script(operator_script)
+	player.add_child(operator)
 	add_child(player)
 	parachute_button.visible = true
 	status_label.text = "QUEDA LIVRE  •  TOQUE PARA ABRIR O PARAQUEDAS"
