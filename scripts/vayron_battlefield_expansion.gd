@@ -1,0 +1,296 @@
+extends Node3D
+
+# Expansao de campo de batalha do VAYRON ROYALE.
+# Escala: 1 unidade Godot = 1 metro. O terreno jogavel passa a cobrir 80 x 80 km.
+# Objetos distantes usam MultiMesh e nao recebem fisica individual para preservar Android.
+
+const WORLD_SIZE := 80000.0
+const HALF_WORLD := WORLD_SIZE * 0.5
+const FOREST_COUNT := 28
+const LOOT_COUNT := 72
+
+var rng := RandomNumberGenerator.new()
+var terrain_mat: StandardMaterial3D
+var forest_mat: StandardMaterial3D
+var trunk_mat: StandardMaterial3D
+var grass_mat: StandardMaterial3D
+var dirt_mat: StandardMaterial3D
+var sandbag_mat: StandardMaterial3D
+var runway_mat: StandardMaterial3D
+var jet_mat: StandardMaterial3D
+var jet_glass_mat: StandardMaterial3D
+var crate_mats: Dictionary = {}
+
+func _ready() -> void:
+	rng.seed = 8042026
+	_make_materials()
+	_build_world_floor()
+	_build_forests()
+	_build_tall_grass_belts()
+	_build_trenches()
+	_build_supply_points()
+	_build_airfields()
+	_build_world_edge_markers()
+
+func _material(color: Color, roughness := 1.0) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = 0.0
+	return material
+
+func _make_materials() -> void:
+	terrain_mat = _material(Color(0.22, 0.31, 0.17))
+	forest_mat = _material(Color(0.10, 0.23, 0.10))
+	trunk_mat = _material(Color(0.25, 0.15, 0.085))
+	grass_mat = _material(Color(0.20, 0.34, 0.12))
+	dirt_mat = _material(Color(0.29, 0.22, 0.14))
+	sandbag_mat = _material(Color(0.43, 0.39, 0.27))
+	runway_mat = _material(Color(0.105, 0.115, 0.12))
+	jet_mat = _material(Color(0.34, 0.39, 0.42), 0.48)
+	jet_glass_mat = _material(Color(0.045, 0.14, 0.20), 0.18)
+	# Reutiliza a textura Grass003 que o pipeline do projeto ja baixa.
+	var grass_path := "res://assets/materials/grass_color.jpg"
+	if ResourceLoader.exists(grass_path):
+		terrain_mat.albedo_texture = load(grass_path) as Texture2D
+		terrain_mat.uv1_scale = Vector3(900.0, 900.0, 900.0)
+		grass_mat.albedo_texture = terrain_mat.albedo_texture
+		grass_mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
+	crate_mats = {
+		"ARMAS": _material(Color(0.31, 0.34, 0.27)),
+		"MUNICAO": _material(Color(0.48, 0.39, 0.18)),
+		"MANTIMENTOS": _material(Color(0.43, 0.29, 0.16)),
+		"KIT MEDICO": _material(Color(0.68, 0.12, 0.12))
+	}
+
+func _add_box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, rot := Vector3.ZERO) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = pos
+	instance.rotation = rot
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
+
+func _build_world_floor() -> void:
+	var floor := MeshInstance3D.new()
+	floor.name = "Terreno80km"
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(WORLD_SIZE, WORLD_SIZE)
+	mesh.subdivide_width = 16
+	mesh.subdivide_depth = 16
+	floor.mesh = mesh
+	floor.position.y = -0.08
+	floor.material_override = terrain_mat
+	floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(floor)
+	var ground := StaticBody3D.new()
+	ground.name = "ColisaoTerreno80km"
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(WORLD_SIZE, 2.0, WORLD_SIZE)
+	collision.shape = shape
+	collision.position.y = -1.0
+	ground.add_child(collision)
+	add_child(ground)
+
+func _multimesh(parent: Node3D, mesh: Mesh, material: Material, transforms: Array[Transform3D], node_name: String) -> void:
+	if transforms.is_empty():
+		return
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		multi.set_instance_transform(i, transforms[i])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.multimesh = multi
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(instance)
+
+func _build_forests() -> void:
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.28
+	trunk_mesh.bottom_radius = 0.48
+	trunk_mesh.height = 5.5
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 3.4
+	crown_mesh.height = 6.8
+	crown_mesh.radial_segments = 7
+	crown_mesh.rings = 4
+	for forest_index in range(FOREST_COUNT):
+		var angle := TAU * float(forest_index) / float(FOREST_COUNT)
+		var radius := rng.randf_range(3500.0, 35000.0)
+		var center := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+		var forest := Node3D.new()
+		forest.name = "Floresta_%02d" % (forest_index + 1)
+		forest.position = center
+		forest.add_to_group("battlefield_forest")
+		add_child(forest)
+		var trunks: Array[Transform3D] = []
+		var crowns: Array[Transform3D] = []
+		for tree_index in range(260):
+			var offset := Vector3(rng.randf_range(-420.0, 420.0), 0.0, rng.randf_range(-420.0, 420.0))
+			var scale := rng.randf_range(0.72, 1.35)
+			var tree_pos := offset + Vector3(0.0, 2.75 * scale, 0.0)
+			trunks.append(Transform3D(Basis().scaled(Vector3(scale, scale, scale)), tree_pos))
+			crowns.append(Transform3D(Basis().scaled(Vector3(scale, scale, scale)), offset + Vector3(0.0, 7.1 * scale, 0.0)))
+		_multimesh(forest, trunk_mesh, trunk_mat, trunks, "TroncosInstanciados")
+		_multimesh(forest, crown_mesh, forest_mat, crowns, "CopasInstanciadas")
+
+func _build_tall_grass_belts() -> void:
+	# Capim alto de 1,2 a 1,9 m: geometria real, nao apenas textura no chao.
+	var blade := BoxMesh.new()
+	blade.size = Vector3(0.13, 1.55, 0.13)
+	var patch_positions: Array[Vector3] = [
+		Vector3(950, 0, 650), Vector3(-980, 0, 720), Vector3(720, 0, -950),
+		Vector3(-760, 0, -820), Vector3(2400, 0, 1700), Vector3(-2600, 0, 1900),
+		Vector3(3200, 0, -2400), Vector3(-3500, 0, -2100)
+	]
+	for patch_index in range(patch_positions.size()):
+		var patch := Node3D.new()
+		patch.name = "CapimAltoCamuflagem_%02d" % (patch_index + 1)
+		patch.position = patch_positions[patch_index]
+		patch.add_to_group("sniper_concealment")
+		add_child(patch)
+		var transforms: Array[Transform3D] = []
+		for blade_index in range(620):
+			var pos := Vector3(rng.randf_range(-95.0, 95.0), 0.78, rng.randf_range(-95.0, 95.0))
+			var rotation := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
+			var scale := rng.randf_range(0.72, 1.22)
+			transforms.append(Transform3D(rotation.scaled(Vector3(scale, scale, scale)), pos))
+		_multimesh(patch, blade, grass_mat, transforms, "FolhasAltas")
+
+func _build_trenches() -> void:
+	var trench_sites: Array[Vector3] = [
+		Vector3(1350, 0, 980), Vector3(-1450, 0, 1120), Vector3(2100, 0, -1600),
+		Vector3(-2250, 0, -1450), Vector3(6200, 0, 4800), Vector3(-7100, 0, 5300),
+		Vector3(11200, 0, -8700), Vector3(-13500, 0, -9200), Vector3(18500, 0, 14500),
+		Vector3(-22000, 0, 18000), Vector3(28500, 0, -24000), Vector3(-31000, 0, -26000)
+	]
+	for index in range(trench_sites.size()):
+		var trench := Node3D.new()
+		trench.name = "Trincheira_%02d" % (index + 1)
+		trench.position = trench_sites[index]
+		trench.rotation.y = rng.randf_range(-0.5, 0.5)
+		trench.add_to_group("battlefield_trench")
+		add_child(trench)
+		_add_box(trench, Vector3(34, 0.45, 5.5), Vector3(0, -0.1, 0), dirt_mat)
+		_add_box(trench, Vector3(34, 1.1, 1.2), Vector3(0, 0.55, -3.0), sandbag_mat)
+		_add_box(trench, Vector3(34, 1.1, 1.2), Vector3(0, 0.55, 3.0), sandbag_mat)
+		for bag_index in range(16):
+			var x := -15.0 + float(bag_index) * 2.0
+			_add_box(trench, Vector3(1.8, 0.62, 1.05), Vector3(x, 1.2, -3.0), sandbag_mat)
+			_add_box(trench, Vector3(1.8, 0.62, 1.05), Vector3(x, 1.2, 3.0), sandbag_mat)
+
+func _build_supply_points() -> void:
+	var categories := ["ARMAS", "MUNICAO", "MANTIMENTOS", "KIT MEDICO"]
+	for index in range(LOOT_COUNT):
+		var category: String = categories[index % categories.size()]
+		var angle := rng.randf_range(0.0, TAU)
+		var radius := rng.randf_range(180.0, 34000.0)
+		var position := Vector3(cos(angle) * radius, 0.55, sin(angle) * radius)
+		_spawn_loot(category, position, index)
+
+func _spawn_loot(category: String, pos: Vector3, index: int) -> void:
+	var pickup := Area3D.new()
+	pickup.name = "Suprimento_%s_%03d" % [category.replace(" ", "_"), index + 1]
+	pickup.position = pos
+	pickup.monitoring = true
+	pickup.monitorable = true
+	pickup.add_to_group("battlefield_loot")
+	pickup.set_meta("loot_type", category)
+	pickup.set_meta("pickup_id", index + 1)
+	add_child(pickup)
+	var collision := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 1.5
+	collision.shape = sphere
+	pickup.add_child(collision)
+	var crate := MeshInstance3D.new()
+	var crate_mesh := BoxMesh.new()
+	crate_mesh.size = Vector3(1.1, 0.9, 1.1)
+	crate.mesh = crate_mesh
+	crate.material_override = crate_mats[category]
+	pickup.add_child(crate)
+	var label := Label3D.new()
+	label.text = category
+	label.position.y = 1.1
+	label.font_size = 24
+	label.pixel_size = 0.012
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	pickup.add_child(label)
+
+func _build_airfields() -> void:
+	var sites: Array[Vector3] = [
+		Vector3(6200, 0, 6200), Vector3(-9200, 0, 7400), Vector3(14500, 0, -11800),
+		Vector3(-18500, 0, -14500), Vector3(27500, 0, 22500)
+	]
+	for index in range(sites.size()):
+		var small := index > 0
+		var airport := Node3D.new()
+		airport.name = "Aeroporto_%02d" % (index + 1)
+		airport.position = sites[index]
+		airport.add_to_group("battlefield_airport")
+		add_child(airport)
+		var runway_length := 980.0 if small else 1850.0
+		var runway_width := 34.0 if small else 58.0
+		_add_box(airport, Vector3(runway_width, 0.22, runway_length), Vector3.ZERO, runway_mat)
+		_add_box(airport, Vector3(1.0, 0.04, runway_length - 80.0), Vector3(0, 0.14, 0), _material(Color(0.88, 0.86, 0.72)))
+		_add_box(airport, Vector3(95, 12, 58), Vector3(100, 6, -runway_length * 0.32), _material(Color(0.40, 0.43, 0.42)))
+		_add_box(airport, Vector3(100, 1.0, 62), Vector3(100, 12.5, -runway_length * 0.32), runway_mat)
+		var jet_count := 3 if small else 5
+		for jet_index in range(jet_count):
+			var jet := _make_jet()
+			jet.name = "Jato_%02d_%02d" % [index + 1, jet_index + 1]
+			var lane := -1.0 if jet_index % 2 == 0 else 1.0
+			jet.position = Vector3(lane * 12.0, 1.2, -runway_length * 0.32 + float(jet_index) * 34.0)
+			jet.rotation.y = PI if jet_index % 2 == 1 else 0.0
+			airport.add_child(jet)
+
+func _make_jet() -> Node3D:
+	var jet := Node3D.new()
+	var fuselage := CylinderMesh.new()
+	fuselage.top_radius = 0.72
+	fuselage.bottom_radius = 0.95
+	fuselage.height = 16.0
+	var body := MeshInstance3D.new()
+	body.mesh = fuselage
+	body.rotation.x = PI * 0.5
+	body.material_override = jet_mat
+	jet.add_child(body)
+	var nose := MeshInstance3D.new()
+	var nose_mesh := ConeMesh.new()
+	nose_mesh.bottom_radius = 0.72
+	nose_mesh.height = 4.0
+	nose.mesh = nose_mesh
+	nose.rotation.x = -PI * 0.5
+	nose.position.z = -9.0
+	nose.material_override = jet_mat
+	jet.add_child(nose)
+	_add_box(jet, Vector3(12.0, 0.22, 3.8), Vector3(0, 0, -1.0), jet_mat, Vector3(0, 0, -0.08))
+	_add_box(jet, Vector3(4.2, 0.18, 2.5), Vector3(0, 0, 6.5), jet_mat)
+	_add_box(jet, Vector3(0.7, 1.15, 2.2), Vector3(0, 0.78, 1.0), jet_glass_mat)
+	for side in [-1.0, 1.0]:
+		var engine := CylinderMesh.new()
+		engine.top_radius = 0.28
+		engine.bottom_radius = 0.34
+		engine.height = 5.2
+		var engine_instance := MeshInstance3D.new()
+		engine_instance.mesh = engine
+		engine_instance.rotation.x = PI * 0.5
+		engine_instance.position = Vector3(side * 1.05, -0.25, 4.5)
+		engine_instance.material_override = _material(Color(0.12, 0.14, 0.15), 0.65)
+		jet.add_child(engine_instance)
+	return jet
+
+func _build_world_edge_markers() -> void:
+	var marker_mat := _material(Color(0.42, 0.39, 0.28))
+	for edge in [-HALF_WORLD, HALF_WORLD]:
+		for offset in [-HALF_WORLD, -HALF_WORLD * 0.5, 0.0, HALF_WORLD * 0.5, HALF_WORLD]:
+			_add_box(self, Vector3(8, 24, 8), Vector3(edge, 12, offset), marker_mat)
+			_add_box(self, Vector3(8, 24, 8), Vector3(offset, 12, edge), marker_mat)
