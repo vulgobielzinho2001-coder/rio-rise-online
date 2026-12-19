@@ -7,6 +7,10 @@ class_name BattleRoyaleSession
 signal state_changed(previous_state: int, new_state: int)
 signal status_changed(message: String)
 signal mode_changed(mode: String)
+signal inventory_changed(inventory: Dictionary)
+
+const LOOT_INVENTORY_KEYS := {"ARMAS": "weapons", "MUNICAO": "ammo", "MANTIMENTOS": "supplies", "KIT MEDICO": "medkits"}
+var inventory: Dictionary = {"weapons": 0, "ammo": 0, "supplies": 0, "medkits": 0}
 
 enum State { LOBBY, PARTY, QUEUING, MATCH, RESULTS }
 
@@ -22,6 +26,16 @@ var party_members: Array[Dictionary] = []
 func _ready() -> void:
 	party_members = [{"id": "local_player", "name": "Você", "is_local": true, "ready": true}]
 	_set_status("Lobby pronto. Conexão online ainda não configurada.")
+
+func _on_loot_collected(_player: Node, loot_type: String, _pickup_id: int) -> void:
+	var key: String = str(LOOT_INVENTORY_KEYS.get(loot_type, ""))
+	if key.is_empty():
+		return
+	inventory[key] = int(inventory.get(key, 0)) + 1
+	inventory_changed.emit(inventory.duplicate(true))
+
+func get_inventory() -> Dictionary:
+	return inventory.duplicate(true)
 
 func set_mode(mode_name: String) -> bool:
 	if not MODE_SIZES.has(mode_name) or state != State.LOBBY:
