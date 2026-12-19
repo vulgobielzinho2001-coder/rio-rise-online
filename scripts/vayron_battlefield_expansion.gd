@@ -1,5 +1,7 @@
 extends Node3D
 
+signal loot_collected(player: Node, loot_type: String, pickup_id: int)
+
 # Expansao de campo de batalha do VAYRON ROYALE.
 # Escala: 1 unidade Godot = 1 metro. O terreno jogavel passa a cobrir 80 x 80 km.
 # Objetos distantes usam MultiMesh e nao recebem fisica individual para preservar Android.
@@ -160,8 +162,12 @@ func _build_forests() -> void:
 
 func _build_tall_grass_belts() -> void:
 	# Capim alto de 1,2 a 1,9 m: geometria real, nao apenas textura no chao.
-	var blade := BoxMesh.new()
-	blade.size = Vector3(0.13, 1.55, 0.13)
+	var blade := CylinderMesh.new()
+	blade.top_radius = 0.012
+	blade.bottom_radius = 0.055
+	blade.height = 1.55
+	blade.radial_segments = 3
+	blade.rings = 1
 	var patch_positions: Array[Vector3] = [
 		Vector3(950, 0, 650), Vector3(-980, 0, 720), Vector3(720, 0, -950),
 		Vector3(-760, 0, -820), Vector3(2400, 0, 1700), Vector3(-2600, 0, 1900),
@@ -179,7 +185,11 @@ func _build_tall_grass_belts() -> void:
 			var rotation := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
 			var scale := rng.randf_range(0.72, 1.22)
 			transforms.append(Transform3D(rotation.scaled(Vector3(scale, scale, scale)), pos))
-		_multimesh(patch, blade, grass_mat, transforms, "FolhasAltas")
+		_multimesh(patch, blade, grass_mat, transforms, "FolhasAltas_A")
+		var cross_transforms: Array[Transform3D] = []
+		for transform in transforms:
+			cross_transforms.append(Transform3D(transform.basis.rotated(Vector3.UP, PI * 0.5), transform.origin))
+		_multimesh(patch, blade, grass_mat, cross_transforms, "FolhasAltas_B")
 
 func _build_trenches() -> void:
 	var trench_sites: Array[Vector3] = [
@@ -227,6 +237,7 @@ func _spawn_loot(category: String, pos: Vector3, index: int) -> void:
 	sphere.radius = 1.5
 	collision.shape = sphere
 	pickup.add_child(collision)
+	pickup.body_entered.connect(_on_loot_body_entered.bind(pickup))
 	var crate := MeshInstance3D.new()
 	var crate_mesh := BoxMesh.new()
 	crate_mesh.size = Vector3(1.1, 0.9, 1.1)
@@ -240,6 +251,18 @@ func _spawn_loot(category: String, pos: Vector3, index: int) -> void:
 	label.pixel_size = 0.012
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	pickup.add_child(label)
+
+func _on_loot_body_entered(body: Node3D, pickup: Area3D) -> void:
+	if not is_instance_valid(pickup) or not is_instance_valid(body):
+		return
+	if not body.is_in_group("player"):
+		return
+	var loot_type := str(pickup.get_meta("loot_type", ""))
+	var pickup_id := int(pickup.get_meta("pickup_id", -1))
+	if loot_type.is_empty() or pickup_id < 0:
+		return
+	loot_collected.emit(body, loot_type, pickup_id)
+	pickup.queue_free()
 
 func _build_airfields() -> void:
 	var sites: Array[Vector3] = [
