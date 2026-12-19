@@ -49,11 +49,11 @@ jobs:
 
       - name: Package VAYRON project
         if: success()
-        run: zip -r bananoide.zip project.godot export_presets.cfg scenes scripts assets README.md
-      - name: Upload bananoide ZIP
+        run: zip -r biscoito.zip project.godot export_presets.cfg scenes scripts assets README.md
+      - name: Upload biscoito ZIP
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: bananoide
-          path: bananoide.zip
+          name: biscoito
+          path: biscoito.zip
           if-no-files-found: error
