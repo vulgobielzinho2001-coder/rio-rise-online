@@ -26,6 +26,7 @@ func _ready() -> void:
 	name = "PersonagemVooTeste"
 	add_to_group("weather_focus")
 	add_to_group("weather_test_controller")
+	add_to_group("player")
 	floor_stop_on_slope = false
 	_build_avatar()
 	_build_camera()
@@ -326,3 +327,7 @@ func apply_weather_damage(amount: float) -> void:
 		global_position = Vector3(0.0, 12.0, 0.0)
 		if health_label != null:
 			health_label.text = "VIDA  •  100/100"
+
+
+func take_damage(amount: float) -> void:
+	apply_weather_damage(amount)
