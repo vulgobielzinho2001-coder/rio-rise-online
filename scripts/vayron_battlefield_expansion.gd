@@ -280,7 +280,8 @@ func _make_jet() -> Node3D:
 	body.material_override = jet_mat
 	jet.add_child(body)
 	var nose := MeshInstance3D.new()
-	var nose_mesh := ConeMesh.new()
+	var nose_mesh := CylinderMesh.new()
+	nose_mesh.top_radius = 0.0
 	nose_mesh.bottom_radius = 0.72
 	nose_mesh.height = 4.0
 	nose.mesh = nose_mesh
