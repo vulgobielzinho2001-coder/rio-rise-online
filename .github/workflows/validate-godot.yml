@@ -3,6 +3,8 @@ name: Validate Godot Project
 on:
   push:
     branches: [main, vayron-80km-expansion]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -44,3 +46,14 @@ jobs:
             echo "::error::The main scene reported script or parse errors."
             exit 1
           fi
+
+      - name: Package VAYRON project
+        if: success()
+        run: zip -r bananoide.zip project.godot export_presets.cfg scenes scripts assets README.md
+      - name: Upload bananoide ZIP
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bananoide
+          path: bananoide.zip
+          if-no-files-found: error
