@@ -159,6 +159,23 @@ func _build_forests() -> void:
 			crowns.append(Transform3D(Basis().scaled(Vector3(scale, scale, scale)), offset + Vector3(0.0, 7.1 * scale, 0.0)))
 		_multimesh(forest, trunk_mesh, trunk_mat, trunks, "TroncosInstanciados")
 		_multimesh(forest, crown_mesh, forest_mat, crowns, "CopasInstanciadas")
+		# Sub-bosque com capim em cruz e arbustos instanciados: evita floresta de troncos nus.
+		var undergrowth_mesh := CylinderMesh.new()
+		undergrowth_mesh.top_radius = 0.01
+		undergrowth_mesh.bottom_radius = 0.045
+		undergrowth_mesh.height = 1.15
+		undergrowth_mesh.radial_segments = 3
+		undergrowth_mesh.rings = 1
+		var undergrowth: Array[Transform3D] = []
+		var undergrowth_cross: Array[Transform3D] = []
+		for blade_index in range(900):
+			var grass_pos := Vector3(rng.randf_range(-475.0, 475.0), 0.58, rng.randf_range(-475.0, 475.0))
+			var grass_scale := rng.randf_range(0.65, 1.25)
+			var grass_basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(grass_scale, grass_scale, grass_scale))
+			undergrowth.append(Transform3D(grass_basis, grass_pos))
+			undergrowth_cross.append(Transform3D(grass_basis.rotated(Vector3.UP, PI * 0.5), grass_pos))
+		_multimesh(forest, undergrowth_mesh, grass_mat, undergrowth, "SubBosqueCapim_A")
+		_multimesh(forest, undergrowth_mesh, grass_mat, undergrowth_cross, "SubBosqueCapim_B")
 
 func _build_tall_grass_belts() -> void:
 	# Capim alto de 1,2 a 1,9 m: geometria real, nao apenas textura no chao.
