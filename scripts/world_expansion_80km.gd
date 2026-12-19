@@ -147,9 +147,8 @@ func _build_highways() -> void:
 	var line_material := _material(Color(0.82, 0.75, 0.52), 0.9)
 	_box(self, Vector3(76000.0, 0.16, 28.0), Vector3(0.0, 0.02, -500.0), highway_material)
 	_box(self, Vector3(28.0, 0.16, 76000.0), Vector3(500.0, 0.02, 0.0), highway_material)
-	for p in range(-37000, 37001, 160):
-		_box(self, Vector3(12.0, 0.035, 0.45), Vector3(float(p), 0.12, -500.0), line_material)
-		_box(self, Vector3(0.45, 0.035, 12.0), Vector3(500.0, 0.12, float(p)), line_material)
+	_box(self, Vector3(76000.0, 0.035, 0.45), Vector3(0.0, 0.12, -500.0), line_material)
+	_box(self, Vector3(0.45, 0.035, 76000.0), Vector3(500.0, 0.12, 0.0), line_material)
 	_add_label(self, "RODOVIA FEDERAL 01", Vector3(0.0, 12.0, -535.0), 54)
 	_add_label(self, "RODOVIA TRANSVERSAL 02", Vector3(535.0, 12.0, 0.0), 54)
 
