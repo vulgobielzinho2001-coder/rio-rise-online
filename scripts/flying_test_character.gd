@@ -59,19 +59,92 @@ func _physics_process(delta: float) -> void:
 		speed_label.text = "VOO LIVRE  •  130 km/h"
 
 func _build_avatar() -> void:
-	# Silhueta humana simples, com tronco, cabeça, braços e pernas articulados visualmente.
-	var clothing := _make_material(Color(0.10, 0.20, 0.30))
-	var pants := _make_material(Color(0.075, 0.085, 0.10))
-	var skin := _make_material(Color(0.63, 0.43, 0.31))
-	var shoes := _make_material(Color(0.035, 0.04, 0.045))
-	_add_capsule(Vector3(0, 1.38, 0), 0.42, 1.05, clothing)
-	_add_sphere(Vector3(0, 2.22, 0), 0.25, skin)
-	_add_capsule(Vector3(-0.48, 1.38, 0), 0.14, 0.82, clothing, Vector3(0, 0, -0.10))
-	_add_capsule(Vector3(0.48, 1.38, 0), 0.14, 0.82, clothing, Vector3(0, 0, -0.10))
-	_add_capsule(Vector3(-0.19, 0.48, 0), 0.17, 0.82, pants)
-	_add_capsule(Vector3(0.19, 0.48, 0), 0.17, 0.82, pants)
-	_add_box(Vector3(-0.19, 0.10, -0.08), Vector3(0.34, 0.18, 0.52), shoes)
-	_add_box(Vector3(0.19, 0.10, -0.08), Vector3(0.34, 0.18, 0.52), shoes)
+	# Soldado humano em escala natural (aprox. 2,25 m), com uniforme camuflado e equipamento.
+	# A textura é gerada localmente para não depender de download externo em tempo de jogo.
+	var camo := _make_camo_material()
+	var dark_camo := _make_material(Color(0.16, 0.20, 0.12))
+	var vest_mat := _make_material(Color(0.12, 0.15, 0.10))
+	var webbing := _make_material(Color(0.24, 0.22, 0.15))
+	var skin := _make_material(Color(0.48, 0.32, 0.23))
+	var gloves := _make_material(Color(0.13, 0.15, 0.11))
+	var boots := _make_material(Color(0.075, 0.065, 0.045))
+	var helmet := _make_material(Color(0.20, 0.24, 0.15))
+	var black := _make_material(Color(0.025, 0.03, 0.025))
+
+	# Pernas, joelhos e botas: volumes alongados, sem proporções cúbicas.
+	_add_capsule(Vector3(-0.145, 0.57, 0.015), 0.115, 0.78, camo)
+	_add_capsule(Vector3(0.145, 0.57, 0.015), 0.115, 0.78, camo)
+	_add_sphere(Vector3(-0.145, 0.34, -0.015), 0.12, dark_camo)
+	_add_sphere(Vector3(0.145, 0.34, -0.015), 0.12, dark_camo)
+	_add_box(Vector3(-0.145, 0.115, -0.075), Vector3(0.245, 0.20, 0.43), boots)
+	_add_box(Vector3(0.145, 0.115, -0.075), Vector3(0.245, 0.20, 0.43), boots)
+
+	# Quadril e tronco com cintura marcada e colete balístico sobre o uniforme.
+	_add_capsule(Vector3(0, 1.02, 0.015), 0.205, 0.48, camo)
+	_add_capsule(Vector3(0, 1.49, 0.015), 0.255, 0.83, camo)
+	_add_box(Vector3(0, 1.30, -0.015), Vector3(0.49, 0.49, 0.245), vest_mat)
+	_add_box(Vector3(0, 1.06, -0.01), Vector3(0.48, 0.105, 0.28), webbing)
+	# Placas, tiras e bolsos do colete.
+	_add_box(Vector3(0, 1.52, -0.151), Vector3(0.31, 0.36, 0.035), dark_camo)
+	for x in [-0.17, 0.0, 0.17]:
+		_add_box(Vector3(x, 1.27, -0.17), Vector3(0.115, 0.16, 0.075), webbing)
+	_add_box(Vector3(0.0, 1.79, 0.16), Vector3(0.36, 0.48, 0.20), vest_mat)
+	_add_box(Vector3(-0.205, 1.49, 0.0), Vector3(0.07, 0.48, 0.09), webbing)
+	_add_box(Vector3(0.205, 1.49, 0.0), Vector3(0.07, 0.48, 0.09), webbing)
+
+	# Braços em dois segmentos, ombros arredondados, mãos com luvas.
+	for side in [-1.0, 1.0]:
+		_add_sphere(Vector3(side * 0.285, 1.73, 0.015), 0.145, camo)
+		_add_capsule(Vector3(side * 0.355, 1.49, 0.0), 0.105, 0.48, camo, Vector3(0, 0, side * -0.10))
+		_add_capsule(Vector3(side * 0.405, 1.18, -0.015), 0.085, 0.34, camo, Vector3(0, 0, side * -0.06))
+		_add_sphere(Vector3(side * 0.415, 0.98, -0.025), 0.075, gloves)
+
+	# Pescoço, cabeça, orelhas, nariz, olhos e capacete de combate.
+	_add_capsule(Vector3(0, 1.98, 0.015), 0.09, 0.22, skin)
+	_add_sphere(Vector3(0, 2.105, -0.005), 0.145, skin)
+	_add_sphere(Vector3(-0.145, 2.11, 0.0), 0.045, skin)
+	_add_sphere(Vector3(0.145, 2.11, 0.0), 0.045, skin)
+	_add_sphere(Vector3(0, 2.09, -0.139), 0.035, skin)
+	_add_sphere(Vector3(-0.052, 2.135, -0.127), 0.018, black)
+	_add_sphere(Vector3(0.052, 2.135, -0.127), 0.018, black)
+	_add_sphere(Vector3(0, 2.225, 0.005), 0.158, helmet)
+	_add_box(Vector3(0, 2.19, -0.13), Vector3(0.27, 0.045, 0.12), helmet)
+	_add_box(Vector3(0, 2.045, 0.105), Vector3(0.18, 0.055, 0.035), webbing)
+
+func _make_camo_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = _make_camo_texture()
+	material.roughness = 0.96
+	material.metallic = 0.0
+	return material
+
+func _make_camo_texture() -> Texture2D:
+	var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0.28, 0.32, 0.19, 1.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 824731
+	var colors := [
+		Color(0.13, 0.18, 0.10, 1.0),
+		Color(0.39, 0.34, 0.20, 1.0),
+		Color(0.20, 0.25, 0.14, 1.0),
+		Color(0.47, 0.42, 0.27, 1.0)
+	]
+	for patch in range(85):
+		var center := Vector2(rng.randf_range(0, 127), rng.randf_range(0, 127))
+		var rx := rng.randf_range(4.0, 15.0)
+		var ry := rng.randf_range(3.0, 10.0)
+		var color: Color = colors[rng.randi_range(0, colors.size() - 1)]
+		var min_x := maxi(0, int(center.x - rx))
+		var max_x := mini(127, int(center.x + rx))
+		var min_y := maxi(0, int(center.y - ry))
+		var max_y := mini(127, int(center.y + ry))
+		for py in range(min_y, max_y + 1):
+			for px in range(min_x, max_x + 1):
+				var dx := (float(px) - center.x) / rx
+				var dy := (float(py) - center.y) / ry
+				if dx * dx + dy * dy < 1.0:
+					image.set_pixel(px, py, color)
+	return ImageTexture.create_from_image(image)
 
 func _make_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
