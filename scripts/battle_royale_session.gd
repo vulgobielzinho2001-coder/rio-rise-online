@@ -9,8 +9,8 @@ signal status_changed(message: String)
 signal mode_changed(mode: String)
 signal inventory_changed(inventory: Dictionary)
 
-const LOOT_INVENTORY_KEYS := {"ARMAS": "weapons", "MUNICAO": "ammo", "MANTIMENTOS": "supplies", "KIT MEDICO": "medkits"}
-var inventory: Dictionary = {"weapons": 0, "ammo": 0, "supplies": 0, "medkits": 0}
+const LOOT_INVENTORY_KEYS := {"ARMAS": "weapons", "MUNICAO": "ammo", "MANTIMENTOS": "supplies", "KIT MEDICO": "medkits", "FUZIL": "weapons", "SNIPER": "weapons", "ESPINGARDA": "weapons", "PISTOLA": "weapons", "RPG": "weapons", "GRANADA FUMACA": "throwables", "LANCA-FOGUETES": "heavy_weapons", "LANCA-MORTEIRO": "heavy_weapons"}
+var inventory: Dictionary = {"weapons": 0, "heavy_weapons": 0, "throwables": 0, "ammo": 0, "supplies": 0, "medkits": 0}
 
 enum State { LOBBY, PARTY, QUEUING, MATCH, RESULTS }
 
