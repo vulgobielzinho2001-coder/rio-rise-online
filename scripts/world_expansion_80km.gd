@@ -25,6 +25,7 @@ func _ready() -> void:
 	_build_terrain_tiles()
 	_build_seas()
 	_build_named_cities()
+	_build_highways()
 	_build_forest_belts()
 	_build_tall_grass_fields()
 	_build_desert_regions()
@@ -140,6 +141,17 @@ func _build_settlement(center: Vector3, settlement_name: String, style: int) -> 
 			_box(district, Vector3(35.0, 0.8, 29.0), Vector3(x, height + 0.4, z), dirt_material)
 	_add_label(district, settlement_name, Vector3(0.0, 32.0, -250.0), 96)
 
+func _build_highways() -> void:
+	var highway_material := _material(Color(0.085, 0.09, 0.095), 0.92)
+	var line_material := _material(Color(0.82, 0.75, 0.52), 0.9)
+	_box(self, Vector3(76000.0, 0.16, 28.0), Vector3(0.0, 0.02, -500.0), highway_material)
+	_box(self, Vector3(28.0, 0.16, 76000.0), Vector3(500.0, 0.02, 0.0), highway_material)
+	for p in range(-37000, 37001, 160):
+		_box(self, Vector3(12.0, 0.035, 0.45), Vector3(float(p), 0.12, -500.0), line_material)
+		_box(self, Vector3(0.45, 0.035, 12.0), Vector3(500.0, 0.12, float(p)), line_material)
+	_add_label(self, "RODOVIA FEDERAL 01", Vector3(0.0, 12.0, -535.0), 54)
+	_add_label(self, "RODOVIA TRANSVERSAL 02", Vector3(535.0, 12.0, 0.0), 54)
+
 func _build_forest_belts() -> void:
 	_add_forest(Vector3(-24500.0, 0.0, 15000.0), 420, 8101)
 	_add_forest(Vector3(-3000.0, 0.0, -28500.0), 520, 8102)
@@ -162,6 +174,7 @@ func _add_forest(center: Vector3, tree_count: int, seed_value: int) -> void:
 	trunks.transform_format = MultiMesh.TRANSFORM_3D
 	trunks.mesh = trunk_mesh
 	trunks.instance_count = tree_count
+	trunks.custom_aabb = AABB(Vector3(-1800.0, -2.0, -1800.0), Vector3(3600.0, 24.0, 3600.0))
 	var crown_mesh := SphereMesh.new()
 	crown_mesh.radius = 4.0
 	crown_mesh.height = 8.5
@@ -171,6 +184,7 @@ func _add_forest(center: Vector3, tree_count: int, seed_value: int) -> void:
 	crowns.transform_format = MultiMesh.TRANSFORM_3D
 	crowns.mesh = crown_mesh
 	crowns.instance_count = tree_count
+	crowns.custom_aabb = AABB(Vector3(-1800.0, -2.0, -1800.0), Vector3(3600.0, 24.0, 3600.0))
 	for i in range(tree_count):
 		var px := rng.randf_range(-1700.0, 1700.0)
 		var pz := rng.randf_range(-1700.0, 1700.0)
@@ -208,6 +222,7 @@ func _add_tall_grass(center: Vector3, blade_count: int, seed_value: int) -> void
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = blade_mesh
 	multimesh.instance_count = blade_count
+	multimesh.custom_aabb = AABB(Vector3(-540.0, -1.0, -540.0), Vector3(1080.0, 12.0, 1080.0))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	for i in range(blade_count):
