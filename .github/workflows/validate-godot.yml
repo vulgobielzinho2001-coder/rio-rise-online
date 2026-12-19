@@ -2,7 +2,7 @@ name: Validate Godot Project
 
 on:
   push:
-    branches: [main]
+    branches: [main, vayron-80km-expansion]
   workflow_dispatch:
 
 jobs:
