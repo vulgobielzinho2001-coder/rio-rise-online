@@ -23,6 +23,7 @@ var runway_mat: StandardMaterial3D
 var jet_mat: StandardMaterial3D
 var jet_glass_mat: StandardMaterial3D
 var crate_mats: Dictionary = {}
+var weapon_mats: Dictionary = {}
 
 func _ready() -> void:
 	rng.seed = 8042026
@@ -33,6 +34,7 @@ func _ready() -> void:
 	_build_trenches()
 	_build_supply_points()
 	_build_airfields()
+	_build_ice_barriers()
 	_build_world_edge_markers()
 
 func _material(color: Color, roughness := 1.0) -> StandardMaterial3D:
@@ -64,6 +66,14 @@ func _make_materials() -> void:
 		terrain_mat.uv1_scale = Vector3(900.0, 900.0, 900.0)
 		grass_mat.albedo_texture = terrain_mat.albedo_texture
 		grass_mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
+	weapon_mats = {
+		"FUZIL": _material(Color(0.20, 0.23, 0.19), 0.55),
+		"SNIPER": _material(Color(0.16, 0.19, 0.17), 0.5),
+		"ESPINGARDA": _material(Color(0.30, 0.22, 0.15), 0.62),
+		"PISTOLA": _material(Color(0.12, 0.14, 0.15), 0.48),
+		"RPG": _material(Color(0.25, 0.28, 0.22), 0.65),
+		"GRANADA FUMACA": _material(Color(0.52, 0.52, 0.48), 0.8)
+	}
 	crate_mats = {
 		"ARMAS": _material(Color(0.31, 0.34, 0.27)),
 		"MUNICAO": _material(Color(0.48, 0.39, 0.18)),
@@ -231,7 +241,7 @@ func _build_trenches() -> void:
 			_add_box(trench, Vector3(1.8, 0.62, 1.05), Vector3(x, 1.2, 3.0), sandbag_mat)
 
 func _build_supply_points() -> void:
-	var categories := ["ARMAS", "MUNICAO", "MANTIMENTOS", "KIT MEDICO"]
+	var categories := ["FUZIL", "SNIPER", "ESPINGARDA", "PISTOLA", "RPG", "GRANADA FUMACA", "MUNICAO", "MANTIMENTOS", "KIT MEDICO"]
 	for index in range(LOOT_COUNT):
 		var category: String = categories[index % categories.size()]
 		var angle := rng.randf_range(0.0, TAU)
@@ -255,12 +265,15 @@ func _spawn_loot(category: String, pos: Vector3, index: int) -> void:
 	collision.shape = sphere
 	pickup.add_child(collision)
 	pickup.body_entered.connect(_on_loot_body_entered.bind(pickup))
-	var crate := MeshInstance3D.new()
-	var crate_mesh := BoxMesh.new()
-	crate_mesh.size = Vector3(1.1, 0.9, 1.1)
-	crate.mesh = crate_mesh
-	crate.material_override = crate_mats[category]
-	pickup.add_child(crate)
+	if weapon_mats.has(category):
+		_add_weapon_display(pickup, category)
+	else:
+		var crate := MeshInstance3D.new()
+		var crate_mesh := BoxMesh.new()
+		crate_mesh.size = Vector3(1.1, 0.9, 1.1)
+		crate.mesh = crate_mesh
+		crate.material_override = crate_mats.get(category, crate_mats["ARMAS"])
+		pickup.add_child(crate)
 	var label := Label3D.new()
 	label.text = category
 	label.position.y = 1.1
@@ -268,6 +281,102 @@ func _spawn_loot(category: String, pos: Vector3, index: int) -> void:
 	label.pixel_size = 0.012
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	pickup.add_child(label)
+
+func _add_weapon_display(parent: Node3D, weapon_type: String) -> void:
+	var weapon := Node3D.new()
+	weapon.name = "Modelo_" + weapon_type.replace(" ", "_")
+	parent.add_child(weapon)
+	var body_mesh: Mesh
+	var length := 1.45
+	if weapon_type == "PISTOLA":
+		length = 0.62
+	elif weapon_type == "RPG":
+		length = 2.1
+	elif weapon_type == "GRANADA FUMACA":
+		length = 0.38
+		body_mesh = CylinderMesh.new()
+	elif weapon_type == "SNIPER":
+		length = 1.8
+	if body_mesh == null:
+		var receiver := BoxMesh.new()
+		receiver.size = Vector3(0.16, 0.19, length)
+		var receiver_node := MeshInstance3D.new()
+		receiver_node.mesh = receiver
+		receiver_node.material_override = weapon_mats[weapon_type]
+		weapon.add_child(receiver_node)
+	if weapon_type != "GRANADA FUMACA":
+		var barrel := CylinderMesh.new()
+		barrel.top_radius = 0.035
+		barrel.bottom_radius = 0.045
+		barrel.height = length * 0.78
+		var barrel_node := MeshInstance3D.new()
+		barrel_node.mesh = barrel
+		barrel_node.rotation.x = PI * 0.5
+		barrel_node.position.z = -length * 0.58
+		barrel_node.material_override = weapon_mats[weapon_type]
+		weapon.add_child(barrel_node)
+	if weapon_type == "SNIPER" or weapon_type == "FUZIL":
+		var scope := MeshInstance3D.new()
+		var scope_mesh := CylinderMesh.new()
+		scope_mesh.top_radius = 0.105
+		scope_mesh.bottom_radius = 0.105
+		scope_mesh.height = 0.38
+		scope.mesh = scope_mesh
+		scope.rotation.x = PI * 0.5
+		scope.position = Vector3(0, 0.17, -0.05)
+		scope.material_override = _material(Color(0.035, 0.045, 0.05), 0.25)
+		weapon.add_child(scope)
+	if weapon_type == "RPG":
+		var warhead := MeshInstance3D.new()
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 0.13
+		cone.height = 0.32
+		warhead.mesh = cone
+		warhead.rotation.x = -PI * 0.5
+		warhead.position.z = -length * 0.55
+		warhead.material_override = _material(Color(0.58, 0.48, 0.24))
+		weapon.add_child(warhead)
+	if weapon_type == "GRANADA FUMACA":
+		var can := MeshInstance3D.new()
+		can.mesh = CylinderMesh.new()
+		can.scale = Vector3(0.24, 0.55, 0.24)
+		can.material_override = weapon_mats[weapon_type]
+		weapon.add_child(can)
+	weapon.rotation.y = -0.35
+
+func _build_ice_barriers() -> void:
+	var ice := _material(Color(0.48, 0.82, 0.94, 0.78), 0.18)
+	ice.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ice.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	ice.metallic = 0.12
+	for index in range(6):
+		var barrier := Node3D.new()
+		barrier.name = "Barreira_Cristalina_%02d" % (index + 1)
+		barrier.position = Vector3(-1800.0 + float(index) * 620.0, 0, 2600.0)
+		barrier.rotation.y = rng.randf_range(-0.18, 0.18)
+		barrier.add_to_group("deployable_cover")
+		add_child(barrier)
+		for shard in range(7):
+			var crystal := MeshInstance3D.new()
+			var prism := CylinderMesh.new()
+			prism.top_radius = 0.08
+			prism.bottom_radius = rng.randf_range(0.42, 0.72)
+			prism.height = rng.randf_range(2.8, 4.2)
+			prism.radial_segments = 5
+			crystal.mesh = prism
+			crystal.position = Vector3(-3.0 + float(shard), 1.8, 0)
+			crystal.rotation.z = rng.randf_range(-0.12, 0.12)
+			crystal.material_override = ice
+			barrier.add_child(crystal)
+		var collision := StaticBody3D.new()
+		var shape_node := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(7.0, 3.2, 0.7)
+		shape_node.shape = shape
+		shape_node.position.y = 1.6
+		collision.add_child(shape_node)
+		barrier.add_child(collision)
 
 func _on_loot_body_entered(body: Node3D, pickup: Area3D) -> void:
 	if not is_instance_valid(pickup) or not is_instance_valid(body):
