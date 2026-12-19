@@ -41,6 +41,7 @@ func _make_materials() -> void:
 	tree_trunk_material = _material(Color(0.24, 0.14, 0.075))
 	tree_leaf_material = _material(Color(0.075, 0.19, 0.075))
 	tall_grass_material = _material(Color(0.19, 0.31, 0.105))
+	tall_grass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	dirt_material = _material(Color(0.30, 0.22, 0.14))
 	sandbag_material = _material(Color(0.43, 0.37, 0.24))
 	city_materials = [
@@ -204,11 +205,11 @@ func _add_forest(center: Vector3, tree_count: int, seed_value: int) -> void:
 	_add_label(forest, "FLORESTA DENSA", Vector3(0.0, 22.0, -1850.0), 72)
 
 func _build_tall_grass_fields() -> void:
-	_add_tall_grass(Vector3(14500.0, 0.0, 6500.0), 950, 9201)
-	_add_tall_grass(Vector3(-13500.0, 0.0, 9000.0), 850, 9202)
-	_add_tall_grass(Vector3(8000.0, 0.0, -11500.0), 900, 9203)
-	_add_tall_grass(Vector3(-5000.0, 0.0, 14500.0), 700, 9204)
-	_add_tall_grass(Vector3(27500.0, 0.0, -8000.0), 650, 9205)
+	_add_tall_grass(Vector3(14500.0, 0.0, 6500.0), 1900, 9201)
+	_add_tall_grass(Vector3(-13500.0, 0.0, 9000.0), 1700, 9202)
+	_add_tall_grass(Vector3(8000.0, 0.0, -11500.0), 1800, 9203)
+	_add_tall_grass(Vector3(-5000.0, 0.0, 14500.0), 1500, 9204)
+	_add_tall_grass(Vector3(27500.0, 0.0, -8000.0), 1400, 9205)
 
 func _add_tall_grass(center: Vector3, blade_count: int, seed_value: int) -> void:
 	var field := Node3D.new()
@@ -218,25 +219,27 @@ func _add_tall_grass(center: Vector3, blade_count: int, seed_value: int) -> void
 	add_child(field)
 	var blade_mesh := QuadMesh.new()
 	blade_mesh.size = Vector2(0.85, 3.4)
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = blade_mesh
-	multimesh.instance_count = blade_count
-	multimesh.custom_aabb = AABB(Vector3(-540.0, -1.0, -540.0), Vector3(1080.0, 12.0, 1080.0))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	for i in range(blade_count):
-		var px := rng.randf_range(-520.0, 520.0)
-		var pz := rng.randf_range(-520.0, 520.0)
-		var height := rng.randf_range(0.85, 1.35)
-		var width := rng.randf_range(0.75, 1.35)
-		var angle := rng.randf_range(0.0, TAU)
-		var basis := Basis(Vector3.UP, angle).scaled(Vector3(width, height, 1.0))
-		multimesh.set_instance_transform(i, Transform3D(basis, Vector3(px, 1.65 * height, pz)))
-	var grass_instance := MultiMeshInstance3D.new()
-	grass_instance.multimesh = multimesh
-	grass_instance.material_override = tall_grass_material
-	field.add_child(grass_instance)
+	# Tres planos cruzados por tufo: a grama continua visivel de varios angulos.
+	for plane_index in range(3):
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.mesh = blade_mesh
+		multimesh.instance_count = blade_count
+		multimesh.custom_aabb = AABB(Vector3(-540.0, -1.0, -540.0), Vector3(1080.0, 12.0, 1080.0))
+		for i in range(blade_count):
+			var px := rng.randf_range(-520.0, 520.0)
+			var pz := rng.randf_range(-520.0, 520.0)
+			var height := rng.randf_range(0.85, 1.35)
+			var width := rng.randf_range(0.75, 1.35)
+			var angle := rng.randf_range(0.0, TAU) + float(plane_index) * PI / 3.0
+			var basis := Basis(Vector3.UP, angle).scaled(Vector3(width, height, 1.0))
+			multimesh.set_instance_transform(i, Transform3D(basis, Vector3(px, 1.65 * height, pz)))
+		var grass_instance := MultiMeshInstance3D.new()
+		grass_instance.multimesh = multimesh
+		grass_instance.material_override = tall_grass_material
+		field.add_child(grass_instance)
 	_add_label(field, "CAPIM ALTO", Vector3(0.0, 8.0, -560.0), 42)
 
 func _build_desert_regions() -> void:
