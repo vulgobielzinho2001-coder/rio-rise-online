@@ -11,6 +11,7 @@ const LOOT_COUNT := 72
 
 var rng := RandomNumberGenerator.new()
 var terrain_mat: StandardMaterial3D
+var forest_floor_mat: StandardMaterial3D
 var forest_mat: StandardMaterial3D
 var trunk_mat: StandardMaterial3D
 var grass_mat: StandardMaterial3D
@@ -41,6 +42,7 @@ func _material(color: Color, roughness := 1.0) -> StandardMaterial3D:
 
 func _make_materials() -> void:
 	terrain_mat = _material(Color(0.22, 0.31, 0.17))
+	forest_floor_mat = _material(Color(0.27, 0.25, 0.16))
 	forest_mat = _material(Color(0.10, 0.23, 0.10))
 	trunk_mat = _material(Color(0.25, 0.15, 0.085))
 	grass_mat = _material(Color(0.20, 0.34, 0.12))
@@ -50,6 +52,10 @@ func _make_materials() -> void:
 	jet_mat = _material(Color(0.34, 0.39, 0.42), 0.48)
 	jet_glass_mat = _material(Color(0.045, 0.14, 0.20), 0.18)
 	# Reutiliza a textura Grass003 que o pipeline do projeto ja baixa.
+	var ground_path := "res://assets/materials/ground_color.jpg"
+	if ResourceLoader.exists(ground_path):
+		forest_floor_mat.albedo_texture = load(ground_path) as Texture2D
+		forest_floor_mat.uv1_scale = Vector3(14.0, 14.0, 14.0)
 	var grass_path := "res://assets/materials/grass_color.jpg"
 	if ResourceLoader.exists(grass_path):
 		terrain_mat.albedo_texture = load(grass_path) as Texture2D
@@ -131,6 +137,16 @@ func _build_forests() -> void:
 		forest.position = center
 		forest.add_to_group("battlefield_forest")
 		add_child(forest)
+		var forest_floor_mesh := CylinderMesh.new()
+		forest_floor_mesh.top_radius = 510.0
+		forest_floor_mesh.bottom_radius = 510.0
+		forest_floor_mesh.height = 0.08
+		var forest_floor := MeshInstance3D.new()
+		forest_floor.mesh = forest_floor_mesh
+		forest_floor.position.y = -0.04
+		forest_floor.material_override = forest_floor_mat
+		forest_floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		forest.add_child(forest_floor)
 		var trunks: Array[Transform3D] = []
 		var crowns: Array[Transform3D] = []
 		for tree_index in range(260):
