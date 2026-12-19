@@ -72,6 +72,8 @@ func _make_materials() -> void:
 		"ESPINGARDA": _material(Color(0.30, 0.22, 0.15), 0.62),
 		"PISTOLA": _material(Color(0.12, 0.14, 0.15), 0.48),
 		"RPG": _material(Color(0.25, 0.28, 0.22), 0.65),
+		"LANCA-FOGUETES": _material(Color(0.28, 0.31, 0.25), 0.65),
+		"LANCA-MORTEIRO": _material(Color(0.34, 0.32, 0.25), 0.72),
 		"GRANADA FUMACA": _material(Color(0.52, 0.52, 0.48), 0.8)
 	}
 	crate_mats = {
@@ -241,7 +243,7 @@ func _build_trenches() -> void:
 			_add_box(trench, Vector3(1.8, 0.62, 1.05), Vector3(x, 1.2, 3.0), sandbag_mat)
 
 func _build_supply_points() -> void:
-	var categories := ["FUZIL", "SNIPER", "ESPINGARDA", "PISTOLA", "RPG", "GRANADA FUMACA", "MUNICAO", "MANTIMENTOS", "KIT MEDICO"]
+	var categories := ["FUZIL", "SNIPER", "ESPINGARDA", "PISTOLA", "RPG", "LANCA-FOGUETES", "LANCA-MORTEIRO", "GRANADA FUMACA", "MUNICAO", "MANTIMENTOS", "KIT MEDICO"]
 	for index in range(LOOT_COUNT):
 		var category: String = categories[index % categories.size()]
 		var angle := rng.randf_range(0.0, TAU)
@@ -326,7 +328,7 @@ func _add_weapon_display(parent: Node3D, weapon_type: String) -> void:
 		scope.position = Vector3(0, 0.17, -0.05)
 		scope.material_override = _material(Color(0.035, 0.045, 0.05), 0.25)
 		weapon.add_child(scope)
-	if weapon_type == "RPG":
+	if weapon_type == "RPG" or weapon_type == "LANCA-FOGUETES" or weapon_type == "LANCA-MORTEIRO":
 		var warhead := MeshInstance3D.new()
 		var cone := CylinderMesh.new()
 		cone.top_radius = 0.0
