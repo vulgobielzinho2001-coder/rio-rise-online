@@ -72,7 +72,7 @@ func _build_interface() -> void:
 	# dentro de um painel opaco.
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.012, 0.022, 0.038, 0.43)
+	shade.color = Color(0.012, 0.022, 0.038, 0.16)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_ui.add_child(shade)
 
@@ -160,14 +160,14 @@ func _build_header() -> void:
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	brand.add_theme_constant_override("separation", 0)
 	row.add_child(brand)
-	_label(brand, "VAYRON ROYALE", 25, Color(0.90, 0.96, 1.0))
+	_label(brand, "PERFUME SANTOS", 25, Color(0.90, 0.96, 1.0))
 	_label(brand, "BATTLE ROYALE  •  TEMPORADA 01", 10, Color(0.35, 0.76, 0.98))
 
 	var profile := VBoxContainer.new()
 	profile.add_theme_constant_override("separation", 1)
 	row.add_child(profile)
 	_label(profile, "JOGADOR", 10, Color(0.55, 0.72, 0.84))
-	_label(profile, "RECRUTA VAYRON", 14, Color.WHITE)
+	_label(profile, "RECRUTA PERFUME", 14, Color.WHITE)
 
 	var rank := VBoxContainer.new()
 	rank.add_theme_constant_override("separation", 1)
@@ -206,7 +206,7 @@ func _build_side_cards() -> void:
 	right_column.add_theme_constant_override("separation", 8)
 	right.add_child(right_column)
 	_label(right_column, "DESTAQUE", 15, Color(0.38, 0.80, 1.0))
-	_label(right_column, "VAYRON ROYALE", 17, Color.WHITE)
+	_label(right_column, "PERFUME SANTOS", 17, Color.WHITE)
 	_label(right_column, "SOBREVIVA  •  EVOLUA  •  CONQUISTE", 10, Color(1.0, 0.78, 0.40))
 	var divider := HSeparator.new()
 	right_column.add_child(divider)
@@ -279,7 +279,7 @@ func _build_page_panel() -> void:
 	var top := HBoxContainer.new()
 	column.add_child(top)
 	var heading := Label.new()
-	heading.text = "CENTRAL VAYRON"
+	heading.text = "CENTRAL PERFUME SANTOS"
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_theme_font_size_override("font_size", 19)
 	heading.add_theme_color_override("font_color", Color(0.42, 0.82, 1.0))
@@ -427,7 +427,7 @@ func _show_online_status() -> void:
 	_clear_page()
 	_add_page_text("PARTIDAS ONLINE", 20, Color(0.42, 0.82, 1.0))
 	_add_page_text("O modo escolhido é: " + selected_mode.to_upper(), 15, Color(1.0, 0.78, 0.40))
-	_add_page_text("O VAYRON ROYALE ainda não possui servidor autoritativo, contas conectadas, convites de equipe ou matchmaking implantado.")
+	_add_page_text("O PERFUME SANTOS ainda não possui servidor autoritativo, contas conectadas, convites de equipe ou matchmaking implantado.")
 	_add_page_text("Não vamos inventar jogadores, filas ou partidas. Essa etapa exige conectar e testar a infraestrutura online.")
 	_add_page_text("Enquanto isso, TREINO LOCAL abre o mapa existente para testar movimentação e ambiente. O treino não concede pontos competitivos.")
 	var session := get_parent().get_node_or_null("BattleRoyaleSession")
