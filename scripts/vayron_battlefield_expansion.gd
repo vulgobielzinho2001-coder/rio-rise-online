@@ -1,6 +1,21 @@
 extends Node3D
 
 signal loot_collected(player: Node, loot_type: String, pickup_id: int)
+signal safe_zone_phase_changed(phase: int, radius: float)
+signal safe_zone_damage_requested(player: Node, damage: float)
+
+# Zona de Convergencia: anel energetico original que fecha em fases.
+const SAFE_ZONE_START_RADIUS := 36000.0
+const SAFE_ZONE_FINAL_RADIUS := 900.0
+const SAFE_ZONE_DURATION := 480.0
+const SAFE_ZONE_DAMAGE := 8.0
+const SAFE_ZONE_DAMAGE_INTERVAL := 1.0
+var safe_zone_elapsed := 0.0
+var safe_zone_damage_clock := 0.0
+var safe_zone_radius := SAFE_ZONE_START_RADIUS
+var safe_zone_ring: MeshInstance3D
+var safe_zone_label: Label3D
+var safe_zone_phase := -1
 
 # Expansao de campo de batalha do VAYRON ROYALE.
 # Escala: 1 unidade Godot = 1 metro. O terreno jogavel passa a cobrir 80 x 80 km.
@@ -35,7 +50,80 @@ func _ready() -> void:
 	_build_supply_points()
 	_build_airfields()
 	_build_ice_barriers()
+	_build_safe_zone()
 	_build_world_edge_markers()
+
+
+func _process(delta: float) -> void:
+	if safe_zone_ring == null:
+		return
+	safe_zone_elapsed = minf(safe_zone_elapsed + delta, SAFE_ZONE_DURATION)
+	var progress := safe_zone_elapsed / SAFE_ZONE_DURATION
+	# Oito fases com reducao gradual; a ultima area permanece jogavel.
+	var phase := mini(7, int(progress * 8.0))
+	var eased := progress * progress * (3.0 - 2.0 * progress)
+	safe_zone_radius = lerpf(SAFE_ZONE_START_RADIUS, SAFE_ZONE_FINAL_RADIUS, eased)
+	safe_zone_ring.scale = Vector3(safe_zone_radius, 1.0, safe_zone_radius)
+	if phase != safe_zone_phase:
+		safe_zone_phase = phase
+		safe_zone_phase_changed.emit(phase + 1, safe_zone_radius)
+	if safe_zone_label != null:
+		var remaining := maxf(0.0, SAFE_ZONE_DURATION - safe_zone_elapsed)
+		safe_zone_label.text = "ZONA DE CONVERGENCIA  |  FASE %d/8  |  %.1f km" % [phase + 1, safe_zone_radius / 1000.0]
+	safe_zone_damage_clock += delta
+	if safe_zone_damage_clock >= SAFE_ZONE_DAMAGE_INTERVAL:
+		safe_zone_damage_clock = 0.0
+		_damage_players_outside_zone()
+
+func _build_safe_zone() -> void:
+	var ring_material := StandardMaterial3D.new()
+	ring_material.albedo_color = Color(0.18, 0.78, 1.0, 0.92)
+	ring_material.emission_enabled = true
+	ring_material.emission = Color(0.08, 0.48, 1.0)
+	ring_material.emission_energy_multiplier = 2.4
+	ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.82
+	ring_mesh.outer_radius = 1.0
+	ring_mesh.rings = 12
+	ring_mesh.ring_segments = 8
+	safe_zone_ring = MeshInstance3D.new()
+	safe_zone_ring.name = "AnelEnergetico_ZonaDeConvergencia"
+	safe_zone_ring.mesh = ring_mesh
+	safe_zone_ring.material_override = ring_material
+	safe_zone_ring.position.y = 0.35
+	safe_zone_ring.scale = Vector3(SAFE_ZONE_START_RADIUS, 1.0, SAFE_ZONE_START_RADIUS)
+	safe_zone_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(safe_zone_ring)
+	var marker := MeshInstance3D.new()
+	marker.name = "NucleoHolografico_Zona"
+	var core := CylinderMesh.new()
+	core.top_radius = 5.0
+	core.bottom_radius = 5.0
+	core.height = 0.12
+	marker.mesh = core
+	marker.position = Vector3(0, 0.08, 0)
+	marker.material_override = ring_material
+	add_child(marker)
+	safe_zone_label = Label3D.new()
+	safe_zone_label.name = "IndicadorZonaDeConvergencia"
+	safe_zone_label.text = "ZONA DE CONVERGENCIA  |  FASE 1/8"
+	safe_zone_label.position = Vector3(0, 18, 0)
+	safe_zone_label.font_size = 64
+	safe_zone_label.pixel_size = 0.035
+	safe_zone_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	safe_zone_label.modulate = Color(0.35, 0.88, 1.0)
+	add_child(safe_zone_label)
+
+func _damage_players_outside_zone() -> void:
+	for player in get_tree().get_nodes_in_group("player"):
+		if not is_instance_valid(player) or not player is Node3D:
+			continue
+		var flat_position := Vector2(player.global_position.x, player.global_position.z)
+		if flat_position.length() > safe_zone_radius:
+			safe_zone_damage_requested.emit(player, SAFE_ZONE_DAMAGE)
+			if player.has_method("take_damage"):
+				player.call("take_damage", SAFE_ZONE_DAMAGE)
 
 func _material(color: Color, roughness := 1.0) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
